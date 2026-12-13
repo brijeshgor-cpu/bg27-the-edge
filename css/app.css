@@ -511,3 +511,6 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 .bdue small { color: var(--mut); font-size: 13px; text-align: right; }
 .bk { width: 10px; height: 10px; border-radius: 50%; background: var(--mut); }
 .bk-bet { background: var(--c-fb); } .bk-hold { background: var(--c-sh); } .bk-vent { background: var(--c-su); } .bk-all { background: var(--dim); }
+.suhero .mbadge.prb { color: var(--c-pp); background: color-mix(in srgb, var(--c-pp) 14%, transparent); }
+.sukpi.prk { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+@media (max-width: 700px) { .sukpi.prk { grid-template-columns: 1fr 1fr; } }

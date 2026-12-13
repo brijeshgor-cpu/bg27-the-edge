@@ -3,7 +3,7 @@
 // (a latent state in W.lat, shared with the prediction markets) that drifts daily and decides the outcome.
 // Progress reports in the news are noisy readings of it.
 import { rng, normal, shuffle, pick, Phi } from './rng.js';
-import { DEVELOPERS, PLACES, SCHEMES, PROP_TYPES, STARTUPS } from './data.js';
+import { DEVELOPERS, PLACES, SCHEMES, PROP_TYPES, STARTUPS, PROP_INFO, CITY_INFO } from './data.js';
 import { LAT_STEP, LAT_NOISE } from './predictions.js';
 
 const WINDOW = 4; // days a round is open for investment
@@ -51,6 +51,7 @@ export function initVentures(W) {
       rateW: RATE_W[type] || 0.7,
     };
     const Q = 0.55 + 1.4 * (dev.rep - 0.75) + RISK_ADJ[risk] + 0.55 * normal(r);
+    propProfile(W, v, Q);
     W.ventures.push(v);
     addLat(W, v, Q);
   });
@@ -95,6 +96,26 @@ function profile(W, v, exp, Q) {
   const g = v.growth / 100, hist = [v.rev];
   for (let i = 0; i < 5; i++) hist.unshift(Math.max(0, Math.round(hist[0] / Math.max(0.6, 1 + g + 0.05 * normal(r)))));
   v.revHist = hist;
+}
+
+// A property scheme's public profile: size and value, its niche, how much is pre-sold or pre-let, the building
+// contract, the cost contingency, loan-to-value and the security. Its own random key, so the world doesn't change.
+// Pre-sales, contingency and the contract type are noisy readings of how the project is really set up.
+const STAGES = { Low: ['Planning granted and the site cleared', 'Foundations complete'], Medium: ['Planning granted; groundworks starting', 'Site cleared; contractor appointed'], High: ['Planning granted with conditions still to meet', 'Site being cleared; contamination survey under way'] };
+const DEV_YEARS = { Low: [15, 35], Medium: [8, 20], High: [3, 12] };
+function propProfile(W, v, Q) {
+  const r = rng(W.seed, 'prinfo:' + v.id), I = PROP_INFO[v.type] || PROP_INFO.apartments, [lvl, cityLine] = CITY_INFO[v.place] || [1, ''];
+  v.info = I; v.cityLine = cityLine;
+  v.units = Math.round(I.units[0] + (I.units[1] - I.units[0]) * r());
+  v.gdv = Math.round(v.units * I.per * lvl * (0.9 + 0.2 * r()) / 100) / 10; // £m when finished
+  v.presold = Math.round(Math.min(95, Math.max(0, 35 + 10 * Q + 15 * normal(r))));
+  v.cont = Math.round(Math.min(12, Math.max(2, 6 + 1.5 * Q + 2.5 * normal(r))));
+  v.fixed = r() < 0.45 + 0.12 * Q;
+  v.ltv = Math.round(Math.min(80, Math.max(50, { Low: 58, Medium: 66, High: 73 }[v.risk] + 4 * normal(r))));
+  v.charge = v.ltv <= 65 || r() < 0.5 ? 'First charge over the land and buildings' : 'Second charge, behind the bank\'s loan';
+  v.stage = pick(r, STAGES[v.risk]);
+  const [y0, y1] = DEV_YEARS[v.risk];
+  v.dev.years = v.dev.years || Math.round(y0 + (y1 - y0) * r());
 }
 
 function addLat(W, v, Q) {

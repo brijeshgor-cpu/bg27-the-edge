@@ -77,6 +77,38 @@ export const PLACES = ['Manchester', 'Leeds', 'Bristol', 'Glasgow', 'Birmingham'
 export const SCHEMES = ['Riverside Quarter', 'Canal Wharf', 'Station Yard', 'The Ropeworks', 'Mill Lane', 'Harbour Point', 'Foundry Court', 'Park Gate', 'The Old Dairy', 'Kingsway Exchange'];
 export const PROP_TYPES = ['apartments', 'student housing', 'offices', 'a logistics warehouse', 'a retail park', 'later-living homes'];
 
+// The niche for each kind of scheme: who it's for, how investors get paid back (exit), what drives demand,
+// its size (units: [min, max, noun]) and the value per unit (£k, before a city's price level).
+export const PROP_INFO = {
+  apartments: { who: 'Young professionals renting or buying their first home', exit: 'The flats are sold to buyers and landlords as they complete; sales repay investors.',
+    demand: 'Rents and house prices in the city, and how easily buyers can get mortgages.', units: [80, 220, 'flats'], per: 260, pre: 'Pre-sold' },
+  'student housing': { who: 'University students wanting purpose-built rooms', exit: 'Sold on completion to a student housing operator, who runs it for the rental income.',
+    demand: 'Student numbers at the local universities, and how short the city is of beds.', units: [300, 600, 'beds'], per: 85, pre: 'Pre-let to a university' },
+  offices: { who: 'Companies looking for modern, energy-efficient offices', exit: 'Let to tenants, then sold to a property fund once occupied.',
+    demand: 'Demand for good-quality offices: firms are moving to fewer but better buildings.', units: [60, 200, '000 sq ft'], per: 450, pre: 'Pre-let' },
+  'a logistics warehouse': { who: 'Online retailers and delivery firms', exit: 'Let on a long lease, then sold to an investor for the rental income.',
+    demand: 'Online shopping and firms holding more stock near cities.', units: [150, 400, '000 sq ft'], per: 140, pre: 'Pre-let' },
+  'a retail park': { who: 'Discount supermarkets, DIY and homeware chains', exit: 'Shops are let on long leases and the park is sold to an investor.',
+    demand: 'Out-of-town shopping is holding up better than high streets.', units: [6, 12, 'shop units'], per: 2400, pre: 'Pre-let' },
+  'later-living homes': { who: 'Over-65s moving to smaller homes with care on site', exit: 'Homes are sold to residents as they complete; an operator runs the care services.',
+    demand: 'An ageing population and a shortage of homes designed for later life.', units: [60, 140, 'homes'], per: 330, pre: 'Pre-sold' },
+};
+// Each city's market: price level (1 = UK average for these schemes) and a line on local demand.
+export const CITY_INFO = {
+  Manchester: [1.05, 'One of the fastest-growing city centres, with lots of new building competing for buyers.'],
+  Leeds: [0.95, 'A big financial and legal job market; less new supply than Manchester.'],
+  Bristol: [1.2, 'High prices and tight planning keep new homes in short supply.'],
+  Glasgow: [0.85, 'Lower prices and a large student population.'],
+  Birmingham: [0.95, 'Big regeneration projects and a new rail link are drawing firms and people.'],
+  Cardiff: [0.85, 'A steady market with government and university jobs.'],
+  Edinburgh: [1.2, 'High prices, strong tourism and a shortage of land in the centre.'],
+  Liverpool: [0.8, 'Low prices and high rental yields; demand varies a lot by area.'],
+  Brighton: [1.25, 'Expensive and short of space, with many London commuters.'],
+  Newcastle: [0.8, 'Affordable, with two big universities.'],
+  Nottingham: [0.85, 'Two universities and a growing number of graduate jobs.'],
+  Sheffield: [0.8, 'Affordable, with a large student population and new city-centre schemes.'],
+};
+
 // Fictional start-ups. tag: the one-line pitch. who: the niche (customers). problem, model (how it makes money),
 // edge (what's different), mkt: UK market size (£bn), rivals: fictional competitors, use: what the money is for.
 export const STARTUPS = [

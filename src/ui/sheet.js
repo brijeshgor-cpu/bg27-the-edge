@@ -139,6 +139,48 @@ function suProfile(v) {
       <p class="muted small">Built from the facts on this page. How the company is really doing is hidden: investor briefings and gossip in the news give clues.</p></div>`;
 }
 
+// A property scheme's investor profile (owner: like the start-ups). The case for and against uses only the
+// facts shown; how the build is really going stays hidden (site reports in the news give clues).
+function prProfile(v) {
+  const I = v.info, d = v.dev, rate = d.k / d.n, rateExp = v.rateW >= 0.9 ? 'High' : v.rateW >= 0.6 ? 'Medium' : 'Low';
+  const typeCap = v.type.replace(/^an? /, '').replace(/^./, c => c.toUpperCase());
+  const size = I.units[2].startsWith('000') ? `${v.units},000 sq ft` : `${v.units} ${I.units[2]}`;
+  const pro = [], con = [];
+  if (rate >= 0.8) pro.push(`${d.name} delivered ${d.k} of ${d.n} past projects on time`); else if (rate < 0.65) con.push(`Patchy track record: ${d.k} of ${d.n} past projects on time`);
+  if (v.presold >= 50) pro.push(`${v.presold}% already ${I.pre.toLowerCase().replace(' to a university', '')}`); else if (v.presold < 25) con.push(`Only ${v.presold}% ${I.pre.toLowerCase().replace(' to a university', '')}: it depends on finding ${I.pre.startsWith('Pre-sold') ? 'buyers' : 'tenants'} later`);
+  (v.fixed ? pro : con).push(v.fixed ? 'Fixed-price building contract: overruns are mostly the builder\'s problem' : 'Cost-plus building contract: rising costs fall on the project');
+  if (v.cont >= 8) pro.push(`A ${v.cont}% contingency for unexpected costs`); else if (v.cont <= 4) con.push(`A thin ${v.cont}% contingency for unexpected costs`);
+  if (v.ltv <= 60) pro.push(`Low borrowing: the loan is ${v.ltv}% of the value`); else if (v.ltv >= 72) con.push(`High borrowing: the loan is ${v.ltv}% of the value`);
+  (v.charge.startsWith('First') ? pro : con).push(v.charge.startsWith('First') ? 'Secured by a first charge: investors are first in line if it goes wrong' : 'Second charge: the bank is repaid first if it goes wrong');
+  if (v.risk === 'Low') pro.push(`Low construction risk: ${v.stage.toLowerCase()}`); else if (v.risk === 'High') con.push(`High construction risk: ${v.stage.toLowerCase()}`);
+  if (rateExp === 'Low') pro.push('Little affected by interest-rate rises'); else if (rateExp === 'High') con.push('Sensitive to unexpected interest-rate rises');
+  con.push(`Your money is locked until day ${v.day}, and you can't sell early`);
+  const kv = (l, x) => `<div><dt>${esc(l)}</dt><dd>${x}</dd></div>`;
+  const tile = (l, x) => `<div><small>${esc(l)}</small><b>${x}</b></div>`;
+  return `<div class="suhero"><span class="mbadge prb">${esc(v.name.split(/[\s,]+/).filter(w => /^[A-Z]/.test(w) && w !== 'The').slice(0, 2).map(w => w[0]).join(''))}</span><div>
+      <p class="sutag">${esc(size)} of ${esc(typeCap.toLowerCase())} in ${esc(v.place)}</p>
+      <p class="muted small">By ${esc(d.name)} · £${v.gdv.toFixed(1)}m when finished · ${esc(v.stage)}</p></div></div>
+    <div class="sukpi prk">${tile('Target return', pct(v.ret, 1))}${tile(I.pre, v.presold + '%')}${tile('Loan-to-value', v.ltv + '%')}${tile('Completes', 'Day ' + v.day)}</div>
+    <div class="susec"><h3>The scheme</h3><dl class="sudl">
+      ${kv('What it is', `${esc(size)} of ${esc(typeCap.toLowerCase())}, worth about £${v.gdv.toFixed(1)}m when finished`)}
+      ${kv('Who it\'s for', esc(I.who))}${kv('How investors get paid back', esc(I.exit))}${kv('What drives demand', esc(I.demand))}
+      ${kv('The local market', esc(v.place) + ': ' + esc(v.cityLine))}</dl></div>
+    <div class="susec"><h3>The developer</h3><dl class="sudl">
+      ${kv('Developer', `${esc(d.name)} · ${d.years} years building`)}${kv('Track record', `Delivered ${d.k} of ${d.n} past projects on time (${Math.round(rate * 100)}%)`)}</dl></div>
+    <div class="susec"><h3>The build</h3><dl class="sudl">
+      ${kv('Where it\'s up to', esc(v.stage))}${kv('Construction risk', esc(v.risk))}
+      ${kv('Building contract', v.fixed ? 'Fixed price: the builder carries most overruns' : 'Cost-plus: the project pays if costs rise')}
+      ${kv('Contingency', `${v.cont}% of costs set aside for surprises`)}</dl></div>
+    <div class="susec"><h3>The deal</h3><dl class="sudl">
+      ${kv('Raising', `£${v.raise.toFixed(1)}m · minimum ${money0(v.min)}`)}${kv('Target return', `${pct(v.ret, 1).replace('+', '')} on your money, paid at completion if it's on time`)}
+      ${kv('Loan-to-value', `${v.ltv}%: the share of the finished value that's borrowed`)}${kv('Security', esc(v.charge))}
+      ${kv('Interest-rate exposure', `${rateExp}: unexpected rate rises hurt`)}${kv('Round open', `Days ${v.open} to ${v.close}`)}${kv('Completes', `Day ${v.day}`)}</dl></div>
+    <div class="susec"><h3>The investment case</h3><div class="sucase">
+      <div class="pro"><h4>The case for</h4><ul>${pro.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing stands out yet</li>'}</ul></div>
+      <div class="con"><h4>What could go wrong</h4><ul>${con.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <p class="muted small">Built from the facts on this page. How the build is really going is hidden: site reports in the news give clues.</p></div>`;
+}
+
 export function ventureSheet(G, id) {
   const W = G.W, P = G.P, v = W.ventures.find(x => x.id === id), st = vStatus(W, v);
   const mine = P.vent.filter(x => x.ref === id), done = P.ventClosed.filter(x => x.ref === id);
@@ -158,7 +200,7 @@ export function ventureSheet(G, id) {
   return `${head(esc(v.name), `${prop ? 'Property' : 'Start-up'} · ${st === 'open' ? `round open until day ${v.close}` : st === 'soon' ? `round opens day ${v.open}` : st === 'running' ? `${prop ? 'completes' : 'milestone'} day ${v.day}` : 'finished'}`)}
   <div class="sbody">
     ${v.res ? `<div class="card inset"><h3>Outcome</h3><p><b>${esc(v.res.label)}</b>: investors got ${Math.round(v.res.mult * 100)}% of their money back.</p></div>` : ''}
-    ${prop ? `<div class="facts">${facts.join('')}</div>` : suProfile(v)}
+    ${prop ? (v.info ? prProfile(v) : `<div class="facts">${facts.join('')}</div>`) : suProfile(v)}
     <h3>Possible outcomes</h3><ul class="rows tight">${outs}</ul>
     <p class="muted small" style="margin-top:10px">${prop ? 'Progress reports in the news hint at how the build is going. A late or over-budget project pays less.' : 'Most start-ups disappoint; a few pay several times over. Investor briefings and gossip in the news hint at how it\'s going.'} Your money is locked until day ${v.day} and counts at cost until then.</p>
     ${mine.length || done.length ? `<div class="card inset"><h3>Your investment</h3><ul class="rows">${mine.map(x => `<li><span>Invested day ${x.day}</span><b>${money(x.amt)}</b></li>`).join('')}${done.map(x => `<li><span>${esc(x.res)}</span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}</ul></div>` : ''}

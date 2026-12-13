@@ -44,7 +44,8 @@ export function helpView() {
   ${sec('property', `<p>Development projects in UK cities. Each has a <b>funding round</b> open for 4 days; you can only invest while it's open, and only above the minimum.</p>
     <ul class="howl"><li>Your money is locked until completion (always by day 30) and counts at cost until then. You can't sell.</li>
     <li>At completion: <b>on time</b> pays your stake plus the target return; <b>late</b> pays the stake plus 30% of the return; a <b>cost overrun</b> pays back 85%; if the <b>developer goes into administration</b> you get 45% back.</li>
-    <li>Clues: the developer's track record, construction risk, interest-rate exposure (surprise rate rises hurt), and site reports in the news.</li></ul>`)}
+    <li>Each project has a full profile: the scheme and who it's for, how investors get paid back, the local market, the developer's track record, the build (stage, contract, contingency) and the deal (loan-to-value, security, rate exposure), with the case for and against.</li>
+    <li>Clues to how it will go: the track record, how much is pre-sold or pre-let, a fixed-price contract, the contingency, construction risk, interest-rate exposure, and site reports in the news.</li></ul>`)}
   ${sec('startups', `<p>Young companies raising money. Each round is open for 4 days, minimum £250. At its milestone your stake is revalued and paid out.</p>
     <ul class="howl"><li>Possible outcomes: <b>×3</b> (a big success), <b>×1.4</b>, <b>×1</b> (money back), <b>×0.4</b>, or <b>nothing</b> if it shuts down.</li>
     <li>Most start-ups disappoint and a few pay well. Each has a full profile: its niche and edge, revenue and growth, customers, how many renew, months of cash left, founders, backers and the price (valuation against revenue), with the case for and against.</li>
