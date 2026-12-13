@@ -20,5 +20,14 @@ if 'id="vmap"' in html:
 else:
     html = html.replace('<script type="module" src="src/app.js', block + '\n<script type="module" src="src/app.js', 1)
 html = re.sub(r'<script type="module" src="src/app\.js[^"]*"', '<script type="module" src="' + imports['./src/app.js'][2:] + '"', html)
+# A build id over every module and the stylesheet. index.html carries it; version.json is fetched fresh on each
+# load, so a cached old page notices a newer deploy and reloads itself (Safari keeps pages for up to 10 minutes).
+css = root / 'css' / 'app.css'
+build = hashlib.sha1((''.join(imports.values()) + hashlib.sha1(css.read_bytes()).hexdigest()).encode()).hexdigest()[:10]
+html = re.sub(r'<meta name="build" content="[^"]*">', f'<meta name="build" content="{build}">', html)
+if '<meta name="build"' not in html:
+    html = html.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<meta name="build" content="{build}">', 1)
+html = re.sub(r'href="css/app\.css[^"]*"', f'href="css/app.css?v={build}"', html)
 (root / 'index.html').write_text(html)
-print(f'stamped {len(imports)} modules')
+(root / 'version.json').write_text(json.dumps({'build': build}) + '\n')
+print(f'stamped {len(imports)} modules, build {build}')

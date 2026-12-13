@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="build" content="505e0dc032">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A0C0E">
 <title>BG27 The Edge</title>
@@ -10,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=505e0dc032">
 </head>
 <body>
 <header class="bar">
@@ -47,6 +48,18 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <noscript><p class="wrap">BG27 The Edge needs JavaScript.</p></noscript>
 <script>
+// A cached old page reloads itself once when a newer build is live (version.json is never cached).
+(function () {
+  var mine = (document.querySelector('meta[name="build"]') || {}).content;
+  if (!mine || !window.fetch) return;
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var key = 'bg27edge:reloaded:' + j.build;
+    if (j.build && j.build !== mine && !sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1');
+      location.replace(location.pathname + '?b=' + j.build + location.hash);
+    }
+  }).catch(function () {});
+})();
 // If the game hasn't started after 8 seconds (a file failed to load), say so and offer a reload instead of hanging.
 setTimeout(function () {
   var m = document.getElementById('main');
