@@ -5,6 +5,8 @@ import { DAYS, ECON, SOURCES } from './data.js';
 import { initAssets, closeAssets } from './stocks.js';
 import { initLeague, openMatches, closeMatches } from './football.js';
 import { initPreds, openPreds, closePreds, readings } from './predictions.js';
+import { initVentures, closeVentures } from './ventures.js';
+import { confReading } from './stocks.js';
 import { resetIds, makeShocks, readingNews, econNews, injuryNews, resultNews } from './news.js';
 
 export function createWorld(seed, days = DAYS) {
@@ -18,6 +20,7 @@ export function createWorld(seed, days = DAYS) {
   initAssets(W);
   initLeague(W);
   initPreds(W);
+  initVentures(W);
   openDay(W);
   return W;
 }
@@ -40,7 +43,7 @@ function openDay(W, R) {
   // opening prices take part of each claimed move
   const gap = {};
   for (const s of shocks) for (const t of s.targets) gap[t.id] = (gap[t.id] || 0) + SOURCES[s.src].react * s.m * t.w;
-  for (const a of [...W.cos, ...W.com]) {
+  for (const a of [...W.cos, ...W.com, ...W.coins]) {
     a.prev = a.close;
     a.gap = gap[a.id] || 0;
     a.px = Math.round(a.close * (1 + a.gap) * 10000) / 10000;
@@ -51,6 +54,7 @@ function openDay(W, R) {
     const tr = rng(W.seed, 'targets:' + d);
     for (const c of W.cos) c.target = Math.round(Math.exp(c.lnV + 0.08 * normal(tr)) * 100) / 100;
   }
+  for (const c of W.coins) c.confIdx.push(confReading(W, c));
   openMatches(W);
   W.news.push(...injuryNews(W));
   W.news.push(...readingNews(W, readings(W, r)));
@@ -81,11 +85,12 @@ export function closeDay(W) {
   const P = closePreds(W, {});
   const ret = closeAssets(W, { M, dC: e.C - p.C, dG: e.G - p.G, dRu, rateSurp: P.rateSurp, shockClose, earnMove: P.earnMove });
   const matches = closeMatches(W);
+  const ventures = closeVentures(W);
   const divs = W.cos.filter(c => c.div && c.divDay === d).map(c => c.id);
   const settled = W.preds.filter(m => m.status === 'settled' && m.day === d);
   const R = {
     day: d, ret, M, matches: matches.map(m => ({ id: m.id, h: m.h, a: m.a, g: m.g, xg: m.xg, res: m.res, odds: m.odds, pT: m.pT, pF: m.pF })),
-    preds: settled, corp: P.results.filter(x => x.co), divs,
+    preds: settled, corp: P.results.filter(x => x.co), divs, ventures,
   };
   W.last = R;
   W.day++;

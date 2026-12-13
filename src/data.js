@@ -5,7 +5,7 @@ export const START_CASH = 1000000; // pennies (£10,000)
 export const DAYS = 30;
 
 // Buy/sell spread, charged on each side of a trade.
-export const SPREAD = { share: 0.0025, commodity: 0.003 };
+export const SPREAD = { share: 0.0025, commodity: 0.003 }; // crypto spreads are per coin (COINS)
 // Bookmaker margin on odds (football and prediction markets).
 export const MARGIN = 0.06;
 
@@ -43,6 +43,36 @@ export const COMMODITIES = [
   { id: 'GOLD', name: 'Gold', unit: 'ounce', p: 2180, vol: 0.008 },
   { id: 'OIL', name: 'Oil', unit: 'barrel', p: 78, vol: 0.017 },
   { id: 'COPPER', name: 'Copper', unit: 'tonne', p: 8650, vol: 0.012 },
+  { id: 'SILVER', name: 'Silver', unit: 'ounce', p: 25.4, vol: 0.013 },
+  { id: 'GAS', name: 'Natural gas', unit: 'therm', p: 0.92, vol: 0.03 },
+];
+
+// Fictional cryptocurrencies. spread: liquidity (the cost of each trade). reg: exposure to regulation.
+// conf and adopt: starting market confidence and adoption (0 to 1). users: active users (millions).
+export const COINS = [
+  { id: 'LMC', name: 'Lumencoin', p: 31200, vol: 0.032, spread: 0.004, reg: 0.6, conf: 0.75, adopt: 0.85, users: 46, about: 'The oldest and most widely held coin.' },
+  { id: 'AUX', name: 'Aurex', p: 1840, vol: 0.042, spread: 0.005, reg: 0.8, conf: 0.65, adopt: 0.7, users: 21, about: 'A smart-contract network used by many apps.' },
+  { id: 'PYX', name: 'Pyxel', p: 6.4, vol: 0.058, spread: 0.008, reg: 1, conf: 0.5, adopt: 0.45, users: 6.5, about: 'A gaming and payments token with fast-growing use.' },
+  { id: 'NMB', name: 'Nimbus Chain', p: 0.84, vol: 0.065, spread: 0.01, reg: 1.1, conf: 0.4, adopt: 0.35, users: 3.1, about: 'A newer network promising cheaper transactions.' },
+  { id: 'KTC', name: 'Kitecoin', p: 0.063, vol: 0.085, spread: 0.012, reg: 1.3, conf: 0.35, adopt: 0.2, users: 1.4, about: 'A meme coin driven by online communities.' },
+];
+
+// Property developers (fictional) and project names. Places are real; nothing else is.
+export const DEVELOPERS = ['Ashgrove Developments', 'Calder & Wynn', 'Northstone Homes', 'Brickfield Partners', 'Merrow Estates', 'Tallis Property Group'];
+export const PLACES = ['Manchester', 'Leeds', 'Bristol', 'Glasgow', 'Birmingham', 'Cardiff', 'Edinburgh', 'Liverpool', 'Brighton', 'Newcastle', 'Nottingham', 'Sheffield'];
+export const SCHEMES = ['Riverside Quarter', 'Canal Wharf', 'Station Yard', 'The Ropeworks', 'Mill Lane', 'Harbour Point', 'Foundry Court', 'Park Gate', 'The Old Dairy', 'Kingsway Exchange'];
+export const PROP_TYPES = ['apartments', 'student housing', 'offices', 'a logistics warehouse', 'a retail park', 'later-living homes'];
+
+// Fictional start-ups.
+export const STARTUPS = [
+  { name: 'Fernway', sector: 'Climate tech', what: 'Software that cuts energy use in office buildings.' },
+  { name: 'Quillo', sector: 'Fintech', what: 'An app that automates bookkeeping for sole traders.' },
+  { name: 'Brightpath Robotics', sector: 'Robotics', what: 'Warehouse robots that pick and pack orders.' },
+  { name: 'Tandem Health', sector: 'Health tech', what: 'Remote monitoring for patients after surgery.' },
+  { name: 'Loopcart', sector: 'Retail tech', what: 'Reusable packaging for online grocery deliveries.' },
+  { name: 'Mossbank Energy', sector: 'Energy', what: 'Home batteries leased to households.' },
+  { name: 'Parlay Learning', sector: 'Education', what: 'AI tutoring for secondary-school maths.' },
+  { name: 'Sablefin', sector: 'AI', what: 'Tools that check AI models for errors before release.' },
 ];
 
 export const TEAMS = [

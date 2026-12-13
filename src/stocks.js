@@ -1,6 +1,6 @@
 // Shares and commodities: set-up for a new world, and each day's closing move.
 import { rng, normal, shuffle } from './rng.js';
-import { COMPANIES, COMMODITIES } from './data.js';
+import { COMPANIES, COMMODITIES, COINS } from './data.js';
 
 const PRE = 20; // days of price history before day 1
 
@@ -32,8 +32,19 @@ export function initAssets(W) {
     const p = round4(c.p * Math.exp(0.1 * normal(r)));
     return { id: c.id, name: c.name, unit: c.unit, kind: 'commodity', sector: 'Commodities', vol: c.vol, px: p, close: p, prev: p, hist: preHistory(W.seed, c.id, p, c.vol, 0) };
   });
+  W.coins = COINS.map(c => {
+    const p = round4(c.p * Math.exp(0.2 * normal(r)));
+    const conf = Math.min(0.95, Math.max(0.05, c.conf + 0.08 * normal(r)));
+    return {
+      id: c.id, name: c.name, kind: 'crypto', sector: 'Crypto', about: c.about, spread: c.spread, reg: c.reg,
+      vol: c.vol * Math.exp(0.12 * normal(r)), beta: 1.4, adopt: c.adopt, users: c.users * Math.exp(0.1 * normal(r)),
+      // hidden: drift (no built-in advantage), adoption growth, confidence
+      mu: 0.003 * normal(r), ug: 0.002 + 0.004 * c.adopt * r(), conf, confBase: conf, confIdx: [],
+      px: p, close: p, prev: p, hist: preHistory(W.seed, c.id, p, c.vol, 0),
+    };
+  });
   W.A = {};
-  for (const a of [...W.cos, ...W.com]) W.A[a.id] = a;
+  for (const a of [...W.cos, ...W.com, ...W.coins]) W.A[a.id] = a;
 }
 
 // Closing prices for the 20 days before the game, for charts only. Ends exactly at the day-1 price.
@@ -65,7 +76,24 @@ export function closeAssets(W, ctx) {
     if (c.id === 'GOLD') x += 0.0001 - 0.25 * M - 0.06 * rateSurp + 0.002 * Math.max(0, ctx.dRu);
     if (c.id === 'OIL') x += 0.3 * M;
     if (c.id === 'COPPER') x += 0.6 * M + 0.15 * dG;
-    ret[c.id] = Math.max(-0.4, x);
+    if (c.id === 'GAS') x += 0.2 * M;
+    ret[c.id] = x;
+  }
+  // silver follows gold and, more loosely, copper
+  ret.SILVER += 0.7 * ret.GOLD + 0.25 * ret.COPPER;
+  for (const c of W.com) ret[c.id] = Math.max(-0.4, ret[c.id]);
+  // crypto: the market, a shared crypto mood, each coin's confidence, and its own noise
+  const K = 0.018 * normal(rng(W.seed, 'crypto:' + d));
+  for (const c of W.coins) {
+    const r = rng(W.seed, 'cr:' + c.id + ':' + d);
+    const c0 = c.conf;
+    let news = 0;
+    for (const s of W.shocks || []) for (const t of s.targets) if (t.id === c.id && s.real) news += s.m * t.w;
+    c.conf = Math.min(0.98, Math.max(0.02, c.conf + 0.05 * (c.confBase - c.conf) + 0.035 * normal(r) + 0.6 * news));
+    c.users *= 1 + c.ug + 0.004 * normal(r);
+    const x = c.beta * M + K + c.mu + 0.25 * (c.conf - c0) + c.vol * 0.8 * normal(r) + (shockClose[c.id] || 0) + (earnMove[c.id] || 0);
+    ret[c.id] = Math.max(-0.6, x);
+    c.mu = 0.97 * c.mu + 0.0006 * normal(r);
   }
   const oil = ret.OIL;
   for (const a of W.cos) {
@@ -77,7 +105,7 @@ export function closeAssets(W, ctx) {
     a.lnV += a.mu;
     a.mu = 0.97 * a.mu + 0.0004 * normal(r);
   }
-  for (const a of [...W.cos, ...W.com]) {
+  for (const a of [...W.cos, ...W.com, ...W.coins]) {
     a.close = round4(a.px * (1 + ret[a.id]));
     a.px = a.close;
     a.hist.push(a.close);
@@ -85,4 +113,10 @@ export function closeAssets(W, ctx) {
   return ret;
 }
 
-export const round4 = x => Math.round(x * 10000) / 10000;
+export const round4 = x => (x < 1 ? Math.round(x * 1e6) / 1e6 : Math.round(x * 10000) / 10000);
+
+// Public confidence index for a coin: a noisy daily reading of its hidden confidence (0 to 100).
+export function confReading(W, c) {
+  const r = rng(W.seed, 'ci:' + c.id + ':' + W.day);
+  return Math.round(Math.min(100, Math.max(0, 100 * (c.conf + 0.06 * normal(r)))));
+}

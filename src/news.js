@@ -21,7 +21,22 @@ const DOWN = [
 ];
 const OIL_UP = [['Supply disruption at a major pipeline', 'Output is reported to be offline for days.'], ['Producers agree to cut output', 'Members are said to back deeper cuts.']];
 const OIL_DOWN = [['Producers signal higher output', 'Several producers plan to raise supply.'], ['Demand worries weigh on oil', 'Shipping data points to slower demand.']];
+const GAS_UP = [['Cold snap forecast for next week', 'Forecasters expect temperatures well below normal.'], ['Outage at a major gas terminal', 'Imports are said to be disrupted.']];
+const GAS_DOWN = [['Mild weather expected to cut gas demand', 'Forecasts point to a warmer spell.'], ['Gas storage fuller than expected', 'Stocks are well above the seasonal average.']];
+const COIN_UP = [
+  ['{n} to be listed on a major exchange', 'The listing would open it to many more buyers.', 'rumour'],
+  ['Payments firm adds {n} at checkout', 'Customers will be able to pay with it from next month.', 'confirmed'],
+  ['Analysts see rising use of {n}', 'Network activity has picked up sharply.', 'analyst'],
+  ['Large investors said to be buying {n}', 'Trading desks report heavy demand.', 'rumour'],
+];
+const COIN_DOWN = [
+  ['{n} network suffers an outage', 'Transactions were halted for several hours.', 'confirmed'],
+  ['Exchange holding {n} reports a hack', 'Some customer funds are said to be affected.', 'rumour'],
+  ['Analysts warn {n} activity is fading', 'Daily users have fallen for two weeks.', 'analyst'],
+  ['Early backers said to be selling {n}', 'Large transfers to exchanges have been spotted.', 'rumour'],
+];
 const REG = [
+  { sectors: ['Crypto'], up: 'Regulators set out a clear licence for crypto firms', down: 'Regulators propose a crackdown on crypto trading', desc: 'The rules would cover exchanges and the coins they list.' },
   { sectors: ['AI', 'Technology'], up: 'Government softens planned AI rules', down: 'Lawmakers draft tougher AI rules', desc: 'The proposals would change how AI products are tested and sold.' },
   { sectors: ['Renewables'], up: 'Government extends green energy subsidies', down: 'Green energy subsidies under review', desc: 'The scheme supports new wind and solar projects.' },
   { sectors: ['Healthcare'], up: 'Faster approval route planned for new treatments', down: 'Drug pricing review announced', desc: 'The changes would apply from next year.' },
@@ -60,11 +75,28 @@ export function makeShocks(W, r) {
     news.push(it);
     out.push({ targets: [{ id: 'OIL', w: 1 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
   }
-  if (r() < 0.1) {
+  if (r() < 0.14) {
+    const up = r() < 0.5, [h, desc] = pick(r, up ? GAS_UP : GAS_DOWN);
+    const src = pick(r, ['confirmed', 'analyst', 'rumour']);
+    const m = (up ? 1 : -1) * (0.05 + 0.08 * r());
+    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['GAS'] });
+    news.push(it);
+    out.push({ targets: [{ id: 'GAS', w: 1 }, { id: 'NSE', w: 0.15 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
+  }
+  if (r() < 0.4) {
+    const co = pick(r, W.coins), up = r() < 0.5;
+    const [h, desc, src] = pick(r, up ? COIN_UP : COIN_DOWN);
+    const m = (up ? 1 : -1) * (0.05 + 0.12 * r());
+    const it = item(W, { type: 'crypto', head: h.replace('{n}', co.name), desc, src, rel: [co.id] });
+    news.push(it);
+    out.push({ targets: [{ id: co.id, w: 1 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
+  }
+  if (r() < 0.12) {
     const g = pick(r, REG), up = r() < 0.5;
     const src = pick(r, ['confirmed', 'rumour']);
     const m = (up ? 1 : -1) * (0.02 + 0.03 * r());
-    const targets = W.cos.filter(c => g.sectors.includes(c.sector)).map(c => ({ id: c.id, w: Math.max(0.3, Math.abs(c.s.reg)) }));
+    const pool = [...W.cos, ...W.coins].filter(c => g.sectors.includes(c.sector));
+    const targets = pool.map(c => ({ id: c.id, w: c.kind === 'crypto' ? 1.5 * c.reg : Math.max(0.3, Math.abs(c.s.reg)) }));
     const it = item(W, { type: 'regulation', head: up ? g.up : g.down, desc: g.desc, src, rel: targets.map(t => t.id) });
     news.push(it);
     out.push({ targets, m, src, real: r() < SOURCES[src].rel, news: it.id, reg: true });
@@ -86,6 +118,18 @@ export function readingNews(W, reads) {
     } else if (L.kind === 'appr') {
       head = v > 0.3 ? `Regulator said to be leaning towards approving ${co.name}'s treatment`
         : v < -0.3 ? `Regulator said to have concerns about ${co.name}'s treatment` : `Regulator's view on ${co.name}'s treatment unclear`;
+    } else if (L.kind === 'upgrade') {
+      head = v > 0.3 ? `${co.name} upgrade passes its final tests, developers say` : v < -0.3 ? `Bugs found in ${co.name}'s planned upgrade` : `${co.name} upgrade timetable unclear`;
+    } else if (L.kind === 'prop') {
+      const vv = W.ventures.find(x => x.id === L.venture);
+      head = v > 0.3 ? `${vv.name}: ${strong ? 'ahead of schedule' : 'on schedule'}, site report says` : v < -0.3 ? `${vv.name}: ${strong ? 'serious ' : ''}delays reported on site` : `${vv.name}: mixed progress on site`;
+      const desc = src === 'analyst' ? 'From an independent monitoring surveyor.' : 'From local contractors, unconfirmed.';
+      return item(W, { type: 'property', head, desc, src, rel: [vv.id] });
+    } else if (L.kind === 'startup') {
+      const vv = W.ventures.find(x => x.id === L.venture);
+      head = v > 0.3 ? `${vv.name} ${strong ? 'signs a major customer' : 'reports strong early demand'}` : v < -0.3 ? `${vv.name} ${strong ? 'said to be losing key staff' : 'said to be missing its sales targets'}` : `${vv.name}: little news from investors`;
+      const desc = src === 'analyst' ? 'From an investor briefing.' : 'From industry gossip, unconfirmed.';
+      return item(W, { type: 'startup', head, desc, src, rel: [vv.id] });
     } else {
       head = v > 0.3 ? `${co.name}'s product launch said to be on track` : v < -0.3 ? `${co.name}'s product launch said to be slipping` : `Mixed signals on ${co.name}'s product launch`;
     }
@@ -142,9 +186,13 @@ export function resultNews(W, R) {
   for (const x of R.corp) {
     const co = W.A[x.co];
     const head = x.kind === 'earn' ? `${co.name} ${x.beat ? 'beats' : 'misses'} profit forecasts`
+      : x.kind === 'upgrade' ? `${co.name} upgrade ${x.beat ? 'goes live on schedule' : 'is delayed'}`
       : x.kind === 'appr' ? `Regulator ${x.beat ? 'approves' : 'rejects'} ${co.name}'s treatment`
         : `${co.name} ${x.beat ? 'launches its new product on schedule' : 'delays its product launch'}`;
     out.push(item(W, { type: 'result', head, desc: 'Announced after yesterday\'s close.', src: 'data', rel: [co.id, ...W.preds.filter(p => p.co === x.co && p.status === 'settled' && p.day === W.day - 1).map(p => p.id)] }));
+  }
+  for (const v of R.ventures || []) {
+    out.push(item(W, { type: 'result', head: `${v.name}: ${v.res.label.toLowerCase()}`, desc: v.kind === 'property' ? `Investors get back ${Math.round(v.res.mult * 100)}% of their money.` : `Early investors' stakes are now worth ${Math.round(v.res.mult * 100)}% of what they paid.`, src: 'data', rel: [v.id] }));
   }
   for (const id of R.divs) {
     const co = W.A[id];

@@ -1,6 +1,7 @@
 // Headless simulation: plays many complete games with simple bots and checks fairness, calibration,
 // accounting and determinism. Usage: node test/sim.mjs [games]
-import { newGame, advance, buy, sell, bet, netWorth, report } from '../src/engine.js';
+import { newGame, advance, buy, sell, bet, invest, netWorth } from '../src/engine.js';
+import { status as vStatus, outlook } from '../src/ventures.js';
 import { probs3 } from '../src/football.js';
 import { latView } from '../src/predictions.js';
 import { expectedReturn } from '../src/quality.js';
@@ -15,6 +16,7 @@ let rs = 12345;
 const rand = () => ((rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648);
 const sellAll = G => { for (const id of Object.keys(G.P.pos)) sell(G, id); };
 const opens = G => G.W.preds.filter(m => m.status === 'open' && m.day >= G.W.day);
+const vopen = G => G.W.ventures.filter(v => vStatus(G.W, v) === 'open' && !G.P.vent.some(x => x.ref === v.id));
 
 // public-information estimates (what a careful player could work out)
 function myMatchProbs(W, m) {
@@ -40,6 +42,8 @@ const BOTS = {
       if (ms.length && rand() < 0.6) { const m = ms[Math.floor(rand() * ms.length)]; bet(G, 'football', m.id, Math.floor(rand() * 3), G.P.cash * 0.05); }
       else if (ps.length) { const m = ps[Math.floor(rand() * ps.length)]; bet(G, 'predictions', m.id, Math.floor(rand() * m.outs.length), G.P.cash * 0.05); }
     }
+    const vs = vopen(G);
+    if (vs.length && rand() < 0.3) { const v = vs[Math.floor(rand() * vs.length)]; invest(G, v.id, Math.max(v.min, G.P.cash * 0.05)); }
   },
   diversified: G => {
     if (G.W.day !== 1) return;
@@ -75,6 +79,15 @@ const BOTS = {
       const z = v.Q / sd, pY = 0.5 * (1 + Math.tanh(0.8 * z * 1.0)); // rough normal CDF
       [pY, 1 - pY].forEach((x, i) => { if (x * m.odds[i] - 1 > 0.08 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
     }
+    // ventures: public facts plus the published progress reports (no hidden values)
+    for (const v of vopen(G)) {
+      const L = W.lat[v.lat], pub = latView(L);
+      const prior = v.kind === 'property' ? 0.55 + 1.4 * (v.dev.k / v.dev.n - 0.75) + { Low: 0.35, Medium: 0, High: -0.35 }[v.risk]
+        : -0.5 + (v.team.startsWith('Experienced') ? 0.3 : -0.15) + { Crowded: -0.25, 'Some rivals': 0, 'Few rivals': 0.2 }[v.comp];
+      const est = L.reads.length ? 0.5 * prior + pub.Q : prior;
+      const E = outlook(W, v, est, 0.3).E;
+      if (E > 1.06 && W.day === v.close) invest(G, v.id, Math.max(v.min, nw * 0.05));
+    }
   },
   oracle: G => { // uses hidden values: an upper bound on the available edge, not a fair player
     const W = G.W, nw = netWorth(G);
@@ -82,17 +95,22 @@ const BOTS = {
     for (const a of Object.values(W.A)) if (expectedReturn(W, a) > 0.02) buy(G, a.id, nw * 0.15);
     for (const m of W.matches) m.pF.forEach((x, i) => { if (x * m.odds[i] > 1.06) bet(G, 'football', m.id, i, nw * 0.03); });
     for (const m of opens(G)) m.pT.forEach((x, i) => { if (x * m.odds[i] > 1.06 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
+    for (const v of vopen(G)) if (outlook(W, v).E > 1.1) invest(G, v.id, Math.max(v.min, nw * 0.05));
   },
 };
 
 function play(seed, botName) {
   const G = newGame(seed);
-  while (!G.W.done) { BOTS[botName](G); advance(G); }
+  while (!G.W.done) {
+    if (botName === 'cash') for (const v of G.W.ventures) if (G.W.day === v.open) v.openE = outlook(G.W, v).E;
+    BOTS[botName](G);
+    advance(G);
+  }
   return G;
 }
 
 const t0 = Date.now();
-const res = {}, calib = { match: [], pred: [] }, plaus = [];
+const res = {}, calib = { match: [], pred: [] }, plaus = [], plausC = [], vcal = { property: [], startups: [] };
 let acctErr = 0;
 for (const b of Object.keys(BOTS)) res[b] = { profit: [], dq: [] };
 for (let g = 0; g < N; g++) {
@@ -104,12 +122,13 @@ for (let g = 0; g < N; g++) {
     if (r.dq != null) res[b].dq.push(r.dq);
     // accounting: rebuild cash from the log
     let cash = START_CASH;
-    for (const x of G.P.log) cash += x.t === 'buy' || x.t === 'bet' ? -x.amt : x.amt;
+    for (const x of G.P.log) cash += ['buy', 'bet', 'invest'].includes(x.t) ? -x.amt : x.amt;
     acctErr = Math.max(acctErr, Math.abs(cash - G.P.cash));
     if (b === 'cash') {
       const W = G.W;
       for (const p of W.played.filter(m => m.day >= 1)) { /* calibration from recorded probabilities below */ }
-      for (const a of Object.values(W.A)) plaus.push(a.px / a.hist[19]);
+      for (const a of Object.values(W.A)) (a.kind === 'crypto' ? plausC : plaus).push(a.px / a.hist[19]);
+      for (const v of W.ventures) vcal[v.kind].push([v.openE, v.res.mult]);
     }
   }
 }
@@ -156,6 +175,12 @@ check('Match probabilities calibrated (within 4 points)', wm < 0.04, (wm * 100).
 check('Prediction probabilities calibrated (within 6 points)', wp < 0.06, (wp * 100).toFixed(1));
 const ext = plaus.filter(x => x > 2 || x < 0.4).length / plaus.length;
 check('Prices plausible: under 2% of assets double or lose 60% in 30 days', ext < 0.02, (ext * 100).toFixed(2) + '%, range ' + Math.min(...plaus).toFixed(2) + '–' + Math.max(...plaus).toFixed(2));
+for (const k of ['property', 'startups']) {
+  const e = avg(vcal[k].map(x => x[0])), y = avg(vcal[k].map(x => x[1]));
+  check(`${k} expected payout matches what happens (within 0.05)`, Math.abs(e - y) < 0.05, `expected ×${e.toFixed(3)}, actual ×${y.toFixed(3)}`);
+}
+const extC = plausC.filter(x => x > 4 || x < 0.2).length / plausC.length;
+check('Crypto volatile but plausible: under 2% of coins go beyond 0.2× to 4× in 30 days', extC < 0.02, (extC * 100).toFixed(2) + '%, mean ×' + avg(plausC).toFixed(2));
 // determinism: same seed, different players, same world
 const a = play('DET', 'cash'), b = play('DET', 'random'), c = play('DET', 'research');
 const sig = G => JSON.stringify([Object.values(G.W.A).map(x => x.hist), G.W.played.map(m => m.g), G.W.preds.map(m => m.res), G.W.news.map(n => n.head)]);

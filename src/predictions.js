@@ -7,7 +7,8 @@ import { toOdds } from './football.js';
 
 const PRINT_SD = { I: 0.08, G: 0.12 };
 const RATE_NOISE = 0.35, RATE_BAND = 0.35;
-const LAT_STEP = 0.3, LAT_NOISE = 0.45, LAT_WINDOW = 8;
+export const LAT_STEP = 0.3, LAT_NOISE = 0.45;
+const LAT_WINDOW = 8;
 
 export function initPreds(W) {
   const r = rng(W.seed, 'preds');
@@ -23,6 +24,8 @@ export function initPreds(W) {
   const apDay = 8 + Math.floor(r() * 20), laDay = 6 + Math.floor(r() * 22);
   P.push({ id: 'appr-' + ap, type: 'corp', kind: 'appr', co: ap, day: apDay, lat: 'appr:' + ap });
   P.push({ id: 'launch-' + la, type: 'corp', kind: 'launch', co: la, day: laDay, lat: 'launch:' + la });
+  const up = shuffle(r, ['AUX', 'PYX', 'NMB'])[0], upDay = 10 + Math.floor(r() * 18);
+  P.push({ id: 'upgrade-' + up, type: 'corp', kind: 'upgrade', co: up, day: upDay, lat: 'upgrade:' + up });
   for (const m of P) { m.open = Math.max(1, m.day - 7); m.status = 'soon'; }
   W.preds = P.sort((a, b) => a.day - b.day);
   // hidden latent states: one per company's earnings, plus the approval and launch
@@ -34,6 +37,7 @@ export function initPreds(W) {
   for (const c of W.cos) add('earn:' + c.id, c.id, c.earnDay, 0.025, 'earn');
   add('appr:' + ap, ap, apDay, 0.1, 'appr');
   add('launch:' + la, la, laDay, 0.05, 'launch');
+  add('upgrade:' + up, up, upDay, 0.12, 'upgrade');
 }
 
 // AR(1) forecast h days ahead: mean and variance.
@@ -116,6 +120,8 @@ function setQuestion(W, m) {
     m.q = `Will ${co.name} beat profit forecasts?`; m.outs = ['Yes', 'No'];
   } else if (m.kind === 'appr') {
     m.q = `Will the regulator approve ${co.name}'s new treatment?`; m.outs = ['Yes', 'No'];
+  } else if (m.kind === 'upgrade') {
+    m.q = `Will the ${co.name} network upgrade go live on schedule?`; m.outs = ['Yes', 'No'];
   } else {
     m.q = `Will ${co.name} launch its new product on schedule?`; m.outs = ['Yes', 'No'];
   }
@@ -130,7 +136,7 @@ export function closePreds(W, ctx) {
   for (const L of Object.values(W.lat)) {
     if (d < L.start || d > L.day) continue;
     const r = rng(W.seed, 'lat:' + L.key + ':' + d);
-    L.Q += LAT_STEP * normal(r);
+    L.Q += LAT_STEP * normal(r) - (L.rateW || 0) * (W.rateSurpPrev || 0) * 2; // property suffers when rates rise unexpectedly
     if (d === L.day) {
       const view = latView(L);
       const sdNow = Math.sqrt(LAT_NOISE ** 2 + view.extraVar);
@@ -139,8 +145,10 @@ export function closePreds(W, ctx) {
       // the price moves on the result against what the market expected
       const pBeat = Phi(view.Q / sdNow);
       const mv = L.kind === 'earn' ? L.size * (L.surprise - view.Q) : L.size * ((L.beat ? 1 : 0) - pBeat) * 2;
-      earnMove[L.co] = (earnMove[L.co] || 0) + Math.max(-0.15, Math.min(0.15, mv));
-      results.push({ kind: L.kind, co: L.co, beat: L.beat, mv });
+      if (L.co) {
+        earnMove[L.co] = (earnMove[L.co] || 0) + Math.max(-0.15, Math.min(0.15, mv));
+        results.push({ kind: L.kind, co: L.co, beat: L.beat, mv });
+      }
     }
   }
   for (const m of W.preds) {
@@ -165,6 +173,7 @@ export function closePreds(W, ctx) {
     m.status = 'settled';
     results.push({ market: m.id });
   }
+  W.rateSurpPrev = rateSurp;
   return { rateSurp, earnMove, results };
 }
 

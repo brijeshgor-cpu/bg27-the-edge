@@ -2,7 +2,7 @@
 
 **Tagline:** 30 days. £10,000. What's your edge?
 
-Status: Phase 1 built, 2026-12-13. This file is the source of truth. When a decision changes, update it here
+Status: Phases 1 and 2 built, 2026-12-13. This file is the source of truth. When a decision changes, update it here
 first. It replaces the original long-form specification. The decisions that differ from that spec are listed in
 section 12.
 
@@ -57,12 +57,15 @@ still lose and a poor one can still win.
 - Bets and predictions placed on a day can't be cancelled once the day closes. Before that, Undo refunds them in full,
   because the odds and outcomes don't change during the day.
 
-## 5. Markets (Phase 1)
+## 5. Markets
 
-| Market | Phase 1 contents | How you profit | Liquidity |
+| Market | Contents | How you profit | Liquidity |
 |---|---|---|---|
 | Shares | About 15 fictional companies across Technology, AI, Banking, Retail, Energy, Healthcare, Automotive, Property, Travel and Renewables | Price moves, plus dividends on set days | Buy and sell any day. Fractional shares allowed |
-| Commodities | Gold, oil, copper | Price moves | Buy and sell any day |
+| Commodities | Gold, oil, copper, silver (follows gold, partly copper), natural gas (most volatile; supply news) | Price moves | Buy and sell any day |
+| Crypto (Phase 2) | 5 fictional coins: Lumencoin, Aurex, Pyxel, Nimbus Chain, Kitecoin | Price moves driven by market mood, a public confidence index, adoption, regulation news and network upgrades (3 coins have an upgrade prediction market) | Any day, wider spread per coin (0.4–1.2%) |
+| Property (Phase 2) | 6 development projects in UK cities, rounds opening days 1, 4, 8, 12, 16, 20 for 4 days, completing by day 30 | Stake back plus the target return if on time; less if late (30% of the return), overrun (85% back) or the developer fails (45% back) | Locked until completion, valued at cost |
+| Start-ups (Phase 2) | 5 fictional start-ups, rounds opening days 2, 7, 12, 17, 22, minimum £250 | At the milestone the stake is revalued: ×3, ×1.4, ×1, ×0.4 or ×0 | Locked until the milestone, valued at cost |
 | Football | A fictional 10-team league, one round (5 matches) most days | Winnings at decimal odds on home, draw or away | Settles at that day's close |
 | Prediction markets | 3 to 5 a week: interest rate decisions, inflation prints, company earnings beats, product launches, regulatory decisions | Winnings at decimal odds on a stated outcome ("Rate rise: Yes 1.85") | Held to settlement on a stated day within the game |
 
@@ -211,6 +214,28 @@ It must show:
 
 Sensitivity tests on the main parameters, with the assumptions written down here once balanced.
 
+### Phase 2 results (`node test/sim.mjs 200`)
+
+| Bot | Mean profit | Median | Profitable | Avg Decision Quality |
+|---|---|---|---|---|
+| Random | −£261 | | | |
+| Diversified, hold | +£92 | +£69 | 55% | 33 |
+| Momentum, daily churn | −£2,023 | −£2,048 | 4% | 39 |
+| High risk | −£894 | −£9,997 | 2% | 33 |
+| Research (public information, now including ventures) | +£936 | +£220 | 54% | 59 |
+| Oracle | +£3,942 | +£3,218 | 84% | 60 |
+
+All 13 checks pass. New ones: property expected payout ×1.024 vs actual ×1.027, start-ups ×1.027 vs ×0.998 (so the
+odds shown are honest), crypto 0% of coins beyond 0.2× to 4× (mean ×1.01).
+
+Phase 2 assumptions:
+- Ventures are a latent quality that drifts daily; the outcome is quality plus noise. Progress reports (analyst, sd 0.6)
+  and gossip (rumour, sd 1.1) in the news are the edge. Property is slightly positive on average, start-ups about
+  break-even with a long tail: a careful reader of the news should do better than the average.
+- Unexpected rate rises hurt property projects (interest-rate exposure).
+- Saves moved to version 2: a game in progress from Phase 1 can't be resumed, and old records' seeds replay into
+  different worlds because the world now has more markets.
+
 ### Phase 1 results (`node test/sim.mjs 200`, 200 worlds per bot)
 
 | Bot | Mean profit | Median | Profitable | Avg Decision Quality |
@@ -240,10 +265,10 @@ Assumptions and limits:
 | 9 AI competitors and a live leaderboard | Removed. Solo play with personal bests and history | Owner: the game is purely the player's decisions |
 | Quick (7 days), Quarterly, Investor, Prediction and Daily modes | 30 days only | Owner. The engine keeps the length as a setting |
 | Ranking on net worth | Profit (net worth − £10,000), no stake cap | Owner: keep scoring simple |
-| Property development and start-ups | Not in Phase 1 | Years-long investments don't fit 30 days. Redesign as short events if added |
+| Property development and start-ups | Phase 2, as short events (rounds of a few days, paying out within the 30 days) | Years-long investments don't fit 30 days |
 | Five sports | Football only | Each sport needs its own model and screens |
 | About 30 companies | About 15, plus 3 commodities | Fewer, richer companies suit a 20–40 minute game |
-| Cryptocurrency, silver, natural gas | Phase 2 | Scope |
+| Cryptocurrency, silver, natural gas | Built in Phase 2 | Scope |
 | Six tabs including Research and News | Four tabs. Research on each item's page, news in the briefing | Fewer detours. Fits an iPhone bottom bar |
 | A confirmation for every transaction | One review per day, plus Undo | Less friction over 30 days |
 | Separate random streams | Each event's draw keyed to seed + event id | Streams still shift if the number of draws depends on the player |
@@ -253,7 +278,7 @@ Assumptions and limits:
 ## 13. Phases
 
 1. **Core game:** everything above.
-2. **More markets:** crypto (about 5 coins), silver and natural gas, and property and start-ups if redesigned as
+2. **More markets (built):** crypto (about 5 coins), silver and natural gas, and property and start-ups if redesigned as
    short-horizon events.
 3. **Depth and balance:** richer economic links, better research, a fuller Decision Quality score, more bot testing.
 4. **Replayability:** a shared daily seed, achievements, difficulty levels, an optional online leaderboard (would
