@@ -46,6 +46,37 @@
 <div id="modal" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <noscript><p class="wrap">BG27 The Edge needs JavaScript.</p></noscript>
-<script type="module" src="src/app.js"></script>
+<script>
+// If the game hasn't started after 8 seconds (a file failed to load), say so and offer a reload instead of hanging.
+setTimeout(function () {
+  var m = document.getElementById('main');
+  if (m && /Loading the markets/.test(m.textContent)) m.innerHTML = '<div class="card"><h2>The game didn\'t load</h2><p class="muted">Usually an old copy of a file in the browser. Reloading fixes it.</p><button class="btn primary" onclick="location.reload()">Reload</button></div>';
+}, 8000);
+</script>
+<script type="importmap" id="vmap">{
+ "imports": {
+  "./src/app.js": "./src/app.js?v=2bb714581f",
+  "./src/data.js": "./src/data.js?v=4e272f0820",
+  "./src/engine.js": "./src/engine.js?v=4cc543d3a7",
+  "./src/football.js": "./src/football.js?v=fed4918d67",
+  "./src/ledger.js": "./src/ledger.js?v=7413893418",
+  "./src/news.js": "./src/news.js?v=e7f22ed45b",
+  "./src/predictions.js": "./src/predictions.js?v=78a8e3d067",
+  "./src/quality.js": "./src/quality.js?v=f97c86f43c",
+  "./src/records.js": "./src/records.js?v=48d79545cd",
+  "./src/rng.js": "./src/rng.js?v=cdadf31acd",
+  "./src/sports.js": "./src/sports.js?v=63d90f6342",
+  "./src/stocks.js": "./src/stocks.js?v=600a784b00",
+  "./src/ui/charts.js": "./src/ui/charts.js?v=c1a065796c",
+  "./src/ui/fmt.js": "./src/ui/fmt.js?v=7128f1d7ef",
+  "./src/ui/help.js": "./src/ui/help.js?v=2d1d76ffe7",
+  "./src/ui/news.js": "./src/ui/news.js?v=c83a145bac",
+  "./src/ui/sheet.js": "./src/ui/sheet.js?v=42b5927c71",
+  "./src/ui/views.js": "./src/ui/views.js?v=4cce941f60",
+  "./src/ventures.js": "./src/ventures.js?v=0d54e979d5",
+  "./src/world.js": "./src/world.js?v=384fe0c377"
+ }
+}</script>
+<script type="module" src="src/app.js?v=2bb714581f"></script>
 </body>
 </html>

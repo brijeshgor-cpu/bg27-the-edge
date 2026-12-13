@@ -24,6 +24,7 @@ and update it first whenever a decision changes.
 - Every news item and research figure comes from the world state, as a fact or a noisy estimate of it. Nothing
   published before an event may reveal its outcome.
 - Money is integer pennies. Every transaction goes in the log, and the log must rebuild the portfolio exactly.
+- **Before every commit that changes `src/`, run `python3 tools/stamp.py`.** It versions every module in an import map in `index.html` (hash of contents). Without it, iPhone Safari mixed cached old and new files after a deploy and the page stuck on "Loading the markets" (fixed after the commodities release). index.html also shows a Reload card if the game hasn't started after 8 s.
 - Every bet settles by day 30.
 - 16 commodities in four groups (`COMMODITIES`, `COM_GROUPS` in `data.js`; drivers m/g/rt/follow applied in `closeAssets`); commodity stories in `COM_NEWS` (`news.js`) with linked targets. SAVE_VERSION 3 (the world from a seed changed).
 - Prediction markets were removed from the game (owner). `src/predictions.js` still runs the economy and company events (they drive prices and news), and `predSheet`/the engine's prediction bets stay only so old saves settle.
