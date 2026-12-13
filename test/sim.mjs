@@ -87,18 +87,21 @@ const BOTS = {
   },
   // reads only public facts: each outlet's record so far, the follow-ups and how far the price has moved
   reader: G => {
-    const W = G.W, nw = netWorth(G), want = new Set();
+    const W = G.W, nw = netWorth(G), want = new Map(); // id → share of net worth
     const rec = Object.fromEntries(outletRecord(W).map(x => [x.o.id, x]));
     const prior = o => { const x = rec[o]; return (4 * SOURCES[x.o.src].rel + x.conf) / (4 + x.conf + x.deny + x.fizz); };
     for (const th of W.threads) {
-      if (th.done || th.dir < 0 || th.endDay <= W.day) continue;
+      if (th.dir < 0) continue;
+      // a confirmed ending keeps moving for two days (public: the ending is in the news), so hold through it
+      if (th.done) { if (th.end === 'confirmed' && W.day - th.steps[th.steps.length - 1].d < 2 && G.P.pos[th.id]) want.set(th.id, 0); continue; }
       let lo = Math.log(prior(th.out) / (1 - prior(th.out)));
       for (const s of th.steps) if (s.sup != null) lo += s.sup ? LR.sup : LR.doubt;
-      if (1 / (1 + Math.exp(-lo)) - th.lvl > 0.12) want.add(th.id);
+      const gap = 1 / (1 + Math.exp(-lo)) - th.lvl; // how far the evidence points past the price
+      if (gap > 0.12) want.set(th.id, Math.min(0.3, 0.8 * gap)); // stake more on the clearest storylines
     }
-    for (const s of W.shocks) if (s.src === 'confirmed' && s.m > 0 && !s.reg) want.add(s.targets[0].id);
+    for (const s of W.shocks) if (s.src === 'confirmed' && s.m > 0 && !s.reg && !want.has(s.targets[0].id)) want.set(s.targets[0].id, 0.12);
     for (const id of Object.keys(G.P.pos)) if (!want.has(id)) sell(G, id);
-    for (const id of want) if (!G.P.pos[id]) buy(G, id, nw * 0.12);
+    for (const [id, f] of [...want].sort((a, b) => b[1] - a[1])) if (!G.P.pos[id] && f > 0) buy(G, id, Math.min(G.P.cash, nw * f));
   },
   oracle: G => { // uses hidden values: an upper bound on the available edge, not a fair player
     const W = G.W, nw = netWorth(G);
