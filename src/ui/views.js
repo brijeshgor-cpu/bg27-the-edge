@@ -71,7 +71,6 @@ export function todayView(G) {
   const best = bestRuns()[0];
   const inv = nw - P.cash;
   const news = todayNews(W);
-  const results = news.filter(n => n.type === 'result'), other = news.filter(n => n.type !== 'result');
   const L = P.last;
   let mine = '';
   const ov = overnightHTML(G, false);
@@ -100,9 +99,7 @@ export function todayView(G) {
     </div>
   </section>
   <section class="two">
-    <div class="card"><h2>Briefing</h2>
-      ${results.length ? `<h3>Overnight</h3>${newsList(W, results)}<h3>This morning</h3>` : ''}
-      ${newsList(W, other.filter(n => !n.bg).slice(0, 5), 'A quiet morning: no new stories.')}
+    <div class="card"><h2>Your briefing</h2>${briefingHTML(G, news)}
       <button class="btn ghostb more-news" data-go="news-all">All ${news.length} stories in News →</button>
     </div>
     <div class="col">
@@ -113,6 +110,39 @@ export function todayView(G) {
   <section class="card"><h2>Portfolio</h2>${allocation(G)}</section>
   <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, every market and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
   <div class="restart-row"><button class="btn ghostb" data-act="menu">Start again from day 1</button></div>`;
+}
+
+// Your briefing (owner): only what concerns you today. Today's deadlines for your holdings, bets and investments
+// (plus funding rounds closing tonight and economic figures, which can matter to anyone), then this morning's
+// stories that mention something you hold, have bet on or invested in. Never padded with general stories.
+function briefingHTML(G, news) {
+  const W = G.W, P = G.P;
+  const held = Object.keys(P.pos), betRefs = P.bets.map(b => b.ref), ventRefs = P.vent.map(x => x.ref);
+  const mineIds = new Set([...held, ...betRefs, ...ventRefs]);
+  const due = []; // [open, label, when, kind]
+  for (const b of P.bets) {
+    const m = W.matches.find(x => x.id === b.ref), ev = (W.events || []).find(x => x.id === b.ref);
+    if (m || (ev && ev.day === W.day)) due.push([m ? 'match:' + m.id : 'event:' + ev.id, `Your bet: ${b.label} at ${Number(b.odds).toFixed(2)}`, 'Settles tonight', 'bet']);
+  }
+  for (const id of held) {
+    const a = W.A[id];
+    if (a.kind !== 'share') continue;
+    if (a.earnDay === W.day) due.push(['asset:' + id, `${a.name} results`, 'Today, at the close', 'hold']);
+    else if (a.earnDay === W.day + 1) due.push(['asset:' + id, `${a.name} results`, 'Tomorrow', 'hold']);
+    if (a.div && a.divDay === W.day + 1) due.push(['asset:' + id, `${a.name} dividend: hold at today's close to get it`, 'Paid tomorrow', 'hold']);
+  }
+  for (const x of P.vent) {
+    const v = W.ventures.find(y => y.id === x.ref);
+    if (v && !v.res && v.day - W.day <= 1) due.push(['venture:' + v.id, `${v.name}: ${v.kind === 'property' ? 'completion' : v.milestone.toLowerCase()}`, v.day === W.day ? 'Pays out tonight' : 'Pays out tomorrow', 'vent']);
+  }
+  for (const v of W.ventures) if (vStatus(W, v) === 'open' && v.close === W.day && !ventRefs.includes(v.id)) due.push(['venture:' + v.id, `Last day to invest in ${v.name}`, 'Round closes tonight', 'all']);
+  for (const m of W.preds.filter(p => ['rate', 'infl', 'gdp'].includes(p.type) && p.status !== 'settled' && p.day === W.day)) due.push(['go:news-economy', { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], 'Today, at the close', 'all']);
+  const mine = news.filter(n => n.type !== 'result' && (n.rel || []).some(id => mineIds.has(id))).sort((a, b) => !!a.bg - !!b.bg).slice(0, 6); // main stories first
+  const nothing = !held.length && !P.bets.length && !P.vent.length;
+  const dueHTML = due.length ? `<ul class="bdue">${due.map(([o, l, w, k]) => `<li><button data-open="${esc(o)}"><span class="bk bk-${k}"></span><span class="bl">${esc(l)}</span><small>${esc(w)}</small></button></li>`).join('')}</ul>` : '';
+  return `${due.length ? `<h3>Today</h3>${dueHTML}` : ''}
+    ${nothing ? `<p class="muted">You don't hold anything yet, so there's nothing personal to report. Your briefing will follow your shares, bets and investments once you have some.</p>`
+      : `<h3>About your holdings and bets</h3>${newsList(W, mine, 'No stories about your holdings or bets this morning.')}`}`;
 }
 
 function moversHTML(G) {
