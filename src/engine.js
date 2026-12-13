@@ -119,8 +119,10 @@ export function advance(G) {
     P.cash += ret;
     b.pl = ret - b.stake;
     b.settledDay = R.day;
+    if (b.kind === 'football') { const g = W.played.find(x => x.id === b.ref); if (g) b.score = `${W.teams[g.h].name} ${g.g[0]}–${g.g[1]} ${W.teams[g.a].name}`; }
+    else { const m = predById(W, b.ref); if (m) b.score = `Result: ${m.outs[res]}`; }
     P.real[b.kind] += b.pl;
-    P.log.push({ d: R.day, t: 'settle', id: b.ref, label: b.label, amt: ret, pl: b.pl, cash: P.cash });
+    P.log.push({ d: R.day, t: 'settle', id: b.ref, label: b.label, amt: ret, pl: b.pl, won: b.won, score: b.score, cash: P.cash });
     settled.push(b);
   }
   P.bets = P.bets.filter(b => b.res == null);

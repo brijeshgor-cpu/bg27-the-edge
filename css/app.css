@@ -322,3 +322,11 @@ button:focus-visible, input:focus-visible, a:focus-visible, tr:focus-visible, su
 }
 @media (max-width: 380px) { .teams { grid-template-columns: minmax(0, 1fr); } .tiles { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* Settled bets: a badge you can't miss */
+.wl { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 7px; border-radius: 6px; margin-right: 6px; vertical-align: 1px; }
+.wl.w { background: rgba(52, 193, 123, .16); color: var(--up); }
+.wl.l { background: rgba(224, 106, 98, .16); color: var(--dn); }
+.rows li.br > span > small, .rows li > span > small { display: block; margin-top: 3px; }
+.mbox .rows { margin: 8px 0 14px; }
+.daynet { font-size: 15px; margin: 4px 0 12px; }

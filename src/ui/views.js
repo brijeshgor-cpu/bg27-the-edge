@@ -77,12 +77,13 @@ export function todayView(G) {
   let mine = '';
   if (L && L.day === W.day - 1 && (L.bets.length || L.divs.length || (L.vents || []).length)) {
     const bs = P.closed.filter(b => L.bets.includes(b.uid)), vs = P.ventClosed.filter(x => (L.vents || []).includes(x.uid));
-    mine = `<div class="card"><h2>Your results from yesterday</h2><ul class="rows">${bs.map(b => `<li><span>${esc(b.label)} <small>at ${b.odds.toFixed(2)}</small></span><b class="${cls(b.pl)}">${b.won ? 'Won ' : 'Lost '}${signed(b.pl)}</b></li>`).join('')}
+    mine = `<div class="card"><h2>Your results from yesterday</h2><ul class="rows">${bs.map(betResult).join('')}
       ${vs.map(x => `<li><span>${esc(x.label)} <small>${esc(x.res)}</small></span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}
       ${L.divs.map(x => `<li><span>Dividend from ${esc(W.A[x.id].name)}</span><b class="up">${signed(x.amt)}</b></li>`).join('')}</ul></div>`;
   }
   return `
   <div class="pagehead"><div><h1>Today</h1><p class="muted">Day ${W.day} of ${W.days} · world ${esc(G.seed)}${G.replay ? ' · replay, not counted in records' : ''}</p></div></div>
+  ${mine}
   <section class="hero">
     <div class="card nwcard">
       <div class="lbl">Net worth</div>
@@ -98,7 +99,6 @@ export function todayView(G) {
       <div class="st tm"><span>Time elapsed</span><b>${W.day - 1} / ${W.days} days</b><div class="prog"><i style="width:${((W.day - 1) / W.days * 100).toFixed(1)}%"></i></div></div>
     </div>
   </section>
-  ${mine}
   <section class="two">
     <div class="card"><h2>Briefing</h2>
       ${results.length ? `<h3>Overnight</h3>${newsList(W, results)}<h3>This morning</h3>` : ''}
@@ -247,15 +247,20 @@ function footballHTML(G) {
     <section class="two">
       <div class="card flush"><h2 class="pad">League table</h2><table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="r">P</th><th class="r hm">W</th><th class="r hm">D</th><th class="r hm">L</th><th class="r">GD</th><th class="r">Pts</th><th class="hm">Form</th></tr></thead>
       <tbody>${tb.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)}</td><td class="r">${t.P}</td><td class="r hm">${t.W}</td><td class="r hm">${t.D}</td><td class="r hm">${t.L}</td><td class="r">${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td><td class="r"><b>${t.Pts}</b></td><td class="hm">${formDots(t.form)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="card"><h2>${ly.length ? 'Yesterday\'s results' : 'Latest results'}</h2>${resultsList(W, ly.length ? ly : W.played.slice(-5))}
+      <div class="card"><h2>${ly.length ? 'Yesterday\'s results' : 'Latest results'}</h2>${resultsList(W, ly.length ? ly : W.played.slice(-5), G.P.closed.filter(b => b.kind === 'football'))}
         ${next ? `<h3>Next round, ${esc(dayLabel(next, W.day).toLowerCase())}</h3><ul class="rows">${fixturesFor(W, next).map(([h, a]) => `<li><span>${esc(W.teams[h].name)} v ${esc(W.teams[a].name)}</span></li>`).join('')}</ul>` : ''}</div>
     </section>`;
 }
 
-export function resultsList(W, list) {
-  return `<ul class="rows">${list.map(p => `<li><span>${esc(W.teams[p.h].name)} <b>${p.g[0]}–${p.g[1]}</b> ${esc(W.teams[p.a].name)}</span><small class="muted">xG ${p.xg[0].toFixed(1)}–${p.xg[1].toFixed(1)}</small></li>`).join('')}</ul>`;
+// A settled bet, impossible to misread: WON/LOST badge, the final score, the stake and what came back.
+export const wl = won => `<span class="wl ${won ? 'w' : 'l'}">${won ? 'WON' : 'LOST'}</span>`;
+export function betResult(b) {
+  return `<li class="br"><span>${wl(b.won)} ${esc(b.label)}<small class="muted">${b.score ? esc(b.score) + ' · ' : ''}${money(b.stake)} at ${b.odds.toFixed(2)} · ${b.won ? `paid ${money(b.stake + b.pl)}` : 'stake lost'}</small></span><b class="${cls(b.pl)}">${signed(b.pl)}</b></li>`;
 }
 
+export function resultsList(W, list, bets = []) {
+  return `<ul class="rows">${list.map(p => { const mine = bets.filter(b => b.ref === p.id); return `<li><span>${esc(W.teams[p.h].name)} <b>${p.g[0]}–${p.g[1]}</b> ${esc(W.teams[p.a].name)}${mine.map(b => `<small>${wl(b.won)} your bet: ${esc(['home win', 'draw', 'away win'][b.out])} · <b class="${cls(b.pl)}">${signed(b.pl)}</b></small>`).join('')}</span><small class="muted">xG ${p.xg[0].toFixed(1)}–${p.xg[1].toFixed(1)}</small></li>`; }).join('')}</ul>`;
+}
 function predsHTML(G) {
   const W = G.W;
   const open = W.preds.filter(p => p.status === 'open'), soon = W.preds.filter(p => p.status === 'soon'), done = W.preds.filter(p => p.status === 'settled').reverse();
@@ -293,7 +298,7 @@ export function portfolioView(G) {
   for (const x of P.vent) sec[MKT[x.kind]] = (sec[MKT[x.kind]] || 0) + x.amt;
   const secRows = Object.entries(sec).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, v, txt: pctPlain(v / nw, 1), cls: 'neu' }));
   const log = P.log.slice().reverse();
-  const act = x => ({ buy: 'Bought', sell: 'Sold', bet: 'Bet', div: 'Dividend', invest: 'Invested', payout: 'Paid out' }[x.t] || 'Settled');
+  const act = x => ({ buy: 'Bought', sell: 'Sold', bet: 'Bet', div: 'Dividend', invest: 'Invested', payout: 'Paid out' }[x.t] || (x.won ? 'Bet won' : x.won === false ? 'Bet lost' : 'Settled'));
   const what = x => x.label || `${W.A[x.id].name}${x.q ? ` · ${qty(x.q)} at ${price(x.px)}` : ''}`;
   const sgn = x => ['buy', 'bet', 'invest'].includes(x.t) ? -x.amt : x.amt;
   return `<div class="pagehead"><div><h1>Portfolio</h1><p class="muted">Valued at this morning's prices</p></div></div>
@@ -310,6 +315,7 @@ export function portfolioView(G) {
       <td class="r ${cls(pl)}">${signed(pl)}<small>${pct(pl / p.cost)}</small></td></tr>`).join('')}</tbody></table>` : '<p class="pad muted">No shares or commodities held.</p>'}</section>
   <section class="card"><h2>Property and start-ups</h2>${P.vent.length ? `<ul class="rows">${P.vent.map(x => `<li><span><button class="tag" data-open="venture:${esc(x.ref)}">${esc(x.label)}</button><small class="muted">${esc(MKT[x.kind])} · locked until day ${x.settles} · valued at cost</small></span><b>${money(x.amt)}</b></li>`).join('')}</ul>` : '<p class="muted">None held.</p>'}</section>
   <section class="card"><h2>Open bets and predictions</h2>${P.bets.length ? `<ul class="rows">${P.bets.map(b => `<li><span>${esc(b.label)}<small class="muted">${money(b.stake)} at ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}</small></span><b>Returns ${money(Math.round(b.stake * b.odds))}</b></li>`).join('')}</ul>` : '<p class="muted">None open.</p>'}</section>
+  ${P.closed.length ? `<section class="card"><h2>Settled bets</h2><p class="muted small">${P.closed.filter(b => b.won).length} won, ${P.closed.filter(b => !b.won).length} lost · net <b class="${cls(P.closed.reduce((a, b) => a + b.pl, 0))}">${signed(P.closed.reduce((a, b) => a + b.pl, 0))}</b></p><ul class="rows">${P.closed.slice().reverse().map(b => betResult(b).replace('<small class="muted">', `<small class="muted">Day ${b.settledDay} · `)).join('')}</ul></section>` : ''}
   <section class="card flush"><h2 class="pad">Transactions</h2>${log.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>Day</th><th>Action</th><th>Item</th><th class="r">Amount</th><th class="r">Cash after</th></tr></thead><tbody>
     ${log.map(x => `<tr><td>${x.d}</td><td>${act(x)}</td><td>${esc(what(x))}</td><td class="r ${cls(sgn(x))}">${signed(sgn(x))}</td><td class="r">${money(x.cash)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="pad muted">No transactions yet.</p>'}</section>`;
 }

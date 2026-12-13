@@ -2,9 +2,9 @@
 import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth } from './engine.js';
 import { saveGame, loadGame, addRun, runs } from './records.js';
 import { newSeed } from './rng.js';
-import { todayView, marketsView, portfolioView, recordsView } from './ui/views.js';
+import { todayView, marketsView, portfolioView, recordsView, betResult } from './ui/views.js';
 import { assetSheet, matchSheet, predSheet, ventureSheet } from './ui/sheet.js';
-import { esc, money, signed, qty, price } from './ui/fmt.js';
+import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
 
 const S = { view: 'today', mt: 'shares', sec: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
 const $ = s => document.querySelector(s);
@@ -111,7 +111,16 @@ function doAdvance() {
   }
   const P = G.P, ch = P.nw[P.nw.length - 1] - before;
   render();
-  toast(`Day ${G.W.day - 1} closed: ${signed(ch)}`, ch < 0);
+  // Anything settled tonight gets a results pop-up, so a bet is never a mystery.
+  const L = P.last, bs = P.closed.filter(b => L.bets.includes(b.uid)), vs = P.ventClosed.filter(x => (L.vents || []).includes(x.uid));
+  if (bs.length || vs.length) {
+    const won = bs.filter(b => b.won).length;
+    showModal(`<h2>Day ${L.day} results</h2>
+      ${bs.length ? `<p class="muted">${bs.length === 1 ? (bs[0].won ? 'Your bet won.' : 'Your bet lost.') : `${won} of ${bs.length} bets won.`}</p><ul class="rows">${bs.map(betResult).join('')}</ul>` : ''}
+      ${vs.length ? `<h3>Paid out</h3><ul class="rows">${vs.map(x => `<li><span>${esc(x.label)}<small class="muted">${esc(x.res)} · put in ${money(x.amt)}</small></span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}</ul>` : ''}
+      <p class="daynet">Net worth over the day: <b class="${cls(ch)}">${signed(ch)}</b></p>
+      <div class="btns"><button class="btn white" data-act="modal-close">Continue to day ${G.W.day}</button></div>`);
+  } else toast(`Day ${G.W.day - 1} closed: ${signed(ch)}`, ch < 0);
 }
 
 function startGame(seed, replay) {
