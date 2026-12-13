@@ -355,3 +355,6 @@ headless tests run the same code as the game.
 - **Knock-on effects:** company stories carry a same-sector weight (`sp`, −0.15 to +0.3); coin hacks hit every coin at 0.3.
 - **Variety and themes:** headlines fill in client, region and years; each week has a talking point (`THEMES`, shown on News) that makes its sectors 2.5× as likely to get stories and tilts their direction slightly.
 - **Tests:** the news reader bot (public facts only: outlet records, follow-ups, price) must beat random and stay modest and below the oracle. The reader stakes 0.8 × the gap between what the evidence says and the price (12% to 30% of its money) and holds through a confirmed ending's drift. 150 games: reader +£229 (69% profitable), random −£523, research +£677, oracle +£4.5k.
+
+## Appearance (owner, Dec 2026)
+- Light and dark mode: the header button cycles Auto (follows the device), Light and Dark, saved in `localStorage bg27-theme`. An inline script in `index.html` applies it before first paint and sets the browser bar colour. Colours are tokens in `:root` (light versions under `[data-theme="light"]` and the light media query); no component hard-codes a colour.

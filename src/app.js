@@ -190,6 +190,7 @@ function act(a) {
   if (k === 'confirm-new') return startGame(newSeed(), false);
   if (k === 'replay') return startGame(x, true);
   if (k === 'menu') return menuModal();
+  if (k === 'theme') return setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[themeMode()], true);
   if (k === 'restart') return restartModal();
   if (k === 'confirm-restart') return startGame(G.seed, true);
   const inp = amountInput(), v = Math.round((parseFloat(inp?.value) || 0) * 100);
@@ -271,3 +272,18 @@ main.addEventListener('change', e => {
   else if (k === 'grp') { S.grp = e.target.value; render(); }
   else if (k === 'sort') { S.sort = e.target.value; render(); }
 });
+
+// Appearance: Auto (follows the device), Light or Dark; the button cycles them. index.html applies it before first paint.
+function themeMode() { try { const m = localStorage.getItem('bg27-theme'); return m === 'light' || m === 'dark' ? m : 'auto'; } catch { return 'auto'; } }
+function setTheme(m, say) {
+  try { if (m === 'auto') localStorage.removeItem('bg27-theme'); else localStorage.setItem('bg27-theme', m); } catch { /* private mode */ }
+  const root = document.documentElement;
+  if (m === 'auto') delete root.dataset.theme; else root.dataset.theme = m;
+  const light = m === 'light' || (m === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#F4F5F7' : '#0A0C0E');
+  const b = document.getElementById('themeBtn'), lab = { auto: 'Auto', light: 'Light', dark: 'Dark' }[m];
+  if (b) { b.dataset.mode = m; b.setAttribute('aria-label', 'Appearance: ' + lab); b.title = 'Appearance: ' + lab; }
+  if (say) toast(`Appearance: ${lab}${m === 'auto' ? ' (follows your device)' : ''}`);
+}
+setTheme(themeMode());
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => setTheme(themeMode()));
