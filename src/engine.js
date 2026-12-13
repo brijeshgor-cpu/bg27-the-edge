@@ -6,7 +6,7 @@ import { status as vStatus, outlook } from './ventures.js';
 import { expectedReturn, spreadOf, dqScore, maxDrawdown, profile } from './quality.js';
 import { predById } from './predictions.js';
 
-export const SAVE_VERSION = 3; // 2: Phase 2 markets; 3: 16 commodities (the world from a seed changed, so older games can't be rebuilt)
+export const SAVE_VERSION = 4; // 2: Phase 2 markets; 3: 16 commodities; 4: storylines, outlets and themes (the world from a seed changed, so older games can't be rebuilt)
 
 export function newGame(seed, opts = {}) {
   const W = createWorld(seed, opts.days || DAYS);
@@ -43,7 +43,7 @@ function assetDQ(G, a, side, w) {
   G.P.dq.push({
     k: 'asset', side, id: a.id, d: W.day, w, spec: a.kind === 'crypto',
     e: side === 'buy' ? e - 2 * spreadOf(a) : -e,
-    news: (W.shocks || []).some(s => s.targets.some(t => t.id === a.id)),
+    news: (W.shocks || []).some(s => s.targets.some(t => t.id === a.id)) || (W.threads || []).some(t => t.id === a.id && (!t.done || t.endDay === W.day)),
     value: a.target ? a.target / a.px - 1 : 0, mom: a.px / back - 1,
   });
 }

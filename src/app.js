@@ -5,7 +5,7 @@ import { newSeed } from './rng.js';
 import { newsView, NEWS_CATS } from './ui/news.js';
 import { helpView } from './ui/help.js';
 import { todayView, marketsView, portfolioView, recordsView, historyView, betResult, overnightHTML } from './ui/views.js';
-import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet } from './ui/sheet.js';
+import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet, threadSheet } from './ui/sheet.js';
 import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
 
 const S = { view: 'today', mt: 'shares', sec: 'All', grp: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
@@ -55,7 +55,7 @@ function renderSheet(focus = true) {
   const keep = sheetEl.querySelector('#stake, #amt');
   const kept = keep ? keep.value : '';
   const top = sheetEl.scrollTop;
-  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : type === 'event' ? eventSheet(G, id, S) : predSheet(G, id, S);
+  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : type === 'event' ? eventSheet(G, id, S) : type === 'thread' ? threadSheet(G, id) : predSheet(G, id, S);
   sheetEl.hidden = false; scrim.hidden = false;
   document.body.classList.add('locked');
   if (!focus) {

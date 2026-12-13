@@ -3,22 +3,25 @@
 // the player judges them from the wording and the source (owner's rule). dir and the other tags are for tests.
 import { rng, normal, pick, shuffle } from './rng.js';
 import { SOURCES } from './data.js';
+import { themeFor, inTheme, health } from './threads.js';
 
+// One-day company news: announcements (confirmed) and broker notes (analyst, from a named outlet). Rumours run
+// as storylines (threads.js). sp: weight on same-sector peers. Phrasings vary; {client} {region} {years} fill in.
 const UP = [
-  ['{n} wins a major supply contract', 'The deal is reported to run for several years.', 'confirmed'],
-  ['Takeover interest reported in {n}', 'A larger rival is said to be weighing an approach.', 'rumour'],
-  ['Broker upgrades {n}', 'The broker points to stronger demand than the market expects.', 'analyst'],
-  ['{n} says trading is ahead of plan', 'An unscheduled update cites strong orders.', 'confirmed'],
-  ['{n} said to be close to a partnership deal', 'Talks are described as advanced.', 'rumour'],
-  ['Analysts see {n} gaining market share', 'Channel checks point to rising sales.', 'analyst'],
+  { h: ['{n} wins a major supply contract', '{n} lands a {years}-year contract with a {client}'], d: ['The deal is reported to run for several years.', 'It is one of the largest in the company\'s history.'], src: 'confirmed', sp: -0.15 },
+  { h: ['Broker upgrades {n}', '{n} raised to buy'], d: ['The broker points to stronger demand than the market expects.', 'The broker sees margins improving next year.'], src: 'analyst', sp: 0 },
+  { h: ['{n} raises its profit guidance', '{n} says profits will beat its own forecast'], d: ['Demand from {region} is stronger than planned.', 'Cost savings are coming through faster than expected.'], src: 'confirmed', sp: 0.1 },
+  { h: ['Analysts lift {n} sales forecasts', 'Analysts see upside for {n}'], d: ['Channel checks in {region} point to rising sales.', 'A survey of customers points to more orders.'], src: 'analyst', sp: 0 },
+  { h: ['{n} wins approval to sell in {region}', '{n} gets the green light for a new product'], d: ['Sales can start next quarter.', 'The approval came earlier than planned.'], src: 'confirmed', sp: 0 },
+  { h: ['{n} announces a share buyback'], d: ['It will spend surplus cash buying back its own shares.'], src: 'confirmed', sp: 0 },
 ];
 const DOWN = [
-  ['{n} warns on profits', 'The company blames weaker orders and rising costs.', 'confirmed'],
-  ['Regulator opens an inquiry into {n}', 'The review covers sales practices.', 'confirmed'],
-  ['{n} chief executive said to be preparing to leave', 'Board tensions are reported.', 'rumour'],
-  ['Broker downgrades {n}', 'The broker sees margins under pressure.', 'analyst'],
-  ['{n} recalls a product line', 'The recall covers units sold this year.', 'confirmed'],
-  ['Reports of delays at {n}', 'Customers are said to be waiting longer for deliveries.', 'rumour'],
+  { h: ['{n} warns on profits', '{n} cuts its profit forecast'], d: ['The company blames weaker orders and rising costs.', 'Demand in {region} has slowed.'], src: 'confirmed', sp: 0.2 },
+  { h: ['Regulator fines {n}', '{n} fined over past sales practices'], d: ['The fine relates to products sold in earlier years.', 'The company says it has changed its processes.'], src: 'confirmed', sp: 0.1 },
+  { h: ['Broker downgrades {n}', '{n} cut to sell'], d: ['The broker sees margins under pressure.', 'The broker thinks the shares look expensive.'], src: 'analyst', sp: 0 },
+  { h: ['{n} recalls a product line', '{n} pulls a product from shelves'], d: ['The recall covers units sold this year.', 'A fault was found in a batch made in {region}.'], src: 'confirmed', sp: 0 },
+  { h: ['Analysts trim {n} forecasts', 'Analysts turn cautious on {n}'], d: ['A {client} is said to be ordering less.', 'Price competition is rising, they say.'], src: 'analyst', sp: 0 },
+  { h: ['{n} hit by a cyber attack'], d: ['Some systems were offline overnight.'], src: 'confirmed', sp: 0 },
 ];
 // Commodity news: each story's claimed move hits the commodity and anything linked to it (t: [id, weight]).
 // A negative weight moves the other way (recession fears: metals down, gold up). Oil feeds into shares by
@@ -65,16 +68,14 @@ export const COM_NEWS = [
     down: [['Sugar output beats forecasts', 'Mills report a strong crushing season.']] },
 ];
 const COIN_UP = [
-  ['{n} to be listed on a major exchange', 'The listing would open it to many more buyers.', 'rumour'],
   ['Payments firm adds {n} at checkout', 'Customers will be able to pay with it from next month.', 'confirmed'],
   ['Analysts see rising use of {n}', 'Network activity has picked up sharply.', 'analyst'],
-  ['Large investors said to be buying {n}', 'Trading desks report heavy demand.', 'rumour'],
+  ['{n} developers ship a major upgrade', 'Transactions should be faster and cheaper.', 'confirmed'],
 ];
 const COIN_DOWN = [
   ['{n} network suffers an outage', 'Transactions were halted for several hours.', 'confirmed'],
-  ['Exchange holding {n} reports a hack', 'Some customer funds are said to be affected.', 'rumour'],
   ['Analysts warn {n} activity is fading', 'Daily users have fallen for two weeks.', 'analyst'],
-  ['Early backers said to be selling {n}', 'Large transfers to exchanges have been spotted.', 'rumour'],
+  ['Lead developer quits the {n} project', 'The developer says it is time for something new.', 'confirmed'],
 ];
 const REG = [
   { sectors: ['Crypto'], up: 'Regulators set out a clear licence for crypto firms', down: 'Regulators propose a crackdown on crypto trading', desc: 'The rules would cover exchanges and the coins they list.' },
@@ -93,48 +94,66 @@ export const item = (W, o) => ({ id: `n${W.day}-${seq++}`, day: W.day, ...o });
 export function resetIds() { seq = 0; }
 
 export function makeShocks(W, r) {
-  const out = [], news = [];
-  const n = (r() < 0.8 ? 1 : 0) + (r() < 0.45 ? 1 : 0) + (r() < 0.15 ? 1 : 0);
-  const used = new Set();
+  const out = [], news = [], T = themeFor(W, W.day);
+  const FILLS = { client: ['major retailer', 'government agency', 'European rival', 'large carmaker', 'global bank', 'hospital group'], region: ['the US', 'Europe', 'Asia', 'Germany', 'Japan', 'the Middle East'], years: ['three', 'five', 'seven'] };
+  const fl = (s, n) => s.replace(/\{n\}/g, n).replace(/\{(client|region|years)\}/g, (_, k) => pick(r, FILLS[k]));
+  const outletFor = area => pick(r, W.outlets.filter(o => o.src === 'analyst' && o.areas.includes(area)));
+  const realP = (src, o, up, sector) => (o ? o.rel - (up && o.slant === sector ? 0.2 : 0) : SOURCES[src].rel);
+  const n = (r() < 0.65 ? 1 : 0) + (r() < 0.3 ? 1 : 0) + (r() < 0.08 ? 1 : 0);
+  const used = new Set(W.threads.filter(t => !t.done).map(t => t.id));
   for (let i = 0; i < n; i++) {
-    let co;
-    do { co = pick(r, W.cos); } while (used.has(co.id));
+    const pool = W.cos.filter(c => !used.has(c.id));
+    const wts = pool.map(c => (inTheme(T, c) ? 2.5 : 1));
+    let x = r() * wts.reduce((s, v) => s + v, 0), co = pool[0];
+    for (let j = 0; j < pool.length; j++) { x -= wts[j]; if (x <= 0) { co = pool[j]; break; } }
     used.add(co.id);
-    const up = r() < 0.5;
-    const [h, desc, src] = pick(r, up ? UP : DOWN);
+    const up = r() < Math.max(0.15, Math.min(0.85, 0.5 + 0.15 * Math.tanh(health(W, co)) + (inTheme(T, co) ? T.tilt : 0)));
+    const tp = pick(r, up ? UP : DOWN), src = tp.src, o = src === 'analyst' ? outletFor('co') : null;
     const m = (up ? 1 : -1) * (0.03 + 0.07 * r());
-    const real = r() < SOURCES[src].rel;
-    const it = item(W, { type: 'company', head: h.replace('{n}', co.name), desc, src, rel: [co.id], dir: up ? 1 : -1 });
+    const real = r() < realP(src, o, up, co.sector);
+    const peers = tp.sp ? W.cos.filter(c => c.id !== co.id && c.sector === co.sector).map(c => ({ id: c.id, w: tp.sp })) : [];
+    const it = item(W, { type: 'company', head: fl(pick(r, tp.h), co.name), desc: fl(pick(r, tp.d), co.name), src, out: o && o.id, rel: [co.id, ...peers.filter(p => Math.abs(p.w) >= 0.15).map(p => p.id)], dir: up ? 1 : -1 });
     news.push(it);
-    out.push({ targets: [{ id: co.id, w: 1 }], m, src, real, news: it.id });
+    // confirmed news: 30% of the time the open overshoots and fades by the close; otherwise half at the open,
+    // most of the rest by the close and a fifth the next day
+    const over = src === 'confirmed' && r() < 0.3;
+    out.push({ targets: [{ id: co.id, w: 1 }, ...peers], m, src, out: o && o.id, real, news: it.id, react: src === 'confirmed' ? (over ? 1.4 : 0.5) : SOURCES[src].react, drift: src === 'confirmed' && !over ? 0.2 : 0, pReal: realP(src, o, up, co.sector), keep: true });
   }
   for (const c of COM_NEWS) {
-    if (r() >= c.p) continue;
-    const up = r() < 0.5, [h, desc] = pick(r, up ? c.up : c.down);
+    const th = (T.com || []).includes(c.t[0][0]);
+    if (r() >= c.p * (th ? 1.6 : 1)) continue;
+    const up = r() < 0.5 + (th ? T.tilt : 0), [h, desc] = pick(r, up ? c.up : c.down);
     const src = pick(r, ['confirmed', 'analyst', 'rumour']);
+    const o = src === 'confirmed' ? null : pick(r, W.outlets.filter(x => x.src === src && x.areas.includes('com')));
     const m = (up ? 1 : -1) * (c.sz[0] + c.sz[1] * r());
     const targets = c.t.map(([id, w]) => ({ id, w }));
-    const it = item(W, { type: 'commodity', head: h, desc, src, rel: targets.filter(t => Math.abs(t.w) >= 0.25 || W.A[t.id].kind === 'share').map(t => t.id), dir: up ? 1 : -1 });
+    const it = item(W, { type: 'commodity', head: h, desc, src, out: o && o.id, rel: targets.filter(t => Math.abs(t.w) >= 0.25 || W.A[t.id].kind === 'share').map(t => t.id), dir: up ? 1 : -1 });
     news.push(it);
-    out.push({ targets, m, src, real: r() < SOURCES[src].rel, news: it.id });
+    const p = realP(src, o, false);
+    out.push({ targets, m, src, out: o && o.id, real: r() < p, pReal: p, news: it.id });
   }
-  if (r() < 0.4) {
-    const co = pick(r, W.coins), up = r() < 0.5;
+  if (r() < 0.3 + (T.coins ? 0.15 : 0)) {
+    const co = pick(r, W.coins.filter(c => !used.has(c.id)).length ? W.coins.filter(c => !used.has(c.id)) : W.coins);
+    const up = r() < Math.max(0.15, Math.min(0.85, 0.5 + 0.15 * Math.tanh(health(W, co)) + (T.coins ? T.tilt : 0)));
     const [h, desc, src] = pick(r, up ? COIN_UP : COIN_DOWN);
+    const o = src === 'analyst' ? outletFor('coin') : null;
     const m = (up ? 1 : -1) * (0.05 + 0.12 * r());
-    const it = item(W, { type: 'crypto', head: h.replace('{n}', co.name), desc, src, rel: [co.id], dir: up ? 1 : -1 });
+    const p = realP(src, o, up, 'Crypto');
+    const it = item(W, { type: 'crypto', head: h.replace('{n}', co.name), desc, src, out: o && o.id, rel: [co.id], dir: up ? 1 : -1 });
     news.push(it);
-    out.push({ targets: [{ id: co.id, w: 1 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
+    out.push({ targets: [{ id: co.id, w: 1 }], m, src, out: o && o.id, real: r() < p, pReal: p, news: it.id });
   }
   if (r() < 0.12) {
     const g = pick(r, REG), up = r() < 0.5;
     const src = pick(r, ['confirmed', 'rumour']);
+    const o = src === 'rumour' ? pick(r, W.outlets.filter(x => x.src === 'rumour' && x.areas.includes('co'))) : null;
     const m = (up ? 1 : -1) * (0.02 + 0.03 * r());
     const pool = [...W.cos, ...W.coins].filter(c => g.sectors.includes(c.sector));
     const targets = pool.map(c => ({ id: c.id, w: c.kind === 'crypto' ? 1.5 * c.reg : Math.max(0.3, Math.abs(c.s.reg)) }));
-    const it = item(W, { type: 'regulation', head: up ? g.up : g.down, desc: g.desc, src, rel: targets.map(t => t.id), dir: up ? 1 : -1 });
+    const it = item(W, { type: 'regulation', head: up ? g.up : g.down, desc: g.desc, src, out: o && o.id, rel: targets.map(t => t.id), dir: up ? 1 : -1 });
     news.push(it);
-    out.push({ targets, m, src, real: r() < SOURCES[src].rel, news: it.id, reg: true });
+    const p = realP(src, o, false);
+    out.push({ targets, m, src, out: o && o.id, real: r() < p, pReal: p, news: it.id, reg: true });
   }
   return { shocks: out, news };
 }
@@ -221,7 +240,7 @@ export function resultNews(W, R) {
   }
   for (const x of R.corp) {
     const co = W.A[x.co];
-    const head = x.kind === 'earn' ? `${co.name} ${x.beat ? 'beats' : 'misses'} profit forecasts`
+    const head = x.kind === 'earn' ? `${co.name} ${x.beat ? 'beats' : 'misses'} profit forecasts${x.beat && x.mv < -0.004 ? ', but by less than hoped' : !x.beat && x.mv > 0.004 ? ', but not by as much as feared' : ''}`
       : x.kind === 'upgrade' ? `${co.name} upgrade ${x.beat ? 'goes live on schedule' : 'is delayed'}`
       : x.kind === 'appr' ? `Regulator ${x.beat ? 'approves' : 'rejects'} ${poss(co.name)} treatment`
         : `${co.name} ${x.beat ? 'launches its new product on schedule' : 'delays its product launch'}`;

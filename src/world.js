@@ -8,6 +8,8 @@ import { initPreds, openPreds, closePreds, readings } from './predictions.js';
 import { initVentures, closeVentures } from './ventures.js';
 import { initSports, openEvents, closeEvents, sportNews } from './sports.js';
 import { confReading } from './stocks.js';
+import { initOutlets, stepThreads, driftToday, PRICED_AHEAD } from './threads.js';
+import { latView } from './predictions.js';
 import { resetIds, makeShocks, readingNews, econNews, injuryNews, resultNews, flavourNews, item } from './news.js';
 
 export function createWorld(seed, days = DAYS) {
@@ -23,6 +25,7 @@ export function createWorld(seed, days = DAYS) {
   initPreds(W);
   initVentures(W);
   initSports(W);
+  initOutlets(W);
   openDay(W);
   return W;
 }
@@ -43,8 +46,12 @@ function openDay(W, R) {
   W.shocks = shocks;
   W.news.push(...news);
   // opening prices take part of each claimed move
-  const gap = {};
-  for (const s of shocks) for (const t of s.targets) gap[t.id] = (gap[t.id] || 0) + SOURCES[s.src].react * s.m * t.w;
+  // storylines: today's follow-ups, endings and new claims, with their price flow
+  const T = stepThreads(W, item);
+  W.news.push(...T.news);
+  W.flow = T.flow;
+  const gap = { ...T.flow.gap };
+  for (const s of shocks) for (const t of s.targets) gap[t.id] = (gap[t.id] || 0) + (s.react ?? SOURCES[s.src].react) * s.m * t.w;
   for (const a of [...W.cos, ...W.com, ...W.coins]) {
     a.prev = a.close;
     a.gap = gap[a.id] || 0;
@@ -60,6 +67,12 @@ function openDay(W, R) {
   openMatches(W);
   W.news.push(...injuryNews(W));
   W.news.push(...readingNews(W, readings(W, r)));
+  // results ahead: the price takes most of each change in what the readings say (moved by the close)
+  for (const L of Object.values(W.lat)) {
+    if (L.kind !== 'earn' || W.day < L.start || W.day > L.day) continue;
+    const mE = PRICED_AHEAD * latView(L).Q, dm = mE - L.mE;
+    if (Math.abs(dm) > 1e-9) { W.flow.close[L.co] = (W.flow.close[L.co] || 0) + L.size * dm; L.mE = mE; }
+  }
   W.news.push(...econNews(W, r));
   openPreds(W);
   openEvents(W);
@@ -82,10 +95,14 @@ export function closeDay(W) {
   e.Ru = 0.9 * e.Ru + dRu;
   const M = 0.0003 + 0.007 * normal(r) + 0.01 * (e.S - p.S);
   // the rest of each claimed move: all of it if real, back to nothing if not
-  const shockClose = {};
+  const shockClose = { ...(W.flow ? W.flow.close : {}) };
+  for (const [id, x] of Object.entries(driftToday(W))) shockClose[id] = (shockClose[id] || 0) + x;
   for (const s of W.shocks) for (const t of s.targets) {
-    const gap = SOURCES[s.src].react * s.m * t.w;
-    shockClose[t.id] = (shockClose[t.id] || 0) + (s.real ? s.m * t.w : 0) - gap;
+    const gap = (s.react ?? SOURCES[s.src].react) * s.m * t.w, full = s.real ? s.m * t.w : 0;
+    shockClose[t.id] = (shockClose[t.id] || 0) + full * (1 - (s.drift || 0)) - gap;
+    if (s.drift && full) W.drift.push({ id: t.id, x: full * s.drift, day: d + 1 });
+    // a true company announcement changes what the company is worth, so it doesn't fade back
+    if (s.keep && full && W.A[t.id].kind === 'share') W.A[t.id].lnV += full;
   }
   const P = closePreds(W, {});
   const ret = closeAssets(W, { M, dC: e.C - p.C, dG: e.G - p.G, dRu, rateSurp: P.rateSurp, shockClose, earnMove: P.earnMove });

@@ -144,7 +144,7 @@ export function closePreds(W, ctx) {
       L.beat = L.surprise > 0;
       // the price moves on the result against what the market expected
       const pBeat = Phi(view.Q / sdNow);
-      const mv = L.kind === 'earn' ? L.size * (L.surprise - view.Q) : L.size * ((L.beat ? 1 : 0) - pBeat) * 2;
+      const mv = L.kind === 'earn' ? L.size * (L.surprise - L.mE) : L.size * ((L.beat ? 1 : 0) - pBeat) * 2;
       if (L.co) {
         earnMove[L.co] = (earnMove[L.co] || 0) + Math.max(-0.15, Math.min(0.15, mv));
         results.push({ kind: L.kind, co: L.co, beat: L.beat, mv });

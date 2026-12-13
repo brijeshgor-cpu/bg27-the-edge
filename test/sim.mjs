@@ -5,7 +5,8 @@ import { status as vStatus, outlook } from '../src/ventures.js';
 import { probs3 } from '../src/football.js';
 import { latView } from '../src/predictions.js';
 import { expectedReturn } from '../src/quality.js';
-import { START_CASH } from '../src/data.js';
+import { START_CASH, SOURCES } from '../src/data.js';
+import { outletRecord, LR } from '../src/threads.js';
 
 const N = +process.argv[2] || 300;
 let ok = true;
@@ -83,6 +84,21 @@ const BOTS = {
       const E = outlook(W, v, est, 0.3).E;
       if (E > 1.06 && W.day === v.close) invest(G, v.id, Math.max(v.min, nw * 0.05));
     }
+  },
+  // reads only public facts: each outlet's record so far, the follow-ups and how far the price has moved
+  reader: G => {
+    const W = G.W, nw = netWorth(G), want = new Set();
+    const rec = Object.fromEntries(outletRecord(W).map(x => [x.o.id, x]));
+    const prior = o => { const x = rec[o]; return (4 * SOURCES[x.o.src].rel + x.conf) / (4 + x.conf + x.deny + x.fizz); };
+    for (const th of W.threads) {
+      if (th.done || th.dir < 0 || th.endDay <= W.day) continue;
+      let lo = Math.log(prior(th.out) / (1 - prior(th.out)));
+      for (const s of th.steps) if (s.sup != null) lo += s.sup ? LR.sup : LR.doubt;
+      if (1 / (1 + Math.exp(-lo)) - th.lvl > 0.12) want.add(th.id);
+    }
+    for (const s of W.shocks) if (s.src === 'confirmed' && s.m > 0 && !s.reg) want.add(s.targets[0].id);
+    for (const id of Object.keys(G.P.pos)) if (!want.has(id)) sell(G, id);
+    for (const id of want) if (!G.P.pos[id]) buy(G, id, nw * 0.12);
   },
   oracle: G => { // uses hidden values: an upper bound on the available edge, not a fair player
     const W = G.W, nw = netWorth(G);
@@ -168,6 +184,8 @@ check('Research edge is modest (mean under 40%)', avg(P.research.profit) < 0.4 *
 check('Research is not a sure thing (loses in 10%+ of games)', P.research.profit.filter(v => v < 0).length / N >= 0.1, (P.research.profit.filter(v => v < 0).length / N * 100).toFixed(0) + '% losing');
 check('High risk does not beat research on average', avg(P.highrisk.profit) < avg(P.research.profit));
 check('Random loses on average (costs and margins)', avg(P.random.profit) < 0);
+check('News reader beats random on average', avg(P.reader.profit) > avg(P.random.profit), '£' + Math.round(avg(P.reader.profit) / 100));
+check('News reader edge is modest (mean under 40%, below the oracle)', avg(P.reader.profit) < 0.4 * START_CASH && avg(P.reader.profit) < avg(P.oracle.profit));
 check('Accounting: the log rebuilds cash exactly', acctErr === 0, 'max error ' + acctErr + 'p');
 check('Match probabilities calibrated (within 4 points)', wm < 0.04, (wm * 100).toFixed(1));
 check('Prediction probabilities calibrated (within 6 points)', wp < 0.06, (wp * 100).toFixed(1));

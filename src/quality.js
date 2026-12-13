@@ -2,6 +2,7 @@
 // It uses hidden values (true probabilities, hidden drift and value), but only as they stood at the time,
 // and treats each news claim as true with its source's reliability rather than using whether it was.
 import { SOURCES, SPREAD } from './data.js';
+import { pInfo, pMarket } from './threads.js';
 
 // Expected return of an asset over the next 3 days, from the hidden state this morning.
 export function expectedReturn(W, a) {
@@ -10,17 +11,22 @@ export function expectedReturn(W, a) {
     e += 3 * (a.mu + 0.03 * (a.lnV - Math.log(a.px)));
     const L = W.lat['earn:' + a.id];
     if (L && L.day - W.day >= 0 && L.day - W.day <= 2) {
-      let prec = 1, sum = 0;
-      for (const x of L.reads) { prec += 1 / x.sd ** 2; sum += x.v / x.sd ** 2; }
-      e += L.size * (L.Q - sum / prec);
+      e += L.size * (L.Q - L.mE); // the result moves the price on the surprise against what's priced in
     }
   }
   if (a.kind === 'crypto') e += 3 * a.mu + 0.25 * 0.05 * 3 * (a.confBase - a.conf);
   for (const s of W.shocks || []) for (const t of s.targets) {
     if (t.id !== a.id) continue;
-    const src = SOURCES[s.src];
-    e += (src.rel - src.react) * s.m * t.w;
+    const p = s.pReal ?? SOURCES[s.src].rel;
+    e += (p - (s.react ?? SOURCES[s.src].react)) * s.m * t.w;
   }
+  // open storylines: what the information so far says, against what the price holds (open storylines
+  // started today already have their opening move in the price)
+  for (const th of W.threads || []) {
+    if (th.done || th.id !== a.id) continue;
+    e += (pInfo(th) - pMarket(th)) * th.m * th.dir;
+  }
+  for (const x of W.drift || []) if (x.id === a.id && x.day >= W.day && x.day <= W.day + 2) e += x.x;
   return e;
 }
 

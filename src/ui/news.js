@@ -5,6 +5,7 @@
 import { esc, dayLabel, srcChip, pct, cls } from './fmt.js';
 import { relLink, day1 } from './views.js';
 import { SPORTS } from '../sports.js';
+import { outletOf, threadById, themeFor, outletRecord } from '../threads.js';
 
 export const NEWS_CATS = [
   ['all', 'All'], ['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'],
@@ -61,13 +62,23 @@ function pills(W, n) {
   }).join('');
 }
 
+// Storyline chip: where this story sits in its storyline. Endings are facts (confirmed, denied, fizzled out).
+function thChip(W, n) {
+  const th = n.th && threadById(W, n.th);
+  if (!th) return '';
+  const lab = n.stage === 'end' ? 'Storyline ' + { confirmed: 'confirmed', denied: 'denied', fizzled: 'fizzled out' }[n.end]
+    : n.stage === 'new' ? 'New storyline' : `Developing · day ${n.day - th.start + 1}`;
+  return `<button class="nthr th-${n.stage}${n.end ? ' th-' + n.end : ''}" data-open="thread:${esc(th.tid)}">${esc(lab)} ›</button>`;
+}
+const outName = (W, n) => (n.out ? `<span class="nout">${esc(outletOf(W, n.out).name)}</span>` : '');
+
 function story(W, n, opts = {}) {
   const k = newsCats(W, n)[0];
   const when = n.day === W.day ? nTime(n) : dayLabel(n.day, W.day);
   return `<article class="nstory nc-${k}${opts.lead ? ' lead' : ''}">
     <div class="nkick">${opts.kick ? `<span class="nbadge">${ico(k)}</span><span>${esc(sportOf(n) || label(k))}</span><span class="ndot">·</span>` : ''}<time>${esc(when)}</time></div>
     <h3>${esc(n.head)}</h3><p>${esc(n.desc)}</p>
-    <div class="nfoot">${srcChip(n.src)}${pills(W, n)}</div></article>`;
+    <div class="nfoot">${outName(W, n)}${srcChip(n.src)}${thChip(W, n)}${pills(W, n)}</div></article>`;
 }
 
 // The same story layout for lists elsewhere (Today's briefing, research on detail pages).
@@ -94,9 +105,23 @@ export function newsView(G, S) {
     body = `<div class="nsecs">${groups.map(g => `<section class="nsec nc-sports"><header><span class="nbadge">${ico('sports')}</span><h2>${esc(g)}</h2><small>${today.filter(n => sportOf(n) === g).length}</small></header>
       ${today.filter(n => sportOf(n) === g).map(n => story(W, n)).join('')}</section>`).join('') || '<p class="muted">No sports news this morning.</p>'}</div>`;
   } else body = today.length ? `<div class="nfeed">${today.map(n => story(W, n)).join('')}</div>` : '<p class="muted">No stories here this morning.</p>';
+  const T = themeFor(W, W.day);
   return `<div class="pagehead"><div><h1>News</h1><p class="muted">Day ${W.day} of ${W.days} · ${count('all')} stories this morning</p></div></div>
+    <div class="ntheme"><small>This week's talk</small><b>${esc(T.label)}</b><span>${esc(T.desc)}</span></div>
     <nav class="mtabs ntabs" role="tablist">${NEWS_CATS.map(([k, l]) => `<button role="tab" aria-selected="${cat === k}" data-go="news-${k}">${ico(k)}<span>${esc(SHORT[k] || l)}</span>${count(k) ? `<em>${count(k)}</em>` : ''}</button>`).join('')}</nav>
     ${body}
     ${days.length ? `<details class="card earlier"><summary>Earlier this week <small class="muted">${earlier.length} stories</small></summary>${days.map(d => `<h3>${esc(dayLabel(d, W.day))}</h3><div class="nfeed">${earlier.filter(n => n.day === d).map(n => story(W, n, { kick: cat === 'all' })).join('')}</div>`).join('')}</details>` : ''}
+    ${sourcesCard(W)}
     <p class="muted small center">Sources differ in how often they're right. See <button class="linkb" data-go="help-news">how news works</button> in the Help guide.</p>`;
+}
+
+// Each outlet's public record: storylines it opened and how they ended, and which way its follow-ups pointed.
+// Counts only, no verdicts (owner's rule).
+export function sourcesCard(W, open = false) {
+  const rows = outletRecord(W);
+  return `<details class="card srccard"${open ? ' open' : ''}><summary>Source record <small class="muted">how each outlet's storylines have turned out</small></summary>
+    <div class="tscroll"><table class="tbl srctbl"><thead><tr><th>Outlet</th><th class="r">Opened</th><th class="r">Confirmed</th><th class="r">Denied</th><th class="r">Fizzled</th><th class="r">Ongoing</th><th class="r">Follow-ups that pointed the way it ended</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td><b>${esc(x.o.name)}</b><br><small class="muted">${esc(x.o.kind)}</small></td><td class="r">${x.opened}</td><td class="r">${x.conf}</td><td class="r">${x.deny}</td><td class="r">${x.fizz}</td><td class="r">${x.open}</td><td class="r">${x.fu ? `${x.fuRight} of ${x.fu}` : '–'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="muted small">Each outlet's reliability is fixed for the game but hidden, and some are keener on good news in one area than others. Their record builds up as storylines end. Official announcements and company statements carry no outlet.</p></details>`;
 }

@@ -9,6 +9,7 @@ import { newsList, day1, runnerSub } from './views.js';
 import { COIN_INFO, CO_INFO, COM_INFO } from '../data.js';
 import { COM_NEWS } from '../news.js';
 import { SPORTS } from '../sports.js';
+import { threadById, outletRecord } from '../threads.js';
 
 const head = (title, sub) => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
 const fact = (l, v, s = '') => `<div class="fact"><span>${esc(l)}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
@@ -457,3 +458,27 @@ function betBox(G, kind, m, labels, S) {
 }
 
 export { spark };
+
+// A storyline: every story in it, oldest first, the price since it began and the record of the outlets involved.
+// Facts only: no estimate of whether it's true (owner's rule).
+export function threadSheet(G, tid) {
+  const W = G.W, th = threadById(W, tid);
+  if (!th) return `${head('Storyline')}<div class="sbody"><p>This storyline isn't available.</p></div>`;
+  const a = W.A[th.id], items = W.news.filter(n => n.th === tid).sort((x, y) => x.day - y.day);
+  const first = items[0];
+  const startPx = a.hist[a.hist.length - 1 - (W.day - th.start)] ?? a.px; // close before the storyline began
+  const chg = a.px / startPx - 1;
+  const state = th.done ? `Ended ${dayLabel(th.steps[th.steps.length - 1].d, W.day).toLowerCase()}: ${{ confirmed: 'confirmed', denied: 'denied', fizzled: 'fizzled out' }[th.end]}` : `Developing · day ${W.day - th.start + 1}`;
+  const rec = Object.fromEntries(outletRecord(W).map(x => [x.o.id, x]));
+  const outs = [...new Set(th.steps.map(s => s.out).filter(Boolean))];
+  return `${head(esc(first.head), `Storyline · ${esc(state)}`)}
+  <div class="sbody">
+    <p><button class="tag" data-open="asset:${esc(a.id)}">${esc(a.name)}</button> ${esc(price(a.px))} · <span class="${cls(chg)}">${pct(chg)}</span> since the storyline began</p>
+    <h3>The story so far</h3>
+    <ol class="thline">${items.map(n => `<li class="${n.stage}"><time>${esc(dayLabel(n.day, W.day))}</time><b>${esc(n.head)}</b><span>${esc(n.desc)}</span></li>`).join('')}
+      ${th.done ? '' : '<li class="next"><time>Next</time><span>More reports may follow. Storylines end confirmed, denied or fizzled out, usually within 2 to 6 days.</span></li>'}</ol>
+    <h3>The outlets in this storyline</h3>
+    <ul class="howl">${outs.map(o => { const x = rec[o]; return `<li><b>${esc(x.o.name)}</b> (${esc(x.o.kind.toLowerCase())}): opened ${x.opened}, ${x.conf} confirmed, ${x.deny} denied, ${x.fizz} fizzled${x.fu ? `; follow-ups ${x.fuRight} of ${x.fu} pointed the way it ended` : ''}.</li>`; }).join('')}</ul>
+    <p class="muted small">Reading it is up to you: how much of the claim is already in the price isn't shown.</p>
+  </div>`;
+}

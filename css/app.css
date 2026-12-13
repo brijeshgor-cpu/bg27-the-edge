@@ -550,3 +550,24 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 .crange { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 13px; color: var(--mut); margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
 .crange > div { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--dn) 50%, transparent), color-mix(in srgb, var(--up) 50%, transparent)); }
 .crange i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--pan2); }
+
+/* News engine: outlets, storylines, weekly theme, source record */
+.nout { font-weight: 600; color: var(--ink); }
+.nthr { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line2); background: var(--pan); color: var(--ink); cursor: pointer; }
+.nthr.th-dev, .nthr.th-new { border-style: dashed; }
+.nthr.th-end { font-weight: 600; }
+.ntheme { display: grid; gap: 2px; padding: 12px 14px; margin: 0 0 12px; border-radius: 12px; background: var(--pan); border: 1px solid var(--line); }
+.ntheme small { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; color: var(--mut); }
+.ntheme b { font-size: 16px; }
+.ntheme span { font-size: 13px; color: var(--mut); }
+.srccard summary { cursor: pointer; font-weight: 600; }
+.srctbl td, .srctbl th { white-space: nowrap; }
+.srctbl th:last-child { white-space: normal; min-width: 120px; }
+.thline { list-style: none; margin: 8px 0 16px; padding: 0 0 0 16px; border-left: 2px solid var(--line2); display: grid; gap: 12px; }
+.thline li { position: relative; display: grid; gap: 2px; }
+.thline li::before { content: ''; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--pan); border: 2px solid var(--line2); }
+.thline li.end::before { background: var(--ink); border-color: var(--ink); }
+.thline li.next { color: var(--mut); font-size: 13px; }
+.thline time { font-size: 12px; color: var(--mut); }
+.thline span { font-size: 13px; color: var(--mut); }
+.tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }

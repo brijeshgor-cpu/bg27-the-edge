@@ -66,12 +66,26 @@ export function helpView() {
   ${sec('news', `<p>Around 20 to 30 stories are published every morning. Some matter, many don't: working out which is the game. Nothing tells you whether a story is good, bad or already in the price.</p>
     <table class="tbl"><thead><tr><th>Source</th><th class="r">How often it's right</th></tr></thead><tbody>
       <tr><td>Official data</td><td class="r">Always: it's a fact</td></tr>
-      <tr><td>Confirmed</td><td class="r">About ${r('confirmed')}%</td></tr>
-      <tr><td>Analyst</td><td class="r">About ${r('analyst')}%, and readings are noisy</td></tr>
-      <tr><td>Rumour</td><td class="r">About ${r('rumour')}%</td></tr></tbody></table>
+      <tr><td>Confirmed (company statements, announcements)</td><td class="r">About ${r('confirmed')}%</td></tr>
+      <tr><td>Analyst outlets</td><td class="r">Usually about ${r('analyst')}%</td></tr>
+      <tr><td>Rumour outlets</td><td class="r">Usually about ${r('rumour')}%</td></tr></tbody></table>
+    <h3>Outlets</h3>
+    <ul class="howl"><li>Analyst and rumour stories come from six named outlets: The Daily Ledger, Northgate Research, Sector Insider, City Wire, Market Chatter and Chainside.</li>
+    <li>Each outlet's reliability is fixed for the game but hidden, and can be well above or below its type's usual rate. Some are too keen on good news in one area.</li>
+    <li>The Source record at the bottom of News shows how each outlet's storylines have ended so far. The market trusts each outlet at its type's usual rate, so learning which ones to believe is an edge.</li></ul>
+    <h3>Storylines</h3>
+    <ul class="howl"><li>Rumours and claims about companies and coins run as storylines over 2 to 6 days: an opening report, follow-ups from other outlets, then an ending.</li>
+    <li>Every storyline ends <b>confirmed</b>, <b>denied</b> or <b>fizzled out</b>. Tap the storyline chip on a story to see it from the start.</li>
+    <li>Follow-ups that back the claim are more common when it's true, but not every one is right. The market only partly reacts to them.</li>
+    <li>A confirmed ending keeps moving the price for a couple of days. A denial reverses the move quickly; a fizzle fades more slowly.</li>
+    <li>Stories about a company tend to reflect how it's really doing, so a run of stories pointing one way, and its results, often tell the same story.</li></ul>
+    <h3>How prices react</h3>
     <ul class="howl"><li>Prices react to a story at the open, before you can trade: strongly to confirmed news, less to analysts and rumours.</li>
-    <li>If a story turns out true, the price tends to keep moving its way by the close. If it's false, the opening move fades.</li>
+    <li>Confirmed company news sometimes overshoots at the open and partly falls back by the close; more often the price keeps moving its way into the next day.</li>
+    <li>Some stories move rivals in the same sector too: a profit warning can hit its peers, and a takeover can lift them.</li>
+    <li>Results are measured against what's expected: as readings come in, prices move ahead of the day. A company can beat forecasts and still fall if it beat by less than hoped.</li>
     <li>Readings on results, site progress and launches are noisy: several pointing the same way are worth more than one.</li>
+    <li>Each week has a talking point (shown at the top of News) that brings more stories about its sectors.</li>
     <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>`)}
   ${sec('costs', `<ul class="howl"><li>Shares: ${pc(SPREAD.share)} spread on each buy and sell.</li><li>Commodities: ${pc(SPREAD.commodity)}.</li><li>Crypto: 0.4% to 1.2% depending on the coin.</li>
     <li>Bets: the bookmaker's margin is built into the odds.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
