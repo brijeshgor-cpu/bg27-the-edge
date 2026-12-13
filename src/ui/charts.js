@@ -6,7 +6,8 @@ import { esc } from './fmt.js';
 export function lineChart({ series, xMax, fy, xl = [], mark = null, h = 180, dot = true }) {
   const all = series.flatMap(s => s.v);
   let lo = Math.min(...all), hi = Math.max(...all);
-  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const minSpan = Math.max(1e-9, Math.abs(hi) * 0.02); // a flat line gets a sensible scale (e.g. £9,900–£10,100), not ±1p
+  if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
   const pad = (hi - lo) * 0.12;
   lo -= pad; hi += pad;
   const X = i => (i / Math.max(1, xMax)) * 100, Y = v => 100 - ((v - lo) / (hi - lo)) * 100;

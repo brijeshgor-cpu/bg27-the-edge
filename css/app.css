@@ -53,6 +53,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, tr:focus-visible, su
 
 /* layout */
 .wrap { max-width: 1280px; margin: auto; padding: 20px max(20px, env(safe-area-inset-left)) 48px; }
+.adv-in { display: none; }
 .pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 6px 0 18px; }
 .card { background: var(--pan); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; margin-bottom: 16px; }
 .card.flush { padding: 0; overflow: hidden; }
@@ -281,10 +282,10 @@ button:focus-visible, input:focus-visible, a:focus-visible, tr:focus-visible, su
   :root { --nav: 64px; }
   body { font-size: 15px; }
   .tabs, .pill { display: none; }
-  .bar { backdrop-filter: none; background: var(--bg); } /* a filter would trap the fixed Advance button inside the header */
+  .bar { backdrop-filter: none; background: var(--bg); }
   .bar .in { padding: 8px 16px; min-height: 54px; gap: 8px; }
   .brand { font-size: 18px; }
-  .wrap { padding: 14px 16px calc(var(--nav) + 90px + env(safe-area-inset-bottom)); }
+  .wrap { padding: 14px 16px calc(var(--nav) + 30px + env(safe-area-inset-bottom)); }
   body.over .wrap { padding-bottom: calc(var(--nav) + 30px + env(safe-area-inset-bottom)); }
   .card { padding: 16px; }
   .card .pad, .card h2.pad { padding: 16px 16px 0; }
@@ -293,7 +294,10 @@ button:focus-visible, input:focus-visible, a:focus-visible, tr:focus-visible, su
   .stats { padding: 4px 16px; }
   .hm { display: none; }
   .tbl td, .tbl th { padding-left: 6px; padding-right: 6px; }
-  .adv { position: fixed; left: 16px; right: 16px; bottom: calc(var(--nav) + 12px + env(safe-area-inset-bottom)); z-index: 30; min-height: 52px; font-size: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+  .adv { display: none; }
+  .adv-in { display: inline-flex; min-height: 44px; align-self: center; flex: none; padding: 0 14px; }
+  .pagehead > div { flex: 1 1 auto; min-width: 0; }
+  .pagehead { flex-wrap: nowrap; align-items: center; }
   #bnav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(14, 16, 19, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   #bnav button { background: none; border: 0; color: var(--dim); min-height: var(--nav); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; }
   #bnav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -305,7 +309,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, tr:focus-visible, su
   .seg.mk button { flex: none; }
   .mgrid { grid-template-columns: minmax(0, 1fr); }
   .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .toast { bottom: calc(var(--nav) + 80px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(var(--nav) + 16px + env(safe-area-inset-bottom)); }
   .sheet { border-left: 0; }
   .sbody { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   .ylab { width: 44px; }

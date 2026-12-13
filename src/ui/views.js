@@ -87,7 +87,7 @@ export function todayView(G) {
     <div class="card nwcard">
       <div class="lbl">Net worth</div>
       <div class="bigrow"><span class="big">${money(nw)}</span><span class="${cls(prof)} chg">${pct(nw / START_CASH - 1, 2)} <span class="muted">since start</span></span></div>
-      <div class="subrow">${W.day > 1 ? `<span>Yesterday <b class="${cls(L ? L.change : 0)}">${signed(L ? L.change : 0)}</b></span>` : ''}<span>At today's open <b class="${cls(nw - lastClose)}">${signed(nw - lastClose)}</b></span></div>
+      <div class="subrow">${W.day > 1 ? `<span>Yesterday <b class="${cls(L ? L.change : 0)}">${signed(L ? L.change : 0)}</b></span>` : ''}<span>Today so far <b class="${cls(nw - lastClose)}">${signed(nw - lastClose)}</b></span></div>
       ${nwChart(G)}
     </div>
     <div class="card stats">
