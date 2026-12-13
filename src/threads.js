@@ -129,7 +129,7 @@ const fill = (r, s, name) => s.replace(/\{n\}/g, name).replace(/\{(client|region
 // Phrasings stay the same within one storyline (a client named in the opener is the one in the ending).
 const fillT = (th, s, name) => s.replace(/\{n\}/g, name).replace(/\{(client|region|years)\}/g, (_, k) => th.fill[k]);
 
-export const P_SUP = { real: 0.75, fake: 0.3 }; // chance a follow-up supports the claim
+export const P_SUP = { real: 0.82, fake: 0.25 }; // chance a follow-up supports the claim
 export const LR = { sup: Math.log(P_SUP.real / P_SUP.fake), doubt: Math.log((1 - P_SUP.real) / (1 - P_SUP.fake)) };
 const MKT_W = 0.25; // the market takes a quarter of the weight of each follow-up
 const lg = p => Math.log(p / (1 - p)), sg = x => 1 / (1 + Math.exp(-x));
