@@ -31,7 +31,8 @@ export function helpView() {
     <ul class="howl"><li>Prices move with the market mood, the economy (rates, growth, confidence, commodity prices), company news and results.</li>
     <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>
     <li>Some companies pay a <b>dividend</b> on a set day: a cash payment to holders at the close the day before.</li>
-    <li>On results day, the price jumps or drops depending on how results compare with what the market expected.</li></ul>`)}
+    <li>On results day, the price jumps or drops depending on how results compare with what the market expected.</li>
+    <li>Each company has a full profile: the business, its customers, edge and competitors, financials, <b>what moves the shares</b> (interest rates, consumer confidence, oil, regulation and growth, as the game really prices them), what's coming up, the analysts' target and the case for and against.</li></ul>`)}
   ${sec('commodities', `<p>16 commodities in four groups. Buy and sell any day (${pc(SPREAD.commodity)} spread).</p>
     <ul class="howl"><li><b>Precious metals</b> (gold, silver, platinum, palladium): gold tends to hold up when markets are nervous and slips when rates rise unexpectedly. Silver follows gold; platinum and palladium are partly industrial.</li>
     <li><b>Energy</b> (Brent crude oil, natural gas, uranium): supply news, weather and politics. Oil feeds into shares: energy companies rise with it; airlines, travel and carmakers suffer.</li>

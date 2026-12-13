@@ -6,7 +6,7 @@ import { spreadOf } from '../quality.js';
 import { esc, money, money0, signed, price, pct, pctPlain, cls, qty, ord, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark } from './charts.js';
 import { newsList, day1, runnerSub } from './views.js';
-import { COIN_INFO } from '../data.js';
+import { COIN_INFO, CO_INFO } from '../data.js';
 import { SPORTS } from '../sports.js';
 
 const head = (title, sub) => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
@@ -31,6 +31,69 @@ const MOVES = {
   COCOA: 'Driven by West African harvests and crop disease. Volatile.',
   SUGAR: 'Moves on cane harvests and monsoon rains; partly linked to corn.',
 };
+
+// A company's profile (owner: like the start-ups and coins). "What moves the shares" is read from the game's own
+// pricing (each company's sensitivities and its link to the market), so it's real; the case for and against
+// uses only the facts shown. The analysts' target is a noisy estimate of value, as the Help guide says.
+const DRIVERS = [
+  ['rate', 'Interest rates', 'Hurt by surprise rate rises', 'Helped by higher rates'],
+  ['conf', 'Consumer confidence', 'Falls when shoppers get gloomy', 'Rises when shoppers feel better off'],
+  ['oil', 'Oil price', 'Hurt when oil rises (fuel costs)', 'Helped when oil rises'],
+  ['reg', 'Regulation', 'Hurt by tougher rules on its sector', 'Helped by new rules'],
+  ['growth', 'Economic growth', 'Falls when growth disappoints', 'Rises when growth beats forecasts'],
+];
+function shareProfile(W, a) {
+  const I = CO_INFO[a.id] || {}, P = pe(a);
+  const peers = W.cos.filter(c => c.sector === a.sector && pe(c)), all = W.cos.filter(c => pe(c));
+  const base = peers.length > 1 ? peers : all, avgPe = base.reduce((x, c) => x + pe(c), 0) / base.length;
+  const profit = a.rev * a.mg, rivalsIn = W.cos.filter(c => c.sector === a.sector && c.id !== a.id).map(c => c.name);
+  const up = a.target ? a.target / a.px - 1 : null, h = health(a);
+  const strength = x => Math.abs(x) >= 0.9 ? 'Strongly' : Math.abs(x) >= 0.5 ? 'Clearly' : 'Mildly';
+  const drv = DRIVERS.map(([k, l, neg, posv]) => [l, a.s[k] || 0, a.s[k] < 0 ? neg : posv]).filter(d => Math.abs(d[1]) >= 0.2).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
+  const events = [];
+  if (a.earnDay >= W.day) events.push([`Results`, a.earnDay, 'The price jumps or drops depending on how results compare with expectations']);
+  if (a.div && a.divDay >= W.day) events.push(['Dividend', a.divDay, `${(a.div * 100).toFixed(1)}% of the price, paid to holders at the close the day before`]);
+  for (const m of W.preds.filter(m => m.co === a.id && m.status !== 'settled' && m.kind !== 'earn')) events.push([m.kind === 'appr' ? 'Regulator\'s decision on its treatment' : m.kind === 'launch' ? 'Product launch' : 'Upgrade', m.day, 'Analyst surveys and rumours in the news hint at the outcome']);
+  events.sort((x, y) => x[1] - y[1]);
+  const pro = [], con = [];
+  if (P && P < avgPe * 0.85) pro.push(`Cheaper than its peers: P/E ${P.toFixed(1)} against ${avgPe.toFixed(1)}`); else if (P && P > avgPe * 1.2) con.push(`Pricier than its peers: P/E ${P.toFixed(1)} against ${avgPe.toFixed(1)}`);
+  if (!P) con.push('Loss-making: the price rests on future profits');
+  if (a.gr >= 0.15) pro.push(`Fast-growing: revenue up ${Math.round(a.gr * 100)}% a year`); else if (a.gr < 0.03) con.push(`Slow growth: revenue up ${Math.round(a.gr * 100)}% a year`);
+  if (a.mg >= 0.15) pro.push(`High profit margin: ${Math.round(a.mg * 100)}p of every £1 of sales`);
+  if (a.debt >= 1.5) con.push(`High debt: ${a.debt.toFixed(1)}× its equity`); else if (a.debt <= 0.4) pro.push('Little debt');
+  if (h === 'Strong') pro.push('Strong finances overall'); else if (h === 'Weak') con.push('Weak finances overall');
+  if (a.div) pro.push(`Pays a dividend: ${(a.div * 100).toFixed(1)}% of the price on day ${a.divDay}`);
+  if (up !== null && up >= 0.1) pro.push(`Analysts' average target is ${Math.round(up * 100)}% above the price`); else if (up !== null && up <= -0.1) con.push(`Analysts' average target is ${Math.round(-up * 100)}% below the price`);
+  const top = drv[0]; if (top && top[1] < 0 && Math.abs(top[1]) >= 0.8) con.push(`${top[2]}`);
+  if (a.vol >= 0.03) con.push(`Volatile: a typical day moves ±${(a.vol * 100).toFixed(1)}%`); else if (a.vol < 0.015) pro.push(`Steady: a typical day moves ±${(a.vol * 100).toFixed(1)}%`);
+  if (a.earnDay >= W.day && a.earnDay - W.day <= 3) con.push(`Results ${dayLabel(a.earnDay, W.day).toLowerCase()}: the price can jump either way`);
+  const revs = [3, 2, 1, 0].map(k => a.rev / Math.pow(1 + a.gr, k)), hi = Math.max(...revs, 0.01);
+  const kv = (l, x) => `<div><dt>${esc(l)}</dt><dd>${x}</dd></div>`;
+  const tile = (l, x, sub = '') => `<div><small>${esc(l)}</small><b>${x}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const ini = a.name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return `<div class="suhero"><span class="mbadge shb">${esc(ini)}</span><div>
+      <p class="sutag">${esc(I.tag || a.sector)}</p>
+      <p class="muted small">${esc(a.sector)}${I.city ? ` · ${esc(I.city)} · founded ${I.founded} · ${I.staff >= 1 ? Math.round(I.staff) + ',000' : Math.round(I.staff * 1000)} staff · chief executive ${esc(I.ceo)}` : ''}</p></div></div>
+    <div class="sukpi prk">${tile('Market value', `£${capBn(a).toFixed(1)}bn`)}${tile('Price to earnings', P ? P.toFixed(1) : 'Loss', `${peers.length > 1 ? 'Sector' : 'Market'} ${avgPe.toFixed(1)}`)}${tile('Dividend', a.div ? (a.div * 100).toFixed(1) + '%' : 'None')}${tile('Typical day', '±' + (a.vol * 100).toFixed(1) + '%')}</div>
+    <div class="susec"><h3>The business</h3><dl class="sudl">
+      ${I.who ? kv('Customers', esc(I.who)) : ''}${I.model ? kv('How it makes money', esc(I.model)) : ''}${I.edge ? kv('Its edge', esc(I.edge)) : ''}
+      ${kv('Competitors', esc([...rivalsIn, ...(I.rivals || [])].join(', ') || '—') + (rivalsIn.length ? ' <small class="muted">(the first can be traded here)</small>' : ''))}</dl></div>
+    <div class="susec"><h3>Financials</h3><div class="sutrac">
+      <div class="surev"><small class="muted">Revenue, last 4 years</small><b>£${a.rev.toFixed(1)}bn</b><small class="${a.gr >= 0 ? 'up' : 'dn'}">${a.gr >= 0 ? '+' : '−'}${Math.abs(Math.round(a.gr * 100))}% a year</small>
+        <div class="subars shb">${revs.map((x, i) => `<span style="height:${Math.max(4, Math.round(x / hi * 100))}%" title="£${x.toFixed(1)}bn"${i === 3 ? ' class="now"' : ''}></span>`).join('')}</div></div>
+      <div class="sukpi">${[['Profit', profit >= 0 ? `£${profit.toFixed(2)}bn` : `−£${(-profit).toFixed(2)}bn`], ['Profit margin', Math.round(a.mg * 100) + '%'], ['Debt to equity', a.debt.toFixed(2)], ['Financial health', h]].map(([l, x]) => `<div><small>${l}</small><b>${x}</b></div>`).join('')}</div></div></div>
+    <div class="susec"><h3>What moves the shares</h3><dl class="sudl">
+      ${kv('The market', `${a.beta >= 1.2 ? 'Moves more than the market' : a.beta <= 0.8 ? 'Moves less than the market' : 'Moves roughly with the market'} (×${a.beta.toFixed(1)})`)}
+      ${drv.map(([l, x, t]) => kv(l, `${strength(x)} ${t.charAt(0).toLowerCase() + t.slice(1)}`)).join('')}</dl></div>
+    <div class="susec"><h3>Coming up</h3>${events.length ? `<dl class="sudl">${events.map(([l, d, t]) => kv(`${l} · ${dayLabel(d, W.day)}`, esc(t))).join('')}</dl>` : '<p class="muted">Nothing scheduled.</p>'}</div>
+    <div class="susec"><h3>Analysts</h3><dl class="sudl">
+      ${kv('Average target price', a.target ? `${price(a.target)} · ${up >= 0 ? '+' : '−'}${Math.abs(Math.round(up * 100))}% from here` : 'First update on day 1')}
+      ${kv('How to read it', 'An average of analysts\' estimates of what the shares are worth. Updated weekly, and often wrong by several percent.')}</dl></div>
+    <div class="susec"><h3>The investment case</h3><div class="sucase">
+      <div class="pro"><h4>The case for</h4><ul>${pro.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing stands out</li>'}</ul></div>
+      <div class="con"><h4>What could go wrong</h4><ul>${con.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing stands out</li>'}</ul></div></div>
+      <p class="muted small">Built from the facts on this page. Company news, results and the economy move the price day to day: reading those is up to you.</p></div>`;
+}
 
 // A coin's profile (owner). The case for and against uses only what really moves coin prices in the game:
 // regulation, trading cost, volatility, the scheduled upgrade and how concentrated holdings are. The
@@ -88,20 +151,7 @@ export function assetSheet(G, id, S) {
   const t = day1(a);
   let facts;
   if (a.kind === 'share') {
-    const peers = W.cos.filter(c => c.sector === a.sector && pe(c)), all = W.cos.filter(c => pe(c));
-    const avgPe = (peers.length > 1 ? peers : all).reduce((s, c) => s + pe(c), 0) / (peers.length > 1 ? peers : all).length;
-    facts = [
-      fact('Market value', `£${capBn(a).toFixed(1)}bn`),
-      fact('Revenue', `£${a.rev.toFixed(1)}bn`, `${pct(a.gr, 0)} a year`),
-      fact('Profit margin', pctPlain(a.mg, 0)),
-      fact('Price to earnings', pe(a) ? pe(a).toFixed(1) : 'Loss-making', `${peers.length > 1 ? 'Sector' : 'Market'} average ${avgPe.toFixed(1)}`),
-      fact('Debt to equity', a.debt.toFixed(2)),
-      fact('Financial health', health(a)),
-      fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`),
-      fact('Results day', a.earnDay >= W.day ? dayLabel(a.earnDay, W.day) : 'Reported day ' + a.earnDay),
-      fact('Dividend', a.div ? `${(a.div * 100).toFixed(1)}%` : 'None', a.div ? (a.divDay >= W.day ? `Paid at the close of day ${a.divDay}` : `Paid on day ${a.divDay}`) : ''),
-      fact('Analyst target price', a.target ? price(a.target) : '—', a.target ? `${pct(a.target / a.px - 1, 0)} from here · updated weekly` : 'First update on day 1'),
-    ];
+    facts = null; // full profile below (shareProfile)
   } else if (a.kind === 'crypto') {
     facts = null; // full profile below (coinProfile)
   } else {
@@ -114,7 +164,7 @@ export function assetSheet(G, id, S) {
   <div class="sbody">
     <div class="bigrow"><span class="big">${price(a.px)}</span><span class="chg ${cls(t)}">${pct(t)} <span class="muted">1 day</span></span></div>
     ${chart}
-    ${facts ? `<div class="facts">${facts.join('')}</div>` : coinProfile(W, a)}
+    ${facts ? `<div class="facts">${facts.join('')}</div>` : a.kind === 'share' ? shareProfile(W, a) : coinProfile(W, a)}
     ${pos ? `<div class="card inset"><h3>Your position</h3><ul class="rows">
       <li><span>Holding</span><b>${qty(pos.q)} ${a.kind === 'share' ? 'shares' : a.kind === 'crypto' ? 'coins' : esc(a.unit) + 's'}</b></li>
       <li><span>Average cost</span><b>${price(pos.cost / pos.q / 100)}</b></li>

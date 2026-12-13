@@ -544,3 +544,5 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
   .nband > header small { order: 3; flex-basis: 100%; padding-left: 36px; }
   .nrow .nstory { padding: 14px; }
 }
+.suhero .mbadge.shb { color: var(--c-sh); background: color-mix(in srgb, var(--c-sh) 14%, transparent); }
+.subars.shb span { background: color-mix(in srgb, var(--c-sh) 35%, transparent); } .subars.shb span.now { background: var(--c-sh); }
