@@ -71,6 +71,27 @@ export const COINS = [
   { id: 'KTC', name: 'Kitecoin', p: 0.063, vol: 0.085, spread: 0.012, reg: 1.3, conf: 0.35, adopt: 0.2, users: 1.4, about: 'A meme coin driven by online communities.' },
 ];
 
+// Coin profiles (owner: "more information like the start-ups"). launched, tag, use (what it's for), who (users),
+// how (how the network works), edge, rivals (fictional), supply in millions (circulating, max; 0 = no cap), team,
+// top10 (share held by the 10 largest wallets), devs (active developers), listings (exchanges).
+export const COIN_INFO = {
+  LMC: { launched: 2011, tag: 'The original store of value: digital gold with a fixed supply.', use: 'Saving and moving large sums without a bank.', who: 'Long-term holders, funds and some payment firms',
+    how: 'Proof of work: miners compete to add blocks every 10 minutes. Slow, but very secure.', edge: 'The oldest, most trusted network, with the most holders and the deepest trading.', rivals: ['Aurex', 'Silverchain'],
+    supply: [19.6, 21], team: 'No company: run by volunteer developers', top10: 6, devs: 110, listings: 'Every major exchange' },
+  AUX: { launched: 2015, tag: 'A world computer: apps and contracts that run on the network.', use: 'Running apps, lending, trading and digital collectibles.', who: 'App builders and their users',
+    how: 'Proof of stake: holders lock up coins to secure the network and earn about 4% a year.', edge: 'The most apps and developers; most new crypto projects build on it.', rivals: ['Nimbus Chain', 'Solace'],
+    supply: [120, 0], team: 'A non-profit foundation funds development', top10: 22, devs: 480, listings: 'Every major exchange' },
+  PYX: { launched: 2020, tag: 'In-game money that players can cash out.', use: 'Buying items in games and paying small amounts quickly.', who: 'Gamers and game studios',
+    how: 'Proof of stake, built for thousands of tiny payments a second at very low fees.', edge: 'Deals with 40 game studios; usage grows when popular games launch.', rivals: ['Questcoin', 'Arcadia'],
+    supply: [2100, 5000], team: 'A company in Singapore with 120 staff', top10: 38, devs: 65, listings: 'Most large exchanges' },
+  NMB: { launched: 2022, tag: 'Cheaper, faster transactions than Aurex, for the same apps.', use: 'The same apps as Aurex, at a fraction of the fee.', who: 'Cost-conscious traders and new apps',
+    how: 'A newer design that processes many transactions in parallel. Fast, but less tested.', edge: 'Fees under a penny; some popular apps have moved over from Aurex.', rivals: ['Aurex', 'Solace'],
+    supply: [5000, 10000], team: 'A venture-backed start-up', top10: 47, devs: 90, listings: 'Some large exchanges' },
+  KTC: { launched: 2023, tag: 'A meme coin with a dog mascot and a loud online following.', use: 'Mostly trading and online tipping.', who: 'Retail traders and social media communities',
+    how: 'Runs as a token on Aurex. Nothing new technically.', edge: 'A big, loyal community; prices jump when celebrities mention it.', rivals: ['Doggo', 'Pepecash'],
+    supply: [120000, 0], team: 'Anonymous founders', top10: 61, devs: 4, listings: 'A few exchanges' },
+};
+
 // Property developers (fictional) and project names. Places are real; nothing else is.
 export const DEVELOPERS = ['Ashgrove Developments', 'Calder & Wynn', 'Northstone Homes', 'Brickfield Partners', 'Merrow Estates', 'Tallis Property Group'];
 export const PLACES = ['Manchester', 'Leeds', 'Bristol', 'Glasgow', 'Birmingham', 'Cardiff', 'Edinburgh', 'Liverpool', 'Brighton', 'Newcastle', 'Nottingham', 'Sheffield'];

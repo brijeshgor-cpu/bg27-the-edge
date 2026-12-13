@@ -40,6 +40,7 @@ export function helpView() {
     <li>Watch the news: a drought, a strike or a warm winter can move a commodity, and some stories touch several (recession fears hit metals; electric car news touches lithium, nickel, copper and carmakers).</li></ul>`)}
   ${sec('crypto', `<p>Five fictional coins. Buy and sell any day, but they move several times as much as shares and each trade costs a wider spread (0.4% to 1.2%, shown on each coin).</p>
     <ul class="howl"><li>Prices follow overall crypto mood, each coin's <b>confidence index</b>, adoption news, regulation and outages.</li>
+    <li>Each coin has a full profile: what it's for and how it works, its edge and rivals, market value, users, supply and how concentrated the holdings are, the confidence index day by day, its risks, and the case for and against.</li>
     <li>Three coins have a planned <b>network upgrade</b>: test results in the news hint at whether it will go live on time.</li></ul>`)}
   ${sec('property', `<p>Development projects in UK cities. Each has a <b>funding round</b> open for 4 days; you can only invest while it's open, and only above the minimum.</p>
     <ul class="howl"><li>Your money is locked until completion (always by day 30) and counts at cost until then. You can't sell.</li>

@@ -6,6 +6,7 @@ import { spreadOf } from '../quality.js';
 import { esc, money, money0, signed, price, pct, pctPlain, cls, qty, ord, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark } from './charts.js';
 import { newsList, day1, runnerSub } from './views.js';
+import { COIN_INFO } from '../data.js';
 import { SPORTS } from '../sports.js';
 
 const head = (title, sub) => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
@@ -31,6 +32,55 @@ const MOVES = {
   SUGAR: 'Moves on cane harvests and monsoon rains; partly linked to corn.',
 };
 
+// A coin's profile (owner). The case for and against uses only what really moves coin prices in the game:
+// regulation, trading cost, volatility, the scheduled upgrade and how concentrated holdings are. The
+// confidence index is shown as a chart, not called good or bad: reading it is part of the game.
+function coinProfile(W, a) {
+  const I = COIN_INFO[a.id] || {}, ci = a.confIdx, n = ci.length, c1 = ci[n - 1], c0 = ci[Math.max(0, n - 6)];
+  const avg = n ? Math.round(ci.reduce((x, y) => x + y, 0) / n) : c1;
+  const up = W.preds.find(m => m.co === a.id && m.status !== 'settled');
+  const [circ, max] = I.supply || [0, 0], cap = a.px * circ * 1e6;
+  const capTxt = cap >= 1e9 ? `£${(cap / 1e9).toFixed(cap >= 1e11 ? 0 : 1)}bn` : `£${Math.round(cap / 1e6)}m`;
+  const rank = W.coins.slice().sort((x, y) => y.px * (COIN_INFO[y.id] || {supply: [0]}).supply[0] - x.px * (COIN_INFO[x.id] || {supply: [0]}).supply[0]).findIndex(c => c.id === a.id) + 1;
+  const regL = a.reg < 0.7 ? 'Low' : a.reg < 1.05 ? 'Medium' : 'High';
+  const fmtS = m => m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)}bn` : `${m}m`;
+  const pro = [], con = [];
+  if (rank === 1) pro.push('The largest and most widely held coin here');
+  if (regL === 'Low') pro.push('Least exposed to a regulatory crackdown'); else if (regL === 'High') con.push('Highly exposed to a regulatory crackdown');
+  if (a.spread <= 0.005) pro.push(`Cheap to trade: ${(a.spread * 100).toFixed(1)}% spread`); else if (a.spread >= 0.01) con.push(`Costly to trade: a ${(a.spread * 100).toFixed(1)}% spread each way`);
+  if (a.vol >= 0.06) con.push(`Very volatile: a typical day moves ±${(a.vol * 100).toFixed(0)}%`); else if (a.vol < 0.04) pro.push(`Steadier than most coins: a typical day moves ±${(a.vol * 100).toFixed(1)}%`);
+  if (up) { pro.push(`Upgrade due day ${up.day}: going live on time could lift it`); con.push(`Upgrade due day ${up.day}: a delay or bugs would hurt`); }
+  if (I.top10 >= 40) con.push(`${I.top10}% held by 10 wallets: big holders selling can move the price`);
+  if (a.id === 'KTC') con.push('Driven by online hype more than use');
+  con.push('Crypto moves with the overall crypto mood: a bad day for coins hits all of them');
+  const kv = (l, x) => `<div><dt>${esc(l)}</dt><dd>${x}</dd></div>`;
+  const tile = (l, x, sub = '') => `<div><small>${esc(l)}</small><b>${x}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const hi = Math.max(100, ...ci), bars = ci.slice(-14).map((x, i, arr) => `<span style="height:${Math.max(4, Math.round(x / hi * 100))}%" title="${x}"${i === arr.length - 1 ? ' class="now"' : ''}></span>`).join('');
+  return `<div class="suhero"><span class="mbadge cob">${esc(a.id)}</span><div>
+      <p class="sutag">${esc(I.tag || a.about)}</p>
+      <p class="muted small">Launched ${I.launched || '—'} · number ${rank} of ${W.coins.length} by value · ${esc(I.team || '')}</p></div></div>
+    <div class="sukpi prk">${tile('Market value', capTxt)}${tile('Active users', a.users.toFixed(1) + 'm')}${tile('Typical day', '±' + (a.vol * 100).toFixed(1) + '%')}${tile('Spread', (a.spread * 100).toFixed(1) + '%')}</div>
+    <div class="susec"><h3>What it is</h3><dl class="sudl">
+      ${kv('What it\'s for', esc(I.use || a.about))}${I.who ? kv('Who uses it', esc(I.who)) : ''}${I.how ? kv('How it works', esc(I.how)) : ''}
+      ${I.edge ? kv('Its edge', esc(I.edge)) : ''}${I.rivals ? kv('Rivals', esc(I.rivals.join(', '))) : ''}</dl></div>
+    <div class="susec"><h3>Mood: the confidence index</h3>
+      <div class="surev"><small class="muted">A daily survey of traders, 0 to 100. Noisy from day to day.</small><b>${c1 ?? '—'}</b>
+        <small class="${n > 1 ? (c1 - c0 >= 0 ? 'up' : 'dn') : 'muted'}">${n > 1 ? `${c1 - c0 >= 0 ? '+' : '−'}${Math.abs(c1 - c0)} over ${Math.min(5, n - 1)} days · average so far ${avg}` : 'First reading: a new one each morning'}</small>
+        <div class="subars cob">${bars}</div></div></div>
+    <div class="susec"><h3>Supply and holders</h3><dl class="sudl">
+      ${circ ? kv('Coins in issue', `${fmtS(circ)}${max ? ` of a ${fmtS(max)} maximum` : ', with no maximum'}`) : ''}
+      ${I.top10 ? kv('Largest 10 wallets', `${I.top10}% of all coins`) : ''}${I.devs ? kv('Active developers', String(I.devs)) : ''}
+      ${I.listings ? kv('Where it trades', esc(I.listings)) : ''}${kv('Team', esc(I.team || '—'))}</dl></div>
+    <div class="susec"><h3>Risks and events</h3><dl class="sudl">
+      ${kv('Regulatory exposure', `${regL}: rules for crypto firms move it`)}${kv('Volatility', `${a.vol < 0.04 ? 'Lower than most coins' : a.vol < 0.06 ? 'Typical for crypto' : 'Very high, even for crypto'}: a typical day moves ±${(a.vol * 100).toFixed(1)}%, against about ±2% for shares`)}
+      ${kv('Liquidity', `${(a.spread * 100).toFixed(1)}% spread on each buy and sell · ${a.spread <= 0.005 ? 'easy to trade' : 'thinly traded'}`)}
+      ${kv('Upgrade', up ? `Network upgrade due day ${up.day}: test results in the news hint at whether it goes live on time` : 'None scheduled')}</dl></div>
+    <div class="susec"><h3>The investment case</h3><div class="sucase">
+      <div class="pro"><h4>The case for</h4><ul>${pro.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing stands out</li>'}</ul></div>
+      <div class="con"><h4>What could go wrong</h4><ul>${con.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <p class="muted small">Built from the facts on this page. Coin prices also follow the crypto mood, adoption and exchange news, and the confidence index: reading those is up to you.</p></div>`;
+}
+
 export function assetSheet(G, id, S) {
   const W = G.W, P = G.P, a = W.A[id], pos = P.pos[id];
   const hist = [...a.hist, a.px], n = hist.length;
@@ -53,17 +103,7 @@ export function assetSheet(G, id, S) {
       fact('Analyst target price', a.target ? price(a.target) : '—', a.target ? `${pct(a.target / a.px - 1, 0)} from here · updated weekly` : 'First update on day 1'),
     ];
   } else if (a.kind === 'crypto') {
-    const ci = a.confIdx, c1 = ci[ci.length - 1], c0 = ci[Math.max(0, ci.length - 6)];
-    const up = W.preds.find(m => m.co === a.id && m.status !== 'settled');
-    facts = [
-      fact('About', '', esc(a.about)),
-      fact('Confidence index', String(c1), `${c1 - c0 >= 0 ? '+' : ''}${c1 - c0} over 5 days · a noisy daily survey`),
-      fact('Active users', `${a.users.toFixed(1)}m`, 'Adoption'),
-      fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`),
-      fact('Liquidity', `${(a.spread * 100).toFixed(1)}% spread`, a.spread <= 0.005 ? 'Easy to trade' : 'Thinly traded'),
-      fact('Regulatory exposure', a.reg < 0.7 ? 'Low' : a.reg < 1.05 ? 'Medium' : 'High'),
-      fact('Technology', up ? `Upgrade due day ${up.day}` : 'No upgrade scheduled', up ? 'Watch the news for test results' : ''),
-    ];
+    facts = null; // full profile below (coinProfile)
   } else {
     facts = [fact('Price', `${price(a.px)} per ${esc(a.unit)}`), fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`), fact('What moves it', '', esc(MOVES[a.id] || ''))];
   }
@@ -74,7 +114,7 @@ export function assetSheet(G, id, S) {
   <div class="sbody">
     <div class="bigrow"><span class="big">${price(a.px)}</span><span class="chg ${cls(t)}">${pct(t)} <span class="muted">1 day</span></span></div>
     ${chart}
-    <div class="facts">${facts.join('')}</div>
+    ${facts ? `<div class="facts">${facts.join('')}</div>` : coinProfile(W, a)}
     ${pos ? `<div class="card inset"><h3>Your position</h3><ul class="rows">
       <li><span>Holding</span><b>${qty(pos.q)} ${a.kind === 'share' ? 'shares' : a.kind === 'crypto' ? 'coins' : esc(a.unit) + 's'}</b></li>
       <li><span>Average cost</span><b>${price(pos.cost / pos.q / 100)}</b></li>
