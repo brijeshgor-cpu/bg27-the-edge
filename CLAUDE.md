@@ -1,0 +1,35 @@
+# BG27 The Edge: working notes for Claude
+
+A solo investing and prediction game with play money: 30 days, £10,000, make the most profit. Static HTML, CSS and
+JavaScript, hosted on GitHub Pages. The full, agreed specification is `docs/spec.md`. Read it before building anything,
+and update it first whenever a decision changes.
+
+## Owner's fixed decisions
+- **Name:** BG27 The Edge. Tagline: "30 days. £10,000. What's your edge?"
+- **Solo play.** No AI players, rivals or live leaderboard. You compete with your own personal bests.
+- **30-day game only.** Keep the length as an engine setting, but don't add other modes until the owner asks.
+- **Score = profit** (final net worth − £10,000), open positions valued at the day-30 close. No stake cap.
+- **Play money only.** Nothing that touches real money, real betting or real trading.
+- **All fictional:** companies, clubs, people and events. Real place names are fine; real brands and clubs are not.
+- **No recommendations.** The game gives evidence, never "buy this".
+- **Look:** premium dark finance dashboard from the owner's mock-up, never casino-like. Emerald for up, muted red for
+  down, and neither used as the brand accent.
+
+## Engine rules (don't break these)
+- The world never depends on the player. Every random draw is keyed to the seed plus the event id (`src/rng.js`).
+  Never draw from a shared stream whose position depends on what the player did.
+- Keep four things apart for every bet: the true probability (hidden), the market's estimate, the displayed odds and
+  the sampled outcome. The true probability is never shown during play. It's used only for Decision Quality after
+  settlement.
+- Every news item and research figure comes from the world state, as a fact or a noisy estimate of it. Nothing
+  published before an event may reveal its outcome.
+- Money is integer pennies. Every transaction goes in the log, and the log must rebuild the portfolio exactly.
+- Every bet and prediction settles by day 30.
+- The engine modules don't touch the DOM. The UI reads state and calls actions, so `test/sim.mjs` runs the same code.
+
+## Working rules
+- Balance with the headless bots (`node test/sim.mjs`) before tuning by feel. The research-driven bot must beat random
+  on average by a modest margin, and no strategy may be a sure thing. Record the tested values in `docs/spec.md`.
+- Check every screen at iPhone width (390px) and desktop, with no sideways page scroll.
+- Saves in localStorage carry a version. Old saves must still load after an update, or be migrated.
+- Keep the UI plain-spoken: no trading jargon where a plain word works.

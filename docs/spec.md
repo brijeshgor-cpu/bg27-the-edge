@@ -1,0 +1,262 @@
+# BG27 The Edge: game specification
+
+**Tagline:** 30 days. £10,000. What's your edge?
+
+Status: agreed scope for Phase 1, 2026-12-13. This file is the source of truth. When a decision changes, update it here
+first. It replaces the original long-form specification. The decisions that differ from that spec are listed in
+section 12.
+
+## 1. The game in one paragraph
+
+A solo game. You start with £10,000 of play money and have 30 simulated days to make as much profit as you can by
+buying fictional shares and commodities, backing fictional football results and taking positions on simulated
+economic events. There are no AI players: you play against the market and against your own best runs. The world
+underneath is a connected simulation, so research and judgement pay off on average, but a sensible decision can
+still lose and a poor one can still win.
+
+- No real money. No deposits, withdrawals, prizes or links to real betting or trading.
+- Every company, team, person and event is fictional. Place names may be real; brands and clubs may not.
+- Target playing time: 20 to 40 minutes a game.
+- Hosting: static HTML, CSS and JavaScript on GitHub Pages. No backend, accounts or paid services.
+
+## 2. Scoring
+
+- **Score = profit = final net worth − £10,000.**
+- Final net worth is cash plus every open position at the day-30 closing price, after the day-30 events settle.
+  Sale costs aren't deducted from the final valuation.
+- Nothing can be open after day 30: every bet and prediction market settles on or before day 30.
+- No cap on stake sizes. Accepted risk: an all-in gamble will sometimes produce the best run.
+- **Decision Quality (0 to 100)** is shown beside the score on the end report and in records, but never changes the
+  score (section 8).
+
+## 3. Game length
+
+- 30 days only. The engine takes the number of days as a setting (`days: 30`) so a shorter game can be added later
+  without a rewrite, but there's no 7-day or other mode in Phase 1.
+- The player advances time manually. No timers, and no transactions are required on any day.
+
+## 4. The daily loop
+
+1. **Morning briefing:** what moved overnight, today's news, events settling today and soon, and updates on what you
+   hold.
+2. **Research:** each asset, match or event has its own page with its data, history and the intelligence available
+   on it.
+3. **Decide:** buy, sell, back a result, take a prediction position, or hold cash.
+4. **Review and advance:** the Advance day button shows the day's orders in a short summary (one confirmation for the
+   day, not one per trade). Undo is available for any action until the day closes.
+5. **Close:** prices move, matches are played, events settle, news for tomorrow is generated and net worth is
+   recorded. No long animations.
+
+### Timing rules (to block exploits)
+
+- News is published in the morning. Prices at the morning open already partly reflect it. How much depends on the
+  source: confirmed facts mostly, rumours partly.
+- Orders fill at the day's price plus the spread. The rest of the move happens at the close.
+- Sources are wrong some of the time (section 6), so acting on news is a judgement, not a sure thing.
+- Bookmaker odds react to injury news, but not always fully.
+- Bets and predictions placed on a day can't be cancelled once the day closes. Before that, Undo refunds them in full,
+  because the odds and outcomes don't change during the day.
+
+## 5. Markets (Phase 1)
+
+| Market | Phase 1 contents | How you profit | Liquidity |
+|---|---|---|---|
+| Shares | About 15 fictional companies across Technology, AI, Banking, Retail, Energy, Healthcare, Automotive, Property, Travel and Renewables | Price moves, plus dividends on set days | Buy and sell any day. Fractional shares allowed |
+| Commodities | Gold, oil, copper | Price moves | Buy and sell any day |
+| Football | A fictional 10-team league, one round (5 matches) most days | Winnings at decimal odds on home, draw or away | Settles at that day's close |
+| Prediction markets | 3 to 5 a week: interest rate decisions, inflation prints, company earnings beats, product launches, regulatory decisions | Winnings at decimal odds on a stated outcome ("Rate rise: Yes 1.85") | Held to settlement on a stated day within the game |
+
+Each company has: share price, market cap, revenue and profit growth, debt, financial health, volatility, sentiment,
+the next earnings date and its sensitivity to the economy (rates, growth, consumer confidence, commodity prices).
+
+Each football match shows: recent form (last 5), league table, home advantage, injuries and suspensions, head to
+head this season, and decimal odds with each outcome named.
+
+Each prediction market shows: the question, the outcomes and their odds, the settlement day and the intelligence
+available on it.
+
+Costs: a buy/sell spread on shares and commodities (discourages churning), and a bookmaker margin of about 5–7% on
+odds.
+
+Phase 1 has no leverage, borrowing, short selling, derivatives or negative cash. You can't stake or invest more than
+your cash.
+
+## 6. Simulation engine
+
+Outcomes come from the state of a simulated world, never from a script, and nothing the player does changes the world.
+
+### World state
+Interest rates, inflation, growth, consumer confidence, unemployment, market sentiment, currency strength, commodity
+supply and demand, and regulatory uncertainty. These drift day to day and are moved by scheduled and random events.
+
+### How it drives markets
+- Sectors respond to the economy in different, noisy ways: property and heavily indebted companies to rates,
+  retail to consumer confidence, energy to oil, technology and AI to regulation and sentiment.
+- Companies have hidden drift (momentum), idiosyncratic volatility, and earnings results drawn against a public
+  expectation, so a surprise moves the price and a known result doesn't.
+- Commodities respond to supply shocks, growth and uncertainty, but never in a fixed way. Gold does not always rise
+  when uncertainty does.
+- Football: each team has hidden attack and defence strengths. Goals follow a Poisson model, so results are sampled,
+  not chosen.
+- Prediction markets settle from the world state on the stated day: the central bank's rule plus noise, the inflation
+  print, the company's earnings result.
+
+### Hidden truth vs what's shown
+For every bet and prediction, keep four separate things: the true probability (hidden), the market's estimate, the
+displayed odds (estimate plus margin) and the sampled outcome. The true probability is never shown during play.
+
+### Where the edge comes from
+Every edge must be visible to a careful player, and none may be a sure thing:
+1. **Source reliability:** each item of intelligence has a known type and track record (e.g. Confirmed ~95%,
+   Analyst ~70%, Rumour ~50%). Tested values go here once balanced.
+2. **Slow or over-reactions:** prices and odds sometimes under-react to reliable news and over-react to rumours.
+3. **Bookmaker blind spots:** the bookmaker's view of each team carries a persistent error, which form and underlying
+   numbers can reveal over several days.
+4. **Momentum and value:** hidden drift shows up in price history. Fundamentals pull mispriced companies back over
+   weeks.
+5. **Event exposure:** knowing which holdings an upcoming event affects.
+
+### Randomness and reproducibility
+- One seed per game. Every future draw is keyed to the seed plus the event's id (counter-based hashing, e.g.
+  `hash(seed, "match:d14:3")`), not taken from a shared stream. Player actions can therefore never change an outcome,
+  however many trades they make.
+- The same seed always produces the same world, news and outcomes (tested).
+
+### Accounting
+- Money in integer pennies. Share quantities to 4 decimal places.
+- Every transaction is recorded (day, asset, quantity, price, cost, cash after) so the portfolio can be rebuilt from
+  the log.
+
+## 7. Intelligence and news
+
+- **Three layers:** Public (prices, financials, history, stats, economic data), Analysis (forecasts, earnings
+  expectations, form analysis, valuation, probability estimates) and Intelligence (rumours, possible takeovers,
+  early forecasts, conflicting opinions).
+- Every item comes from the simulation: either a fact or a noisy estimate of the world state. No decorative
+  headlines.
+- Nothing published before an event reveals its outcome.
+- News items have a headline, a short description, the day, the related assets or events, and the source type with
+  its reliability. They're not labelled bullish or bearish: the player interprets them.
+- No recommendations. The game never tells the player what to buy.
+
+## 8. Decision Quality (0 to 100)
+
+Judges decisions on what was knowable at the time, not on how they turned out.
+
+- **Bets and predictions:** expected value at the time of the bet, from the hidden true probability:
+  `EV = stake × (p_true × odds − 1)`.
+- **Shares and commodities:** expected return over the holding period from the hidden drift and the known odds of any
+  pending events, less the spread. Compared with holding cash.
+- **Score:** stake-weighted average edge per decision, mapped to 0–100 (50 = break-even judgement). Exact mapping to
+  be set by the bot tests.
+- **End report:** "Skill vs luck": profit expected from your decisions against the profit you made. Biggest lucky
+  break, and the best decision that lost.
+
+## 9. Records and replay
+
+Instead of a leaderboard:
+- **Personal bests:** your top 10 runs (date, profit, return %, Decision Quality).
+- **History:** every finished run, with trends (average profit, average Decision Quality, the markets you profit
+  from).
+- **Player profile:** from how you actually play, e.g. Conservative Strategist, Value Hunter, Momentum Investor,
+  Calculated Risk-Taker, Diversified Investor.
+- **Ghost line:** your best run's net worth, day by day, drawn faintly on the net worth chart.
+- **Replay this world:** replays a finished game's seed. Replays are labelled and never count towards personal
+  bests, because the future is known.
+- Every new game is a new random world.
+
+Stored in localStorage: the game in progress (resumes on reload) and the run history. Saves carry a version number
+so old saves still load after updates.
+
+## 10. Screens and design
+
+### Navigation
+- **Today:** day X of 30, net worth with today's change, cash, invested, profit %, best-run tile, the net worth chart
+  with the ghost line, the briefing, "Movers & upcoming" (biggest moves and the soonest events, ordered by a neutral
+  rule) and the allocation bar.
+- **Markets:** Shares, Commodities, Football, Predictions. Each item opens its page with research and the trade panel.
+- **Portfolio:** holdings (category, buy price, current price, invested, value, unrealised and realised profit,
+  settlement day), allocation, exposure by market and sector, and transaction history.
+- **Records:** personal bests, history, profile, replay.
+- The trade panel shows key information, history, research, an amount box with 10/25/50/100% of cash, the cash
+  available, the potential return where it can be calculated, and the settlement conditions.
+
+Desktop and iPad: top tabs. iPhone: a 4-item bottom bar and a fixed Advance day button above it, within thumb reach.
+No sideways scrolling of the page.
+
+### Look (from the owner's mock-up, with fixes)
+- Premium dark finance dashboard: near-black background, charcoal panels, subtle borders, clean type, compact tables,
+  smooth charts, restrained motion. Nothing casino-like: no flashing, no heavy gradients, no decorative badges.
+- Emerald only for "up", muted red only for "down", white and grey for neutral. The brand accent and the Advance day
+  button don't use the "up" green. The button is white.
+- Fixes to the mock-up: the allocation segments must add up to 100%; odds always name the outcome; times are "Today"
+  or "Day 11", not hours; no club names that point at real clubs; show today's change under net worth; "Market
+  opportunities" becomes "Movers & upcoming"; the Rank tile becomes Best run.
+- Plain words over trading jargon.
+
+## 11. Testing
+
+A headless runner (Node, no UI) plays thousands of complete games with simple bots: hold cash, random, diversified,
+high risk, momentum, value, and a research-driven bot that only sees what a player sees.
+
+It must show:
+- the research-driven bot beats random on average, and its edge is modest (no guaranteed winning strategy);
+- higher risk doesn't automatically mean higher profit;
+- no market or timing trick is a sure thing (news timing, settlement, the spread);
+- outcomes match their true probabilities (calibration);
+- prices stay plausible (no runaway or collapse to zero without cause), and extreme results are rare but possible;
+- the accounting always balances (the log rebuilds the portfolio exactly);
+- the same seed gives the same world.
+
+Sensitivity tests on the main parameters, with the assumptions written down here once balanced.
+
+## 12. Changes from the original specification
+
+| Original | Decision | Why |
+|---|---|---|
+| 9 AI competitors and a live leaderboard | Removed. Solo play with personal bests and history | Owner: the game is purely the player's decisions |
+| Quick (7 days), Quarterly, Investor, Prediction and Daily modes | 30 days only | Owner. The engine keeps the length as a setting |
+| Ranking on net worth | Profit (net worth − £10,000), no stake cap | Owner: keep scoring simple |
+| Property development and start-ups | Not in Phase 1 | Years-long investments don't fit 30 days. Redesign as short events if added |
+| Five sports | Football only | Each sport needs its own model and screens |
+| About 30 companies | About 15, plus 3 commodities | Fewer, richer companies suit a 20–40 minute game |
+| Cryptocurrency, silver, natural gas | Phase 2 | Scope |
+| Six tabs including Research and News | Four tabs. Research on each item's page, news in the briefing | Fewer detours. Fits an iPhone bottom bar |
+| A confirmation for every transaction | One review per day, plus Undo | Less friction over 30 days |
+| Separate random streams | Each event's draw keyed to seed + event id | Streams still shift if the number of draws depends on the player |
+| Decision Quality in Phase 3 | Basic version in Phase 1 | Without rivals, it's what separates skill from luck |
+| Difficulty levels, achievements | Later | Prove the core game first |
+
+## 13. Phases
+
+1. **Core game:** everything above.
+2. **More markets:** crypto (about 5 coins), silver and natural gas, and property and start-ups if redesigned as
+   short-horizon events.
+3. **Depth and balance:** richer economic links, better research, a fuller Decision Quality score, more bot testing.
+4. **Replayability:** a shared daily seed, achievements, difficulty levels, an optional online leaderboard (would
+   need a small backend), and a 7-day game.
+
+## 14. Proposed architecture
+
+Plain ES modules with no framework and no build step, so GitHub Pages serves the repo as it is.
+
+```
+index.html            app shell
+css/app.css           design tokens (dark) and components
+src/rng.js            seeded, counter-based random draws keyed by event id
+src/world.js          economy state and daily update
+src/stocks.js         companies, dividends, earnings, prices
+src/commodities.js    gold, oil, copper
+src/football.js       league, strengths, fixtures, Poisson results, bookmaker odds
+src/predictions.js    event markets and settlement
+src/news.js           news and intelligence from the world state
+src/engine.js         a game: new, advance day, settle, end
+src/ledger.js         pennies, orders, positions, transaction log
+src/quality.js        Decision Quality and skill vs luck
+src/records.js        saves, history, personal bests
+src/ui/*.js           Today, Markets, Portfolio, Records, trade panel, charts
+test/sim.mjs          headless bots and checks (node test/sim.mjs)
+```
+
+The engine modules never touch the page. The UI only reads the engine's state and calls its actions, so the
+headless tests run the same code as the game.
