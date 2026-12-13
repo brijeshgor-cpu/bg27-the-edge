@@ -66,7 +66,7 @@ export function sell(G, id, q) {
   return r;
 }
 
-// kind: 'football' (ref = match id) or 'predictions' (ref = market id). out: outcome index.
+// kind: 'football' (ref = match id), 'sport' (F1, boxing, racing; ref = event id) or 'predictions' (ref = market id). out: outcome index.
 export function bet(G, kind, ref, out, stake) {
   if (!(stake > 0)) return { ok: false, msg: 'Enter a stake.' };
   const W = G.W;
@@ -77,6 +77,11 @@ export function bet(G, kind, ref, out, stake) {
     if (!m) return { ok: false, msg: 'This match isn\'t open.' };
     pFair = m.pF[out];
     label = `${W.teams[m.h].name} v ${W.teams[m.a].name}: ${[W.teams[m.h].name + ' win', 'Draw', W.teams[m.a].name + ' win'][out]}`;
+  } else if (kind === 'sport') {
+    m = (W.events || []).find(x => x.id === ref && x.day === W.day && x.open);
+    if (!m) return { ok: false, msg: 'This event isn\'t open.' };
+    pFair = m.pF[out];
+    label = `${m.title}: ${m.sport === 'boxing' && out === 1 ? 'Draw' : m.outs[out] + ' to win'}`;
   } else {
     m = predById(W, ref);
     if (!m || m.status !== 'open') return { ok: false, msg: 'This market isn\'t open.' };
@@ -114,6 +119,7 @@ export function advance(G) {
   for (const b of P.bets) {
     let res = null;
     if (b.kind === 'football') { const m = R.matches.find(x => x.id === b.ref); if (m) res = m.res; }
+    else if (b.kind === 'sport') { const ev = (R.events || []).find(x => x.id === b.ref); if (ev) { res = ev.res; b.score = ev.resTxt; } }
     else { const m = predById(W, b.ref); if (m && m.status === 'settled' && m.day === R.day) res = m.res; }
     if (res == null) continue;
     b.res = res; b.won = res === b.out;
@@ -122,8 +128,8 @@ export function advance(G) {
     b.pl = ret - b.stake;
     b.settledDay = R.day;
     if (b.kind === 'football') { const g = W.played.find(x => x.id === b.ref); if (g) b.score = `${W.teams[g.h].name} ${g.g[0]}–${g.g[1]} ${W.teams[g.a].name}`; }
-    else { const m = predById(W, b.ref); if (m) b.score = `Result: ${m.outs[res]}`; }
-    P.real[b.kind] += b.pl;
+    else if (b.kind !== 'sport') { const m = predById(W, b.ref); if (m) b.score = `Result: ${m.outs[res]}`; }
+    P.real[b.kind === 'sport' ? 'football' : b.kind] += b.pl; // all sports share one category
     P.log.push({ d: R.day, t: 'settle', id: b.ref, label: b.label, amt: ret, pl: b.pl, won: b.won, score: b.score, cash: P.cash });
     settled.push(b);
   }

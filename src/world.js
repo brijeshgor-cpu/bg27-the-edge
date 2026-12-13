@@ -6,8 +6,9 @@ import { initAssets, closeAssets } from './stocks.js';
 import { initLeague, openMatches, closeMatches } from './football.js';
 import { initPreds, openPreds, closePreds, readings } from './predictions.js';
 import { initVentures, closeVentures } from './ventures.js';
+import { initSports, openEvents, closeEvents, sportNews } from './sports.js';
 import { confReading } from './stocks.js';
-import { resetIds, makeShocks, readingNews, econNews, injuryNews, resultNews } from './news.js';
+import { resetIds, makeShocks, readingNews, econNews, injuryNews, resultNews, flavourNews, item } from './news.js';
 
 export function createWorld(seed, days = DAYS) {
   const W = { seed, days, day: 1, done: false, news: [], track: { I: [], G: [] }, econHist: [], last: null };
@@ -21,6 +22,7 @@ export function createWorld(seed, days = DAYS) {
   initLeague(W);
   initPreds(W);
   initVentures(W);
+  initSports(W);
   openDay(W);
   return W;
 }
@@ -60,6 +62,9 @@ function openDay(W, R) {
   W.news.push(...readingNews(W, readings(W, r)));
   W.news.push(...econNews(W, r));
   openPreds(W);
+  openEvents(W);
+  W.news.push(...sportNews(W, item));
+  W.news.push(...flavourNews(W)); // background stories, from their own random stream
 }
 
 // Close: the economy moves, prices close, matches are played, markets settle. Then the next morning opens.
@@ -86,11 +91,12 @@ export function closeDay(W) {
   const ret = closeAssets(W, { M, dC: e.C - p.C, dG: e.G - p.G, dRu, rateSurp: P.rateSurp, shockClose, earnMove: P.earnMove });
   const matches = closeMatches(W);
   const ventures = closeVentures(W);
+  const events = closeEvents(W);
   const divs = W.cos.filter(c => c.div && c.divDay === d).map(c => c.id);
   const settled = W.preds.filter(m => m.status === 'settled' && m.day === d);
   const R = {
     day: d, ret, M, matches: matches.map(m => ({ id: m.id, h: m.h, a: m.a, g: m.g, xg: m.xg, res: m.res, odds: m.odds, pT: m.pT, pF: m.pF })),
-    preds: settled, corp: P.results.filter(x => x.co), divs, ventures,
+    preds: settled, corp: P.results.filter(x => x.co), divs, ventures, events,
   };
   W.last = R;
   W.day++;

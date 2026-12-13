@@ -22,7 +22,7 @@ export const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st'
 export function srcChip(src) {
   const s = SOURCES[src];
   if (!s) return '';
-  const note = src === 'data' ? '' : ` · right ${Math.round(s.rel * 100)}% of the time`;
+  const note = ''; // how reliable each source is lives in the Help guide, not on every story
   return `<span class="src src-${src}">${esc(s.label)}${note}</span>`;
 }
 

@@ -5,7 +5,8 @@ import { status as vStatus, outcomes } from '../ventures.js';
 import { spreadOf } from '../quality.js';
 import { esc, money, money0, signed, price, pct, pctPlain, cls, qty, ord, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark } from './charts.js';
-import { newsList, day1 } from './views.js';
+import { newsList, day1, runnerSub } from './views.js';
+import { SPORTS } from '../sports.js';
 
 const head = (title, sub) => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
 const fact = (l, v, s = '') => `<div class="fact"><span>${esc(l)}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
@@ -176,13 +177,35 @@ export function predSheet(G, id, S) {
   </div>`;
 }
 
+export function eventSheet(G, id, S) {
+  const W = G.W, ev = (W.events || []).find(x => x.id === id);
+  if (!ev) return `${head('Event not found')}<div class="sbody"></div>`;
+  const live = ev.day === W.day && ev.open;
+  const when = ev.res != null ? `day ${ev.day}, finished` : live ? 'today, settles at the close' : `day ${ev.day}`;
+  const field = ev.runners.map((_, k) => k);
+  const sub = ev.sport === 'racing' ? `${ev.about}${live || ev.res != null ? ` Going: ${ev.going.toLowerCase()}.` : ' The going is announced on race morning.'}` : ev.about;
+  const tip = { f1: 'Teams often hide their pace in practice. Rain makes races less predictable. A grid penalty costs a driver places at the start.',
+    boxing: 'Records show wins, losses and knockouts. Making weight and a smooth training camp matter. Draws are rare.',
+    racing: 'Form figures are recent finishing positions, oldest first. Some horses run better on soft or firm ground. Late money for a horse is sometimes informed, sometimes not.' }[ev.sport];
+  return `${head(esc(ev.title), `${SPORTS[ev.sport]} · ${esc(when)}`)}
+  <div class="sbody">
+    <p>${esc(sub)}</p>
+    <h3>${ev.sport === 'boxing' ? 'The fighters' : ev.sport === 'f1' ? 'The grid' : 'The runners'}</h3>
+    <ul class="rows">${field.map(k => `<li><span><b>${esc(ev.sport === 'boxing' ? ev.outs[k === 0 ? 0 : 2] : ev.outs[k])}</b><small class="muted">${esc(runnerSub(W, ev, k))}</small></span>${ev.res != null && ev.order ? `<small>${ord(ev.order.indexOf(k) + 1)}</small>` : ''}</li>`).join('')}</ul>
+    ${ev.res != null ? `<p><b>Result:</b> ${esc(ev.resTxt)}</p>` : ''}
+    <p class="muted small">${esc(tip)}</p>
+    ${live ? betBox(G, 'sport', ev, ev.outs, S) : ev.res == null ? '<p class="muted">Betting opens on the morning of the event.</p>' : ''}
+    <h3>News</h3>${newsList(W, relNews(W, [ev.id]), 'No news on this yet.')}
+  </div>`;
+}
+
 function betBox(G, kind, m, labels, S) {
   if (G.W.done) return '';
   const out = S.out != null && S.out < labels.length ? S.out : null;
   const mine = G.P.bets.filter(b => b.ref === m.id);
   return `<div class="trade card inset">
     <h3>Choose an outcome</h3>
-    <div class="odds n${labels.length} pickable">${labels.map((l, k) => `<button data-out="${k}" aria-pressed="${out === k}"><span>${esc(l)}</span><b>${m.odds[k].toFixed(2)}</b><small>${pctPlain(1 / m.odds[k])} implied</small></button>`).join('')}</div>
+    <div class="odds n${labels.length} pickable${labels.length > 3 ? ' many' : ''}">${labels.map((l, k) => `<button data-out="${k}" aria-pressed="${out === k}"><span>${esc(l)}</span><b>${m.odds[k].toFixed(2)}</b><small>${pctPlain(1 / m.odds[k])} implied</small></button>`).join('')}</div>
     <label for="stake">Stake (£)</label>
     <input id="stake" type="number" inputmode="decimal" min="1" step="1" placeholder="0" data-odds="${out != null ? m.odds[out] : ''}" data-max="${G.P.cash}">
     <div class="chips">${[0.02, 0.05, 0.1, 0.25].map(f => `<button class="chip" data-frac="${f}">${Math.round(f * 100)}% of cash</button>`).join('')}</div>

@@ -1,7 +1,7 @@
 // News and intelligence. Every item comes from the world: a confirmed fact, a noisy reading of the hidden
-// state, or a claim that is true with its source's known reliability. Each item records which way it points (dir)
-// and what it's about, so the News page can say what it means; it never says whether the claim is true.
-import { normal, pick } from './rng.js';
+// state, or a claim that is true with its source's known reliability. Items are never labelled good or bad:
+// the player judges them from the wording and the source (owner's rule). dir and the other tags are for tests.
+import { rng, normal, pick, shuffle } from './rng.js';
 import { SOURCES } from './data.js';
 
 const UP = [
@@ -45,7 +45,7 @@ const REG = [
 ];
 
 let seq = 0;
-const item = (W, o) => ({ id: `n${W.day}-${seq++}`, day: W.day, ...o });
+export const item = (W, o) => ({ id: `n${W.day}-${seq++}`, day: W.day, ...o });
 
 // Shocks: claimed moves published in the morning. Each has its targets and weights, its size, its
 // source and whether it's real. The price takes part of the claim at the open (react) and the rest at
@@ -106,6 +106,7 @@ export function makeShocks(W, r) {
 }
 
 const fmt1 = x => x.toFixed(1);
+const poss = n => n.endsWith('s') ? n + "'" : n + "'s";
 
 // Readings on hidden corporate states, worded from the reading's value.
 export function readingNews(W, reads) {
@@ -117,10 +118,10 @@ export function readingNews(W, reads) {
       head = v > 0.3 ? `${co.name} expected to ${strong ? 'comfortably ' : ''}beat profit forecasts`
         : v < -0.3 ? `${co.name} expected to ${strong ? 'clearly ' : ''}miss profit forecasts` : `${co.name} results seen in line with forecasts`;
     } else if (L.kind === 'appr') {
-      head = v > 0.3 ? `Regulator said to be leaning towards approving ${co.name}'s treatment`
-        : v < -0.3 ? `Regulator said to have concerns about ${co.name}'s treatment` : `Regulator's view on ${co.name}'s treatment unclear`;
+      head = v > 0.3 ? `Regulator said to be leaning towards approving ${poss(co.name)} treatment`
+        : v < -0.3 ? `Regulator said to have concerns about ${poss(co.name)} treatment` : `Regulator's view on ${poss(co.name)} treatment unclear`;
     } else if (L.kind === 'upgrade') {
-      head = v > 0.3 ? `${co.name} upgrade passes its final tests, developers say` : v < -0.3 ? `Bugs found in ${co.name}'s planned upgrade` : `${co.name} upgrade timetable unclear`;
+      head = v > 0.3 ? `${co.name} upgrade passes its final tests, developers say` : v < -0.3 ? `Bugs found in ${poss(co.name)} planned upgrade` : `${co.name} upgrade timetable unclear`;
     } else if (L.kind === 'prop') {
       const vv = W.ventures.find(x => x.id === L.venture);
       head = v > 0.3 ? `${vv.name}: ${strong ? 'ahead of schedule' : 'on schedule'}, site report says` : v < -0.3 ? `${vv.name}: ${strong ? 'serious ' : ''}delays reported on site` : `${vv.name}: mixed progress on site`;
@@ -132,7 +133,7 @@ export function readingNews(W, reads) {
       const desc = src === 'analyst' ? 'From an investor briefing.' : 'From industry gossip, unconfirmed.';
       return item(W, { type: 'startup', head, desc, src, rel: [vv.id], dir, lk });
     } else {
-      head = v > 0.3 ? `${co.name}'s product launch said to be on track` : v < -0.3 ? `${co.name}'s product launch said to be slipping` : `Mixed signals on ${co.name}'s product launch`;
+      head = v > 0.3 ? `${poss(co.name)} product launch said to be on track` : v < -0.3 ? `${poss(co.name)} product launch said to be slipping` : `Mixed signals on ${poss(co.name)} product launch`;
     }
     const desc = src === 'analyst' ? 'From an analyst survey ahead of the announcement.' : 'From an unconfirmed report.';
     return item(W, { type: 'intel', head, desc, src, rel: [co.id, marketFor(W, L)].filter(Boolean), dir, lk });
@@ -170,7 +171,7 @@ export function injuryNews(W) {
   for (const m of W.matches) for (const j of m.inj) {
     const t = W.teams[j.team], opp = W.teams[j.team === m.h ? m.a : m.h];
     const who = j.kind === 'att' ? 'top scorer' : 'first-choice centre-back';
-    const head = j.src === 'confirmed' ? `${t.name} confirm their ${who} will miss the ${opp.name} match` : `${t.name}'s ${who} a doubt for the ${opp.name} match`;
+    const head = j.src === 'confirmed' ? `${t.name} confirm their ${who} will miss the ${opp.name} match` : `${poss(t.name)} ${who} a doubt for the ${opp.name} match`;
     out.push(item(W, { type: 'football', head, desc: j.src === 'confirmed' ? 'Confirmed by the club.' : 'Reported after training.', src: j.src, rel: [m.id], team: j.team, ik: j.kind }));
   }
   return out;
@@ -188,7 +189,7 @@ export function resultNews(W, R) {
     const co = W.A[x.co];
     const head = x.kind === 'earn' ? `${co.name} ${x.beat ? 'beats' : 'misses'} profit forecasts`
       : x.kind === 'upgrade' ? `${co.name} upgrade ${x.beat ? 'goes live on schedule' : 'is delayed'}`
-      : x.kind === 'appr' ? `Regulator ${x.beat ? 'approves' : 'rejects'} ${co.name}'s treatment`
+      : x.kind === 'appr' ? `Regulator ${x.beat ? 'approves' : 'rejects'} ${poss(co.name)} treatment`
         : `${co.name} ${x.beat ? 'launches its new product on schedule' : 'delays its product launch'}`;
     out.push(item(W, { type: 'result', head, desc: 'Announced after yesterday\'s close.', src: 'data', rel: [co.id, ...W.preds.filter(p => p.co === x.co && p.status === 'settled' && p.day === W.day - 1).map(p => p.id)] }));
   }
@@ -199,5 +200,79 @@ export function resultNews(W, R) {
     const co = W.A[id];
     out.push(item(W, { type: 'result', head: `${co.name} paid its dividend`, desc: `${(co.div * 100).toFixed(1)}% of the share price, to holders at yesterday's close.`, src: 'data', rel: [id] }));
   }
+  return out;
+}
+
+// Background stories: plenty of everyday news in every area. Facts read from public numbers (streaks,
+// analyst targets, the table) or announcements with no effect on prices. They have their own random
+// stream, so they never change the world. Working out which stories matter is part of the game.
+const CITIES = ['Leeds', 'Bristol', 'Glasgow', 'Cardiff', 'Newcastle', 'Nottingham', 'Belfast', 'Sheffield'];
+const CORP = [
+  ['{n} opens a new office in {c}', 'The site will employ about {k} people.'],
+  ['{n} appoints a new finance director', 'She joins from a rival and starts next month.'],
+  ['{n} to present at an investor conference', 'Management will speak on day {d}.'],
+  ['{n} launches a graduate scheme', 'It plans to hire {k} graduates this year.'],
+  ['{n} names a new chair', 'The outgoing chair served nine years.'],
+  ['{n} signs a sponsorship deal with {t}', 'The shirt deal runs for three seasons.'],
+  ['{n} refreshes its brand', 'A new logo and website went live this morning.'],
+  ['{n} holds its annual meeting', 'Shareholders backed every resolution.'],
+  ['{n} moves its head office to {c}', 'The move completes next year.'],
+  ['{n} wins an industry award', 'Judges praised its customer service.'],
+];
+const COM = [
+  ['Gold traders wait for the next inflation figure', 'Volumes were light in early trading.', 'GOLD'],
+  ['Copper stocks at warehouses little changed', 'Exchange data shows inventories flat on the week.', 'COPPER'],
+  ['Oil tanker rates edge higher', 'Shipping brokers report steady bookings.', 'OIL'],
+  ['Silver demand from solar makers holds up', 'Industrial buyers are still active.', 'SILVER'],
+  ['Gas storage report due later this week', 'Traders expect little change.', 'GAS'],
+  ['Mining conference opens in {c}', 'Executives are expected to talk about new projects.', 'COPPER'],
+];
+const CRY = [
+  ['New wallet app adds support for {n}', 'The app has a small but growing user base.'],
+  ['{n} developers hold a community call', 'Topics included fees and the roadmap.'],
+  ['Crypto trading volumes thin across exchanges', 'Weekend-style trading, desks say.'],
+  ['{n} network fees ease', 'Transaction costs fell to a two-week low.'],
+  ['Conference panel debates the future of {n}', 'Speakers were split.'],
+];
+const ECO = [
+  ['Economists split on the path of rates', 'A poll of forecasters shows no clear majority.'],
+  ['Retail footfall broadly flat, data firm says', 'Shoppers returned to town centres at the weekend.'],
+  ['Mortgage approvals in line with last month', 'Lenders report steady demand.'],
+  ['Business groups call for lower energy costs', 'Members say bills are squeezing margins.'],
+];
+const QUOTES = ['"We respect them, but we go there to win."', '"The lads are in a good place."', '"We need to be better at both ends."', '"It\'s a big game for the club."', '"Every point matters now."'];
+
+export function flavourNews(W) {
+  const r = rng(W.seed, 'flav:' + W.day), out = [];
+  const add = (type, head, desc, src, rel, extra = {}) => out.push(item(W, { type, head, desc, src, rel, bg: true, ...extra }));
+  const fill = (s, n) => s.replace('{n}', n).replace('{c}', pick(r, CITIES)).replace('{k}', 20 * (2 + Math.floor(r() * 20))).replace('{d}', W.day + 2 + Math.floor(r() * 5)).replace('{t}', pick(r, W.teams).name);
+  // shares: announcements, streaks and analyst targets
+  for (const c of shuffle(r, W.cos.slice()).slice(0, 2 + Math.floor(r() * 3))) { const [h, d] = pick(r, CORP); add('company', fill(h, c.name), fill(d, c.name), 'confirmed', [c.id]); }
+  for (const a of W.cos) {
+    const h = a.hist, n = h.length;
+    let k = 0; while (k < 6 && n - k - 2 >= 0 && Math.sign(h[n - k - 1] - h[n - k - 2]) === Math.sign(h[n - 1] - h[n - 2])) k++;
+    if (k >= 4 && r() < 0.7) add('company', `${a.name} shares have ${h[n - 1] > h[n - 2] ? 'risen' : 'fallen'} ${k} days in a row`, `They closed at £${h[n - 1].toFixed(2)} yesterday.`, 'data', [a.id]);
+  }
+  for (const c of shuffle(r, W.cos.filter(c => c.target).slice()).slice(0, r() < 0.6 ? 2 : 1)) add('company', `Analysts' average target for ${c.name} is £${c.target.toFixed(2)}`, `The shares are at £${c.px.toFixed(2)}. Targets are updated weekly.`, 'analyst', [c.id]);
+  // commodities
+  for (const [h, d, id] of shuffle(r, COM.slice()).slice(0, 1 + Math.floor(r() * 2))) add('commodity', fill(h, ''), d, 'confirmed', [id]);
+  const g = W.A.GOLD; if (g && r() < 0.5) { const w = g.hist[g.hist.length - 1] / g.hist[Math.max(0, g.hist.length - 6)] - 1; add('commodity', `Gold ${w >= 0 ? 'up' : 'down'} ${Math.abs(w * 100).toFixed(1)}% over five days`, 'Measured on closing prices.', 'data', ['GOLD']); }
+  // crypto
+  for (const c of shuffle(r, W.coins.slice()).slice(0, 1 + Math.floor(r() * 2))) { const [h, d] = pick(r, CRY); add('crypto', fill(h, c.name), d, 'confirmed', h.includes('{n}') ? [c.id] : []); }
+  for (const c of W.coins) {
+    const ci = c.confIdx, n = ci.length;
+    if (n >= 6 && r() < 0.35) { const hi = ci[n - 1] >= Math.max(...ci.slice(-6)), lo = ci[n - 1] <= Math.min(...ci.slice(-6)); if (hi || lo) add('crypto', `${poss(c.name)} confidence index at a ${hi ? 'six-day high' : 'six-day low'}`, `The index reads ${Math.round(ci[n - 1])} this morning.`, 'data', [c.id]); }
+  }
+  // property and start-ups: deadlines and colour
+  for (const v of W.ventures) {
+    if (v.close === W.day) add(v.kind === 'property' ? 'property' : 'startup', `Last day to invest in ${v.name}`, 'The round closes tonight.', 'data', [v.id]);
+    else if (v.open === W.day) add(v.kind === 'property' ? 'property' : 'startup', `${v.name} opens its funding round`, `Investors can commit until day ${v.close}.`, 'data', [v.id]);
+  }
+  // economy
+  add('economy', ...pick(r, ECO), 'confirmed', []);
+  // football: quotes and form facts
+  const qs = shuffle(r, QUOTES.slice());
+  for (const [i, m] of W.matches.slice(0, 2 + Math.floor(r() * 2)).entries()) { const t = W.teams[r() < 0.5 ? m.h : m.a], o = W.teams[t.id === m.h ? m.a : m.h]; add('football', `${t.name} manager on ${o.name}: ${qs[i % qs.length]}`, 'Speaking at the pre-match press conference.', 'confirmed', [m.id]); }
+  for (const t of W.teams) { const f = t.form.join(''); if (/WWWW$/.test(f) && r() < 0.6) add('football', `${t.name} have won four in a row`, 'Their best run of the season.', 'data', []); else if (/LLL$/.test(f) && r() < 0.5) add('football', `Pressure grows on ${t.name} after three straight defeats`, 'Fans voiced their frustration at the weekend.', 'confirmed', []); }
   return out;
 }

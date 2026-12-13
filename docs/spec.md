@@ -214,26 +214,35 @@ It must show:
 
 Sensitivity tests on the main parameters, with the assumptions written down here once balanced.
 
-### News section (after Phase 2, owner's request)
+### After Phase 2: news, more sports, History and Help (owner's requests)
 
-- A fifth tab, **News** (`src/ui/news.js`, `#news-{all|shares|commodities|crypto|ventures|football|economy}`), with each
-  area as a sub-tab, today's stories, the last 6 days folded under "Earlier this week", and **Today's leads**: stories
-  that point one way, most reliable source first (closed property and start-up rounds left out).
-- Every story has a **What it means** line, built from public information only: which way it points, its source's
-  track record, how far the price moved at the open, the prediction-market odds or the match odds, and whether a
-  round is still open. It never says whether the claim is true.
-- This changes the original principle that items are never labelled good or bad. The edge is now judging how
-  reliable a lead is and whether the price has already moved, not working out its direction. Tested over 150 worlds:
+- **News tab** (`src/ui/news.js`, `#news-{all|shares|commodities|crypto|ventures|sports|economy}`): about 20–30 stories a
+  morning, grouped by area under All. The owner tried a "What it means" line and leads list and removed them: they made
+  it too obvious. Stories are shown as written with their source label only; how reliable each source is lives in the
+  Help guide. Items are never labelled good or bad.
+- **Background stories** (`flavourNews` in `src/news.js`, own random stream `flav:{day}`): announcements with no effect
+  (offices, appointments, sponsorships, quotes) and facts from public numbers (price streaks, analysts' targets, a
+  coin's confidence index, form runs, round deadlines). They never change the world, so working out which stories
+  matter is part of the game.
+- **Sports** (`src/sports.js`): Markets → Sports has Football, F1, Boxing and Horse racing.
 
-  | Lead | How often it went the right way |
-  |---|---|
-  | Price stories: confirmed / analyst / rumour (open to close) | 64–74% / 65–68% / 53–57% |
-  | Analyst and rumour readings on results, approvals, launches and upgrades | 80–85% |
-  | Inflation / growth surveys vs the market's line | 74% / 65% |
-  | Rate rumours | No better than the market, which already prices them, so they're shown as weak and left out of the leads |
+  | Sport | Calendar | Market | Hints in the news |
+  |---|---|---|---|
+  | F1 | Days 3, 8, …, 28; 10 drivers in 5 teams | Win, margin 14% | Practice times (noisy), upgrades, grid penalties, a driver unwell, rain (more random) |
+  | Boxing | Days 4, 9, …, 29 | Fighter A, draw (4%), fighter B; margin 6% | Making weight, training-camp injuries, sparring talk |
+  | Horse racing | Odd days; 8 of 48 horses | Win, margin 16% | The going against each horse's ground preference, trainer form, late money, lameness |
 
-- Restart: the gear menu is now "Start again from day 1", with a fresh world (counts towards records) or the same world
-  again (practice, doesn't count). There's also a Start again button at the bottom of Today.
+  Each runner has a hidden strength; win chances are a softmax of strength over tau and results are Gumbel draws. The
+  bookmaker has a small persistent error per runner, half-weights news by its source's reliability, and under-weights
+  the ground. Bets are kind `sport`; their profit counts in the Sports category with football.
+- **History** (top-bar clock icon, `#history`): every transaction by day. Removed from Portfolio.
+- **Help guide** (top-bar ? icon, `#help`, `src/ui/help.js`): the aim, a day in the game, scoring, each market, how news
+  works (source reliability), costs, Decision Quality and tips. Its numbers must match the engine.
+- **Start again from day 1** in the gear menu: a fresh world (counts towards records) or the same world (practice).
+
+Results with sports (`node test/sim.mjs 200`): all 14 checks pass. F1, boxing and racing chances are calibrated within
+2 points; random −£224, research +£936, oracle +£5,836 (bookmaker errors were halved after a first run gave the oracle
++£11,037, which meant too much hidden edge).
 
 ### Phase 2 results (`node test/sim.mjs 200`)
 

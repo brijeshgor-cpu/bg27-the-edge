@@ -16,6 +16,7 @@ let rs = 12345;
 const rand = () => ((rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648);
 const sellAll = G => { for (const id of Object.keys(G.P.pos)) sell(G, id); };
 const opens = G => G.W.preds.filter(m => m.status === 'open' && m.day >= G.W.day);
+const evs = G => (G.W.events || []).filter(e => e.day === G.W.day && e.open);
 const vopen = G => G.W.ventures.filter(v => vStatus(G.W, v) === 'open' && !G.P.vent.some(x => x.ref === v.id));
 
 // public-information estimates (what a careful player could work out)
@@ -39,7 +40,9 @@ const BOTS = {
     if (held.length && rand() < 0.3) sell(G, held[Math.floor(rand() * held.length)]);
     if (rand() < 0.5) {
       const ms = G.W.matches, ps = opens(G);
-      if (ms.length && rand() < 0.6) { const m = ms[Math.floor(rand() * ms.length)]; bet(G, 'football', m.id, Math.floor(rand() * 3), G.P.cash * 0.05); }
+      const es = evs(G);
+      if (es.length && rand() < 0.35) { const e = es[Math.floor(rand() * es.length)]; bet(G, 'sport', e.id, Math.floor(rand() * e.outs.length), G.P.cash * 0.04); }
+      else if (ms.length && rand() < 0.6) { const m = ms[Math.floor(rand() * ms.length)]; bet(G, 'football', m.id, Math.floor(rand() * 3), G.P.cash * 0.05); }
       else if (ps.length) { const m = ps[Math.floor(rand() * ps.length)]; bet(G, 'predictions', m.id, Math.floor(rand() * m.outs.length), G.P.cash * 0.05); }
     }
     const vs = vopen(G);
@@ -94,6 +97,7 @@ const BOTS = {
     sellAll(G);
     for (const a of Object.values(W.A)) if (expectedReturn(W, a) > 0.02) buy(G, a.id, nw * 0.15);
     for (const m of W.matches) m.pF.forEach((x, i) => { if (x * m.odds[i] > 1.06) bet(G, 'football', m.id, i, nw * 0.03); });
+    for (const e of evs(G)) e.pF.forEach((x, i) => { if (x * e.odds[i] > 1.1) bet(G, 'sport', e.id, i, nw * 0.02); });
     for (const m of opens(G)) m.pT.forEach((x, i) => { if (x * m.odds[i] > 1.06 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
     for (const v of vopen(G)) if (outlook(W, v).E > 1.1) invest(G, v.id, Math.max(v.min, nw * 0.05));
   },
@@ -110,7 +114,7 @@ function play(seed, botName) {
 }
 
 const t0 = Date.now();
-const res = {}, calib = { match: [], pred: [] }, plaus = [], plausC = [], vcal = { property: [], startups: [] };
+const res = {}, calib = { match: [], pred: [], event: [] }, plaus = [], plausC = [], vcal = { property: [], startups: [] };
 let acctErr = 0;
 for (const b of Object.keys(BOTS)) res[b] = { profit: [], dq: [] };
 for (let g = 0; g < N; g++) {
@@ -136,10 +140,12 @@ for (let g = 0; g < N; g++) {
 for (let g = 0; g < Math.min(N, 300); g++) {
   const G = newGame('C' + g);
   while (!G.W.done) {
+    const es = evs(G).map(e => ({ id: e.id, pT: e.pT.slice(), pM: e.pM.slice() }));
     const W = G.W, ms = W.matches.map(m => ({ pT: m.pT, pM: m.pM })), ps = W.preds.filter(m => m.status === 'open' && m.day === W.day).map(m => ({ id: m.id, pT: m.pT, pM: m.pM }));
     const R = advance(G);
     R.matches.forEach((m, i) => [0, 1, 2].forEach(k => calib.match.push([ms[i].pT[k], ms[i].pM[k], m.res === k ? 1 : 0])));
     for (const p of ps) { const m = W.preds.find(x => x.id === p.id); p.pT.forEach((x, k) => calib.pred.push([x, p.pM[k], m.res === k ? 1 : 0])); }
+    for (const e of es) { const ev = R.events.find(x => x.id === e.id); e.pT.forEach((x, k) => calib.event.push([x, e.pM[k], ev.res === k ? 1 : 0])); }
   }
 }
 const secs = ((Date.now() - t0) / 1000).toFixed(1);
@@ -162,6 +168,7 @@ function calTable(name, rows, idx) {
 console.log('\nCalibration (predicted → happened):');
 const wm = calTable('matches, true', calib.match, 0); calTable('matches, bookmaker', calib.match, 1);
 const wp = calTable('predictions, true', calib.pred, 0); calTable('predictions, market', calib.pred, 1);
+const we = calTable('F1, boxing, racing, true', calib.event, 0); calTable('F1, boxing, racing, bookmaker', calib.event, 1);
 
 console.log('');
 const P = res;
@@ -173,6 +180,7 @@ check('Random loses on average (costs and margins)', avg(P.random.profit) < 0);
 check('Accounting: the log rebuilds cash exactly', acctErr === 0, 'max error ' + acctErr + 'p');
 check('Match probabilities calibrated (within 4 points)', wm < 0.04, (wm * 100).toFixed(1));
 check('Prediction probabilities calibrated (within 6 points)', wp < 0.06, (wp * 100).toFixed(1));
+check('F1, boxing and racing probabilities calibrated (within 4 points)', we < 0.04, (we * 100).toFixed(1));
 const ext = plaus.filter(x => x > 2 || x < 0.4).length / plaus.length;
 check('Prices plausible: under 2% of assets double or lose 60% in 30 days', ext < 0.02, (ext * 100).toFixed(2) + '%, range ' + Math.min(...plaus).toFixed(2) + '–' + Math.max(...plaus).toFixed(2));
 for (const k of ['property', 'startups']) {

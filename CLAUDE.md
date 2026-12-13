@@ -29,10 +29,10 @@ and update it first whenever a decision changes.
 
 ## Code map
 - `src/rng.js` seeded draws · `src/data.js` companies, commodities, teams, sources, costs · `src/world.js` economy and
-  the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/ventures.js` property and start-up rounds · `src/news.js`
+  the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/ventures.js` property and start-up rounds · `src/news.js` (shocks, readings, results and background stories)
 - `src/ledger.js` account in pennies · `src/engine.js` the game API (newGame, buy, sell, bet, undo, advance, report,
   saves) · `src/quality.js` Decision Quality and profiles · `src/records.js` localStorage
-- `src/ui/news.js` the News tab (categories, What it means, Today's leads) · `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|football|predictions}`, `#portfolio`, `#records`) and events · `src/ui/` views,
+- `src/sports.js` F1, boxing and horse racing · `src/ui/news.js` the News tab · `src/ui/help.js` the Help guide (keep its numbers in step with the engine) · `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|football|predictions}`, `#portfolio`, `#records`) and events · `src/ui/` views,
   detail sheets, charts, formatting · `css/app.css` · `test/sim.mjs` headless bots and checks
 - `window.BG27.game` exposes the running game in the browser console.
 

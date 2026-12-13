@@ -3,8 +3,9 @@ import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth
 import { saveGame, loadGame, addRun, runs } from './records.js';
 import { newSeed } from './rng.js';
 import { newsView, NEWS_CATS } from './ui/news.js';
-import { todayView, marketsView, portfolioView, recordsView, betResult, overnightHTML } from './ui/views.js';
-import { assetSheet, matchSheet, predSheet, ventureSheet } from './ui/sheet.js';
+import { helpView } from './ui/help.js';
+import { todayView, marketsView, portfolioView, recordsView, historyView, betResult, overnightHTML } from './ui/views.js';
+import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet } from './ui/sheet.js';
 import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
 
 const S = { view: 'today', mt: 'shares', sec: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
@@ -14,20 +15,23 @@ const main = $('#main'), sheetEl = $('#sheet'), scrim = $('#scrim'), modal = $('
 let G = loadGame() || newGame(newSeed());
 if (G.W.done) addRun(G);
 
-const VIEWS = ['today', 'markets', 'news', 'portfolio', 'records'];
+const VIEWS = ['today', 'markets', 'news', 'portfolio', 'records', 'history', 'help'];
 
 function route() {
   const h = (location.hash || '#today').slice(1);
-  const [v, sub] = h.split('-');
+  const [v, sub, sub2] = h.split('-');
   S.view = VIEWS.includes(v) ? v : 'today';
-  if (S.view === 'markets' && ['shares', 'commodities', 'crypto', 'property', 'startups', 'football', 'predictions'].includes(sub)) S.mt = sub;
+  if (S.view === 'markets' && sub === 'football') { S.mt = 'sports'; S.sp = 'football'; } // old address
+  else if (S.view === 'markets' && ['shares', 'commodities', 'crypto', 'property', 'startups', 'sports', 'predictions'].includes(sub)) S.mt = sub;
+  if (S.view === 'markets' && S.mt === 'sports' && ['football', 'f1', 'boxing', 'racing'].includes(sub2)) S.sp = sub2;
   if (S.view === 'news') S.nc = NEWS_CATS.some(c => c[0] === sub) ? sub : (S.nc || 'all');
   render();
-  window.scrollTo(0, 0);
+  const anchor = S.view === 'help' && sub ? document.getElementById('h-' + sub) : null;
+  if (anchor) anchor.scrollIntoView({ block: 'start' }); else if (!(S.view === 'markets' && sub2)) window.scrollTo(0, 0);
 }
 
 function render() {
-  const fn = { today: todayView, markets: marketsView, news: newsView, portfolio: portfolioView, records: recordsView }[S.view];
+  const fn = { today: todayView, markets: marketsView, news: newsView, portfolio: portfolioView, records: recordsView, history: historyView, help: helpView }[S.view];
   main.innerHTML = fn(G, S);
   for (const b of document.querySelectorAll('[data-nav]')) b.setAttribute('aria-current', b.dataset.nav === S.view ? 'page' : 'false');
   const W = G.W;
@@ -38,7 +42,7 @@ function render() {
   $('#undoBtn').hidden = !G.undo.length || W.done;
   // Phones: the Advance button sits in the page heading, not floating over the page (owner's request).
   const ph = main.querySelector('.pagehead');
-  if (ph && !W.done && S.view !== 'records') ph.insertAdjacentHTML('beforeend', `<button class="btn white adv-in" data-act="advance">${adv.innerHTML}</button>`);
+  if (ph && !W.done && !['records', 'history', 'help'].includes(S.view)) ph.insertAdjacentHTML('beforeend', `<button class="btn white adv-in" data-act="advance">${adv.innerHTML}</button>`);
   document.body.classList.toggle('over', W.done);
   saveGame(G);
   if (S.sheet) renderSheet(false);
@@ -50,7 +54,7 @@ function renderSheet(focus = true) {
   const keep = sheetEl.querySelector('#stake, #amt');
   const kept = keep ? keep.value : '';
   const top = sheetEl.scrollTop;
-  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : predSheet(G, id, S);
+  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : type === 'event' ? eventSheet(G, id, S) : predSheet(G, id, S);
   sheetEl.hidden = false; scrim.hidden = false;
   document.body.classList.add('locked');
   if (!focus) {

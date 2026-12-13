@@ -1,0 +1,75 @@
+// The Help guide: rules and how the game works. Numbers here must match the engine (data.js, sports.js,
+// ventures.js): update both together.
+import { SOURCES, START_CASH, SPREAD, MARGIN } from '../data.js';
+import { money0 } from './fmt.js';
+
+const pc = x => `${+(x * 100).toFixed(2)}%`;
+const SECTIONS = [
+  ['start', 'The aim'], ['day', 'A day in the game'], ['scoring', 'Scoring and records'], ['shares', 'Shares'],
+  ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property projects'], ['startups', 'Start-ups'],
+  ['sports', 'Sports betting'], ['predictions', 'Prediction markets'], ['news', 'How news works'], ['costs', 'Costs'],
+  ['quality', 'Decision Quality'], ['tips', 'Tips'],
+];
+
+export function helpView() {
+  const sec = (id, body) => `<section class="card helpsec" id="h-${id}"><h2>${SECTIONS.find(s => s[0] === id)[1]}</h2>${body}</section>`;
+  const r = k => Math.round(SOURCES[k].rel * 100);
+  return `<div class="pagehead"><div><h1>Help guide</h1><p class="muted">The rules, every market, and how the world works</p></div></div>
+  <nav class="card toc"><h2>Contents</h2><div class="chips">${SECTIONS.map(([k, l]) => `<button class="chip" data-go="help-${k}">${l}</button>`).join('')}</div></nav>
+  ${sec('start', `<p>You have <b>30 days</b> and <b>${money0(START_CASH)}</b> of play money. Make as much profit as you can by investing, trading and betting in a fictional world. Every company, coin, team, driver, fighter and horse is made up.</p>
+    <p>Each game is a new <b>world</b>, named by a six-letter code. The world doesn't react to you: prices, results and news would be the same whatever you did. Your only edge is judgement.</p>`)}
+  ${sec('day', `<ol class="howl">
+    <li><b>Morning.</b> Prices open, overnight results arrive and the day's news is published. Prices have already reacted to the news before you can trade.</li>
+    <li><b>Your turn.</b> Read the News, research anything in Markets, then buy, sell, bet, invest or simply hold cash. Doing nothing is allowed and often wise.</li>
+    <li><b>Advance day.</b> A short review lists your orders. Undo is available until you confirm.</li>
+    <li><b>Close.</b> Prices close, matches and races are run, markets settle and payouts are made. A results pop-up shows how you did, then the next morning opens.</li></ol>
+    <p>On day 30, <b>Finish game</b> values everything you hold at the day-30 close.</p>`)}
+  ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(START_CASH)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
+    <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
+    <p><b>Start again from day 1</b> (the gear menu): a fresh world counts towards records. Playing the same world again is practice and doesn't count, because you'd know what happens.</p>`)}
+  ${sec('shares', `<p>15 fictional companies across sectors such as banking, technology, energy and travel. Buy and sell any day, in any amount from £1 (fractions of a share are fine).</p>
+    <ul class="howl"><li>Prices move with the market mood, the economy (rates, growth, confidence, commodity prices), company news and results.</li>
+    <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>
+    <li>Some companies pay a <b>dividend</b> on a set day: a cash payment to holders at the close the day before.</li>
+    <li>On results day, the price jumps or drops depending on how results compare with what the market expected.</li></ul>`)}
+  ${sec('commodities', `<p>Gold, oil, copper, silver and natural gas. Buy and sell any day.</p>
+    <ul class="howl"><li>Gold tends to hold up when markets are nervous. Silver follows gold, and partly copper.</li>
+    <li>Oil and gas move on supply news (pipelines, output cuts, weather). Gas is the most volatile.</li>
+    <li>Copper follows the economy's growth.</li></ul>`)}
+  ${sec('crypto', `<p>Five fictional coins. Buy and sell any day, but they move several times as much as shares and each trade costs a wider spread (0.4% to 1.2%, shown on each coin).</p>
+    <ul class="howl"><li>Prices follow overall crypto mood, each coin's <b>confidence index</b>, adoption news, regulation and outages.</li>
+    <li>Three coins have a planned <b>network upgrade</b> with a prediction market on whether it goes live on time.</li></ul>`)}
+  ${sec('property', `<p>Development projects in UK cities. Each has a <b>funding round</b> open for 4 days; you can only invest while it's open, and only above the minimum.</p>
+    <ul class="howl"><li>Your money is locked until completion (always by day 30) and counts at cost until then. You can't sell.</li>
+    <li>At completion: <b>on time</b> pays your stake plus the target return; <b>late</b> pays the stake plus 30% of the return; a <b>cost overrun</b> pays back 85%; if the <b>developer goes into administration</b> you get 45% back.</li>
+    <li>Clues: the developer's track record, construction risk, interest-rate exposure (surprise rate rises hurt), and site reports in the news.</li></ul>`)}
+  ${sec('startups', `<p>Young companies raising money. Each round is open for 4 days, minimum £250. At its milestone your stake is revalued and paid out.</p>
+    <ul class="howl"><li>Possible outcomes: <b>×3</b> (a big success), <b>×1.4</b>, <b>×1</b> (money back), <b>×0.4</b>, or <b>nothing</b> if it shuts down.</li>
+    <li>Most start-ups disappoint and a few pay well. Clues: the team, the competition, investor briefings and industry gossip in the news.</li></ul>`)}
+  ${sec('sports', `<p>Back an outcome at decimal odds. A £10 bet at 3.50 returns £35 if it wins (£25 profit) and nothing if it loses. Bets settle at the close of the day they're played.</p>
+    <ul class="howl"><li><b>Football:</b> a 10-team league, a round most days. Back home, draw or away. Look at form, the table, expected goals (xG, the quality of chances) and team news.</li>
+    <li><b>F1:</b> a Grand Prix every 5 days (10 drivers). Back a driver to win. Clues: car and driver form, the championship, practice times, upgrades, grid penalties and the weather. Rain makes races less predictable.</li>
+    <li><b>Boxing:</b> a fight every 5 days. Back either fighter or the draw (rare). Clues: records, recent form, the weigh-in and training-camp news.</li>
+    <li><b>Horse racing:</b> a feature race every other day (8 runners). Back a horse to win. Clues: form figures (recent finishing positions, oldest first), the trainer, ground preference against the day's going, and late money.</li>
+    <li>Odds include the bookmaker's margin, so the implied chances add up to more than 100% (about ${pc(MARGIN)} extra in football and boxing, more in races with big fields). Bookmakers are good but not perfect.</li></ul>`)}
+  ${sec('predictions', `<p>Back outcomes on the economy (inflation, growth, interest rates) and on companies (results, approvals, launches, upgrades). Each market opens about a week before it settles on a stated day.</p>
+    <p>Odds work the same way as sports. Surveys, trackers and analyst readings in the news help you judge them, and they're more accurate the closer the settlement day.</p>`)}
+  ${sec('news', `<p>Around 20 to 30 stories are published every morning. Some matter, many don't: working out which is the game. Nothing tells you whether a story is good, bad or already in the price.</p>
+    <table class="tbl"><thead><tr><th>Source</th><th class="r">How often it's right</th></tr></thead><tbody>
+      <tr><td>Official data</td><td class="r">Always: it's a fact</td></tr>
+      <tr><td>Confirmed</td><td class="r">About ${r('confirmed')}%</td></tr>
+      <tr><td>Analyst</td><td class="r">About ${r('analyst')}%, and readings are noisy</td></tr>
+      <tr><td>Rumour</td><td class="r">About ${r('rumour')}%</td></tr></tbody></table>
+    <ul class="howl"><li>Prices react to a story at the open, before you can trade: strongly to confirmed news, less to analysts and rumours.</li>
+    <li>If a story turns out true, the price tends to keep moving its way by the close. If it's false, the opening move fades.</li>
+    <li>Readings on results, site progress and launches are noisy: several pointing the same way are worth more than one.</li>
+    <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>`)}
+  ${sec('costs', `<ul class="howl"><li>Shares: ${pc(SPREAD.share)} spread on each buy and sell.</li><li>Commodities: ${pc(SPREAD.commodity)}.</li><li>Crypto: 0.4% to 1.2% depending on the coin.</li>
+    <li>Bets: the bookmaker's margin is built into the odds.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
+    <p>You can't borrow, short-sell or go below £0 cash. Trading for the sake of it loses money to costs.</p>`)}
+  ${sec('quality', `<p>At the end, Decision Quality (0 to 100) judges each decision on what was knowable at the time, not on luck: a good bet that lost still scores well. 50 is break-even judgement. It's a guide while the game is in development.</p>
+    <p>The end screen also shows your best and worst decisions, your biggest drawdown and a style profile.</p>`)}
+  ${sec('tips', `<ul class="howl"><li>Check the source before acting on a story, and how far the price has already moved.</li>
+    <li>Spread your money: one bad day shouldn't end your game.</li><li>Small edges add up over 30 days; big all-in bets usually don't.</li>
+    <li>Look for odds that seem out of line with the evidence, not for the most likely winner.</li><li>Locked money can't be used for later chances, so watch the payout days.</li></ul>`)}`;
+}

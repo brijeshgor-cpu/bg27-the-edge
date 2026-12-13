@@ -8,18 +8,18 @@ import { START_CASH, SOURCES } from '../data.js';
 import { esc, money, money0, signed, signed0, price, pct, pctPlain, cls, qty, ord, srcChip, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark, allocBar, bars } from './charts.js';
 import { runs, bestRuns, ghost } from '../records.js';
-import { newsCards } from './news.js';
+import { SPORTS, runnerOf, f1Table } from '../sports.js';
 
 // change since the close one day before yesterday's close: yesterday's move plus this morning's open
 export const day1 = a => a.px / a.hist[a.hist.length - 2] - 1;
 
-export const MKT = { shares: 'Shares', commodities: 'Commodities', crypto: 'Crypto', property: 'Property', startups: 'Start-ups', football: 'Football', predictions: 'Predictions' };
+export const MKT = { shares: 'Shares', commodities: 'Commodities', crypto: 'Crypto', property: 'Property', startups: 'Start-ups', football: 'Sports', sport: 'Sports', predictions: 'Predictions' };
 
 export function holdingsValue(G) {
   const W = G.W, P = G.P, v = { shares: 0, commodities: 0, crypto: 0, property: 0, startups: 0, football: 0, predictions: 0 };
   const k = { share: 'shares', commodity: 'commodities', crypto: 'crypto' };
   for (const id in P.pos) v[k[W.A[id].kind]] += Math.round(P.pos[id].q * W.A[id].px * 100);
-  for (const b of P.bets) v[b.kind] += b.stake;
+  for (const b of P.bets) v[b.kind === 'sport' ? 'football' : b.kind] += b.stake;
   for (const x of P.vent) v[x.kind] += x.amt;
   return v;
 }
@@ -29,7 +29,7 @@ export function allocation(G) {
   return allocBar([
     { label: 'Shares', v: v.shares, cls: 'c-sh' }, { label: 'Commodities', v: v.commodities, cls: 'c-cm' },
     { label: 'Crypto', v: v.crypto, cls: 'c-cr' }, { label: 'Property', v: v.property, cls: 'c-pp' }, { label: 'Start-ups', v: v.startups, cls: 'c-su' },
-    { label: 'Football', v: v.football, cls: 'c-fb' }, { label: 'Predictions', v: v.predictions, cls: 'c-pr' },
+    { label: 'Sports', v: v.football, cls: 'c-fb' }, { label: 'Predictions', v: v.predictions, cls: 'c-pr' },
     { label: 'Cash', v: G.P.cash, cls: 'c-cash' },
   ]);
 }
@@ -41,6 +41,8 @@ export function relLink(W, id) {
   if (m) return `<button class="tag" data-open="match:${esc(id)}">${esc(W.teams[m.h].short)} v ${esc(W.teams[m.a].short)}</button>`;
   const vv = W.ventures.find(x => x.id === id);
   if (vv) return `<button class="tag" data-open="venture:${esc(id)}">${esc(vv.name)}</button>`;
+  const ev = (W.events || []).find(x => x.id === id);
+  if (ev) return `<button class="tag" data-open="event:${esc(id)}">${esc(ev.sport === 'boxing' ? 'Fight' : ev.title)}</button>`;
   const p = W.preds.find(x => x.id === id);
   if (p && p.status === 'open') return `<button class="tag" data-open="pred:${esc(id)}">${esc(shortQ(p))}</button>`;
   return '';
@@ -104,8 +106,8 @@ export function todayView(G) {
   <section class="two">
     <div class="card"><h2>Briefing</h2>
       ${results.length ? `<h3>Overnight</h3>${newsList(W, results)}<h3>This morning</h3>` : ''}
-      ${newsCards(G, other.slice(0, 4), 'A quiet morning: no new stories.')}
-      <button class="btn ghostb more-news" data-go="news-all">${other.length > 4 ? `All ${news.length} stories in News` : 'Open News'} →</button>
+      ${newsList(W, other.filter(n => !n.bg).slice(0, 5), 'A quiet morning: no new stories.')}
+      <button class="btn ghostb more-news" data-go="news-all">All ${news.length} stories in News →</button>
     </div>
     <div class="col">
       <div class="card"><h2>Movers &amp; upcoming</h2>${moversHTML(G)}</div>
@@ -113,16 +115,7 @@ export function todayView(G) {
     </div>
   </section>
   <section class="card"><h2>Portfolio</h2>${allocation(G)}</section>
-  <details class="card how"><summary>How to play</summary>
-    <ul class="howl">
-      <li>You have 30 days and £10,000 of play money. Your score is your profit: net worth at the day-30 close minus £10,000.</li>
-      <li>Each morning, read the briefing, research anything in Markets, then buy, sell, bet or hold cash. Press Advance day when you're done.</li>
-      <li>Shares, commodities and crypto can be sold any day. Bets settle at the close of their match or the market's settlement day.</li>
-      <li>Property projects and start-up rounds take money only while their round is open. You can't sell them; they pay out on a stated day, always by day 30, and count at cost until then.</li>
-      <li>Every story has a source. Confirmed reports are right about 95% of the time, analysts about 70%, rumours about half. Prices react to news at the open, before you can trade, and rumours are often overdone.</li>
-      <li>Buying and selling costs a small spread, and the odds include a margin, so trading for the sake of it loses money.</li>
-      <li>Decision Quality (0 to 100) judges your decisions on what was knowable at the time. 50 is break-even judgement.</li>
-    </ul></details>
+  <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, every market and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
   <div class="restart-row"><button class="btn ghostb" data-act="menu">Start again from day 1</button></div>`;
 }
 
@@ -130,7 +123,8 @@ function moversHTML(G) {
   const W = G.W;
   const movers = Object.values(W.A).map(a => ({ a, c: day1(a) })).sort((x, y) => Math.abs(y.c) - Math.abs(x.c)).slice(0, 4);
   const up = [];
-  if (W.matches.length) up.push({ open: 'go:markets-football', name: `${W.matches.length} football matches`, mkt: 'Football', val: 'Today', cls: '' });
+  if (W.matches.length) up.push({ open: 'go:markets-sports-football', name: `${W.matches.length} football matches`, mkt: 'Sports', val: 'Today', cls: '' });
+  for (const ev of (W.events || []).filter(e => e.day >= W.day && e.day - W.day <= 1)) up.push({ open: ev.day === W.day ? 'event:' + ev.id : 'go:markets-sports-' + ev.sport, name: ev.title, mkt: SPORTS[ev.sport], val: dayLabel(ev.day, W.day) });
   for (const m of W.preds.filter(p => p.status === 'open' && p.day - W.day <= 3)) up.push({ open: 'pred:' + m.id, name: m.q, mkt: 'Predictions', val: dayLabel(m.day, W.day) });
   for (const c of W.cos.filter(c => c.earnDay >= W.day && c.earnDay - W.day <= 3)) up.push({ open: 'asset:' + c.id, name: `${c.name} results`, mkt: 'Shares', val: dayLabel(c.earnDay, W.day) });
   for (const v of W.ventures) {
@@ -165,11 +159,11 @@ function econHTML(W) {
 const SECTORS = ['All', 'Technology', 'AI', 'Banking', 'Retail', 'Energy', 'Healthcare', 'Automotive', 'Property', 'Travel', 'Renewables'];
 
 export function marketsView(G, S) {
-  const tabs = [['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property'], ['startups', 'Start-ups'], ['football', 'Football'], ['predictions', 'Predictions']];
+  const tabs = [['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property'], ['startups', 'Start-ups'], ['sports', 'Sports'], ['predictions', 'Predictions']];
   const body = S.mt === 'commodities' ? assetTable(G, G.W.com, S) : S.mt === 'crypto' ? cryptoHTML(G, S) : S.mt === 'property' || S.mt === 'startups' ? venturesHTML(G, S.mt)
-    : S.mt === 'football' ? footballHTML(G) : S.mt === 'predictions' ? predsHTML(G) : sharesHTML(G, S);
+    : S.mt === 'sports' ? sportsHTML(G, S) : S.mt === 'predictions' ? predsHTML(G) : sharesHTML(G, S);
   return `<div class="pagehead"><div><h1>Markets</h1><p class="muted">Day ${G.W.day} of ${G.W.days} · prices are this morning's</p></div></div>
-    <div class="seg mk" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.mt === k}" data-go="markets-${k}">${l}</button>`).join('')}</div>
+    <div><div class="seg mk" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.mt === k}" data-go="markets-${k}">${l}</button>`).join('')}</div></div>
     ${body}`;
 }
 
@@ -228,6 +222,51 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function teamTag(W, id) {
   const pos = table(W).findIndex(t => t.id === id) + 1, T = W.teams[id];
   return `<b>${esc(T.name)}</b><small>${ord(pos)} · ${formDots(T.form)}</small>`;
+}
+
+// ---------- Sports: football plus F1, boxing and horse racing ----------
+const SP_TABS = [['football', 'Football'], ['f1', 'F1'], ['boxing', 'Boxing'], ['racing', 'Horse racing']];
+function sportsHTML(G, S) {
+  const W = G.W, sp = S.sp || 'football';
+  const today = k => k === 'football' ? W.matches.length > 0 : (W.events || []).some(e => e.sport === k && e.day === W.day);
+  return `<div class="seg sp" role="tablist">${SP_TABS.map(([k, l]) => `<button role="tab" aria-selected="${sp === k}" data-go="markets-sports-${k}">${l}${today(k) ? ' <i class="live" title="On today"></i>' : ''}</button>`).join('')}</div>
+    ${sp === 'football' ? footballHTML(G) : eventsHTML(G, sp)}`;
+}
+
+export function runnerSub(W, ev, k) {
+  const x = runnerOf(W, ev, k);
+  if (ev.sport === 'f1') return `${x.team} · last 3: ${x.last.slice(-3).map(p => 'P' + p).join(', ')}`;
+  if (ev.sport === 'boxing') return `Record ${x.rec[0]}-${x.rec[1]} (${x.rec[2]} KOs) · last 3: ${x.last.join(' ')}`;
+  return `${x.trainer} · form ${x.form.slice(-4).join('-')} · ${x.pref === 'Any' ? 'any ground' : 'likes ' + x.pref.toLowerCase() + ' ground'} · age ${x.age}`;
+}
+
+function eventCard(G, ev) {
+  const W = G.W, mine = G.P.bets.filter(b => b.ref === ev.id);
+  const sub = ev.sport === 'racing' ? `${ev.about} Going: ${ev.going.toLowerCase()}.` : ev.about;
+  if (ev.sport === 'boxing') {
+    return `<div class="card mcard ecard"><button class="mhead" data-open="event:${ev.id}"><span><b>${esc(ev.outs[0])}</b><small>${esc(runnerSub(W, ev, 0))}</small></span><span class="v">v</span><span><b>${esc(ev.outs[2])}</b><small>${esc(runnerSub(W, ev, 1))}</small></span></button>
+      <p class="muted small">${esc(sub)}</p>
+      <div class="odds">${ev.outs.map((o, k) => `<button data-open="event:${ev.id}:${k}"><span>${k === 1 ? 'Draw' : esc(o.split(' ').slice(-1)[0])}</span><b>${ev.odds[k].toFixed(2)}</b></button>`).join('')}</div>
+      ${mine.length ? `<p class="mine">Your bets: ${mine.map(b => `${esc(ev.outs[b.out])} ${money0(b.stake)}`).join(', ')}</p>` : ''}</div>`;
+  }
+  const order = ev.runners.map((_, k) => k).sort((a, b) => ev.odds[a] - ev.odds[b]);
+  return `<div class="card ecard"><button class="ehead" data-open="event:${ev.id}"><b>${esc(ev.title)}</b><small class="muted">${esc(sub)}</small></button>
+    <ul class="rows runners">${order.map(k => `<li><button data-open="event:${ev.id}:${k}"><span><b>${esc(ev.outs[k])}</b><small class="muted">${esc(runnerSub(W, ev, k))}</small></span><b class="od">${ev.odds[k].toFixed(2)}</b></button></li>`).join('')}</ul>
+    ${mine.length ? `<p class="mine">Your bets: ${mine.map(b => `${esc(ev.outs[b.out])} ${money0(b.stake)}`).join(', ')}</p>` : ''}</div>`;
+}
+
+function eventsHTML(G, sp) {
+  const W = G.W, evs = (W.events || []).filter(e => e.sport === sp);
+  const today = evs.filter(e => e.day === W.day && e.open), next = evs.filter(e => e.day > W.day).slice(0, 4), done = evs.filter(e => e.res != null).reverse().slice(0, 5);
+  const bets = G.P.closed.filter(b => b.kind === 'sport');
+  const nm = { f1: 'race', boxing: 'fight', racing: 'race' }[sp];
+  return `${today.length ? today.map(ev => eventCard(G, ev)).join('') : `<div class="card"><p>No ${nm} today.${next[0] ? ` The next is on day ${next[0].day}: ${esc(next[0].title)}.` : ''}</p></div>`}
+    <section class="two">
+      <div class="card"><h2>Coming up</h2>${next.length ? `<ul class="rows">${next.map(e => `<li><span>${esc(e.title)}<small class="muted">${esc(e.about)}</small></span><small>${esc(dayLabel(e.day, W.day))}</small></li>`).join('')}</ul>` : '<p class="muted">Nothing else this game.</p>'}
+        <h3>Recent results</h3>${done.length ? `<ul class="rows">${done.map(e => { const mine = bets.filter(b => b.ref === e.id); return `<li><span>${esc(e.title)}<small class="muted">Day ${e.day} · ${esc(e.resTxt)}</small>${mine.map(b => `<small>${wl(b.won)} your bet: ${esc(e.outs[b.out])} · <b class="${cls(b.pl)}">${signed(b.pl)}</b></small>`).join('')}</span></li>`; }).join('')}</ul>` : '<p class="muted">No results yet.</p>'}</div>
+      ${sp === 'f1' ? `<div class="card flush"><h2 class="pad">Drivers' championship</h2><table class="tbl"><thead><tr><th>#</th><th>Driver</th><th class="hm">Team</th><th class="r">Last</th><th class="r">Pts</th></tr></thead><tbody>${f1Table(W).map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.name)}</td><td class="hm">${esc(d.team)}</td><td class="r">P${d.last[d.last.length - 1]}</td><td class="r"><b>${d.pts}</b></td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="card"><h2>How ${sp === 'boxing' ? 'boxing' : 'racing'} bets work</h2><p class="muted small">${sp === 'boxing' ? 'Back either fighter or the draw. Bets settle at the close on the official result: a knockout or the scorecards. Draws are rare, about 1 fight in 25.' : 'Back a horse to win. Bets settle at the close. Form figures show recent finishing positions, oldest first. Some horses run better on soft or firm ground; the going is announced each race morning.'}</p></div>`}
+    </section>`;
 }
 
 function footballHTML(G) {
@@ -319,10 +358,6 @@ export function portfolioView(G) {
   for (const b of P.bets) sec[MKT[b.kind]] = (sec[MKT[b.kind]] || 0) + b.stake;
   for (const x of P.vent) sec[MKT[x.kind]] = (sec[MKT[x.kind]] || 0) + x.amt;
   const secRows = Object.entries(sec).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, v, txt: pctPlain(v / nw, 1), cls: 'neu' }));
-  const log = P.log.slice().reverse();
-  const act = x => ({ buy: 'Bought', sell: 'Sold', bet: 'Bet', div: 'Dividend', invest: 'Invested', payout: 'Paid out' }[x.t] || (x.won ? 'Bet won' : x.won === false ? 'Bet lost' : 'Settled'));
-  const what = x => x.label || `${W.A[x.id].name}${x.q ? ` · ${qty(x.q)} at ${price(x.px)}` : ''}`;
-  const sgn = x => ['buy', 'bet', 'invest'].includes(x.t) ? -x.amt : x.amt;
   return `<div class="pagehead"><div><h1>Portfolio</h1><p class="muted">Valued at this morning's prices</p></div></div>
   <section class="tiles">
     <div class="card tile"><span>Net worth</span><b>${money(nw)}</b></div>
@@ -338,10 +373,20 @@ export function portfolioView(G) {
   <section class="card"><h2>Property and start-ups</h2>${P.vent.length ? `<ul class="rows">${P.vent.map(x => `<li><span><button class="tag" data-open="venture:${esc(x.ref)}">${esc(x.label)}</button><small class="muted">${esc(MKT[x.kind])} · locked until day ${x.settles} · valued at cost</small></span><b>${money(x.amt)}</b></li>`).join('')}</ul>` : '<p class="muted">None held.</p>'}</section>
   <section class="card"><h2>Open bets and predictions</h2>${P.bets.length ? `<ul class="rows">${P.bets.map(b => `<li><span>${esc(b.label)}<small class="muted">${money(b.stake)} at ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}</small></span><b>Returns ${money(Math.round(b.stake * b.odds))}</b></li>`).join('')}</ul>` : '<p class="muted">None open.</p>'}</section>
   ${P.closed.length ? `<section class="card"><h2>Settled bets</h2><p class="muted small">${P.closed.filter(b => b.won).length} won, ${P.closed.filter(b => !b.won).length} lost · net <b class="${cls(P.closed.reduce((a, b) => a + b.pl, 0))}">${signed(P.closed.reduce((a, b) => a + b.pl, 0))}</b></p><ul class="rows">${P.closed.slice().reverse().map(b => betResult(b).replace('<small class="muted">', `<small class="muted">Day ${b.settledDay} · `)).join('')}</ul></section>` : ''}
-  <section class="card flush"><h2 class="pad">Transactions</h2>${log.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>Day</th><th>Action</th><th>Item</th><th class="r">Amount</th><th class="r">Cash after</th></tr></thead><tbody>
-    ${log.map(x => `<tr><td>${x.d}</td><td>${act(x)}</td><td>${esc(what(x))}</td><td class="r ${cls(sgn(x))}">${signed(sgn(x))}</td><td class="r">${money(x.cash)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="pad muted">No transactions yet.</p>'}</section>`;
+  <p class="center"><button class="btn ghostb" data-go="history">See every transaction in History</button></p>`;
 }
 
+// ---------- History (owner: transactions belong in a top-bar page, not on Portfolio) ----------
+export function historyView(G) {
+  const W = G.W, P = G.P, log = P.log.slice().reverse();
+  const act = x => ({ buy: 'Bought', sell: 'Sold', bet: 'Bet', div: 'Dividend', invest: 'Invested', payout: 'Paid out' }[x.t] || (x.won ? 'Bet won' : x.won === false ? 'Bet lost' : 'Settled'));
+  const what = x => x.label || `${W.A[x.id].name}${x.q ? ` · ${qty(x.q)} at ${price(x.px)}` : ''}`;
+  const sgn = x => ['buy', 'bet', 'invest'].includes(x.t) ? -x.amt : x.amt;
+  const days = [...new Set(log.map(x => x.d))];
+  return `<div class="pagehead"><div><h1>History</h1><p class="muted">Every transaction this game, newest first · ${log.length} in all</p></div></div>
+  ${log.length ? days.map(d => `<section class="card flush"><h2 class="pad">Day ${d}</h2><div class="scroll"><table class="tbl stack"><thead><tr><th>Action</th><th>Item</th><th class="r">Amount</th><th class="r">Cash after</th></tr></thead><tbody>
+    ${log.filter(x => x.d === d).map(x => `<tr><td>${act(x)}</td><td>${esc(what(x))}</td><td class="r ${cls(sgn(x))}">${signed(sgn(x))}</td><td class="r">${money(x.cash)}</td></tr>`).join('')}</tbody></table></div></section>`).join('') : '<div class="card"><p class="muted">No transactions yet. Buy, sell, bet or invest from Markets.</p></div>'}`;
+}
 // ---------- Records ----------
 export function recordsView(G) {
   const all = runs(), best = bestRuns(all), real = all.filter(r => !r.replay);
