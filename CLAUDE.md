@@ -29,10 +29,10 @@ and update it first whenever a decision changes.
 
 ## Code map
 - `src/rng.js` seeded draws · `src/data.js` companies, commodities, teams, sources, costs · `src/world.js` economy and
-  the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/news.js`
+  the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/ventures.js` property and start-up rounds · `src/news.js`
 - `src/ledger.js` account in pennies · `src/engine.js` the game API (newGame, buy, sell, bet, undo, advance, report,
   saves) · `src/quality.js` Decision Quality and profiles · `src/records.js` localStorage
-- `src/app.js` state, routing (`#today`, `#markets-shares`, `#portfolio`, `#records`) and events · `src/ui/` views,
+- `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|football|predictions}`, `#portfolio`, `#records`) and events · `src/ui/` views,
   detail sheets, charts, formatting · `css/app.css` · `test/sim.mjs` headless bots and checks
 - `window.BG27.game` exposes the running game in the browser console.
 

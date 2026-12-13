@@ -1,9 +1,9 @@
 // The app: state, routing and event wiring. Game logic lives in engine.js; this file only calls it.
-import { newGame, advance, buy, sell, bet, undo, todaysActions, netWorth } from './engine.js';
+import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth } from './engine.js';
 import { saveGame, loadGame, addRun, runs } from './records.js';
 import { newSeed } from './rng.js';
 import { todayView, marketsView, portfolioView, recordsView } from './ui/views.js';
-import { assetSheet, matchSheet, predSheet } from './ui/sheet.js';
+import { assetSheet, matchSheet, predSheet, ventureSheet } from './ui/sheet.js';
 import { esc, money, signed, qty, price } from './ui/fmt.js';
 
 const S = { view: 'today', mt: 'shares', sec: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
@@ -19,7 +19,7 @@ function route() {
   const h = (location.hash || '#today').slice(1);
   const [v, sub] = h.split('-');
   S.view = VIEWS.includes(v) ? v : 'today';
-  if (S.view === 'markets' && ['shares', 'commodities', 'football', 'predictions'].includes(sub)) S.mt = sub;
+  if (S.view === 'markets' && ['shares', 'commodities', 'crypto', 'property', 'startups', 'football', 'predictions'].includes(sub)) S.mt = sub;
   render();
   window.scrollTo(0, 0);
 }
@@ -45,7 +45,7 @@ function renderSheet(focus = true) {
   const keep = sheetEl.querySelector('#stake, #amt');
   const kept = keep ? keep.value : '';
   const top = sheetEl.scrollTop;
-  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : predSheet(G, id, S);
+  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : predSheet(G, id, S);
   sheetEl.hidden = false; scrim.hidden = false;
   document.body.classList.add('locked');
   if (!focus) {
@@ -78,11 +78,12 @@ function describe(x) {
   if (x.t === 'buy') return `Bought ${qty(x.q)} ${esc(W.A[x.id].name)} at ${price(x.px)}`;
   if (x.t === 'sell') return `Sold ${qty(x.q)} ${esc(W.A[x.id].name)} at ${price(x.px)}`;
   if (x.t === 'bet') return `${esc(x.label)} at ${x.odds.toFixed(2)}`;
+  if (x.t === 'invest') return `Invested in ${esc(x.label)}, locked until day ${G.W.ventures.find(v => v.id === x.id).day}`;
   return '';
 }
 
 function reviewDay() {
-  const W = G.W, acts = todaysActions(G).filter(x => ['buy', 'sell', 'bet'].includes(x.t));
+  const W = G.W, acts = todaysActions(G).filter(x => ['buy', 'sell', 'bet', 'invest'].includes(x.t));
   const settling = G.P.bets.filter(b => b.settles === W.day);
   const last = W.day === W.days;
   showModal(`<h2>${last ? 'Finish the game?' : `Close day ${W.day}?`}</h2>
@@ -140,6 +141,7 @@ function preview() {
   const inp = amountInput(), pv = $('#pv');
   if (!inp || !pv) return;
   const v = parseFloat(inp.value) || 0;
+  if (inp.dataset.kind === 'invest') { pv.textContent = v > 0 ? `${money(Math.round(v * 100))} locked until the payout day.` : `Available cash ${money(G.P.cash)}`; return; }
   if (inp.id === 'stake') {
     const o = parseFloat(inp.dataset.odds);
     pv.textContent = !o ? 'Pick an outcome above.' : v > 0 ? `Returns ${money(Math.round(v * 100 * o))} if it wins (profit ${money(Math.round(v * 100 * (o - 1)))}).` : `Available cash ${money(G.P.cash)}`;
@@ -177,6 +179,10 @@ function act(a) {
     if (!r.ok) return toast(r.msg, true);
     toast(`Sold ${qty(r.q)} ${a.name} for ${money(r.proceeds)} (${signed(r.pl)}).`, r.pl < 0);
     if (!G.P.pos[x]) S.side = 'buy';
+  } else if (k === 'invest') {
+    const r = invest(G, x, v);
+    if (!r.ok) return toast(r.msg, true);
+    toast(`Invested ${money(r.inv.amt)} in ${r.inv.label}.`);
   } else if (k === 'bet') {
     if (S.out == null) return toast('Pick an outcome.', true);
     const r = bet(G, x, y, S.out, v);

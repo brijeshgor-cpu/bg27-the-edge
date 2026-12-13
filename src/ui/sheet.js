@@ -1,6 +1,7 @@
 // Detail sheets: an asset, a match or a prediction market, with its research and the trade or bet panel.
 import { table } from '../football.js';
 import { pe, health, capBn } from '../stocks.js';
+import { status as vStatus, outcomes } from '../ventures.js';
 import { spreadOf } from '../quality.js';
 import { esc, money, money0, signed, price, pct, pctPlain, cls, qty, ord, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark } from './charts.js';
@@ -14,6 +15,8 @@ const MOVES = {
   GOLD: 'Tends to hold up when shares fall and to slip when interest rates rise unexpectedly.',
   OIL: 'Driven by supply news and, to a lesser degree, the wider market. Energy shares rise with it; airlines and carmakers suffer.',
   COPPER: 'Follows the economy: stronger growth and rising markets lift demand.',
+  SILVER: 'Moves with gold most days, and partly with copper because industry uses it too.',
+  GAS: 'Swings with weather forecasts and supply news. The most volatile commodity here; energy shares feel it a little.',
 };
 
 export function assetSheet(G, id, S) {
@@ -37,19 +40,31 @@ export function assetSheet(G, id, S) {
       fact('Dividend', a.div ? `${(a.div * 100).toFixed(1)}%` : 'None', a.div ? (a.divDay >= W.day ? `Paid at the close of day ${a.divDay}` : `Paid on day ${a.divDay}`) : ''),
       fact('Analyst target price', a.target ? price(a.target) : '—', a.target ? `${pct(a.target / a.px - 1, 0)} from here · updated weekly` : 'First update on day 1'),
     ];
+  } else if (a.kind === 'crypto') {
+    const ci = a.confIdx, c1 = ci[ci.length - 1], c0 = ci[Math.max(0, ci.length - 6)];
+    const up = W.preds.find(m => m.co === a.id && m.status !== 'settled');
+    facts = [
+      fact('About', '', esc(a.about)),
+      fact('Confidence index', String(c1), `${c1 - c0 >= 0 ? '+' : ''}${c1 - c0} over 5 days · a noisy daily survey`),
+      fact('Active users', `${a.users.toFixed(1)}m`, 'Adoption'),
+      fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`),
+      fact('Liquidity', `${(a.spread * 100).toFixed(1)}% spread`, a.spread <= 0.005 ? 'Easy to trade' : 'Thinly traded'),
+      fact('Regulatory exposure', a.reg < 0.7 ? 'Low' : a.reg < 1.05 ? 'Medium' : 'High'),
+      fact('Technology', up ? `Upgrade due day ${up.day}` : 'No upgrade scheduled', up ? 'See the prediction market' : ''),
+    ];
   } else {
     facts = [fact('Price', `${price(a.px)} per ${esc(a.unit)}`), fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`), fact('What moves it', '', esc(MOVES[a.id] || ''))];
   }
   const sp = spreadOf(a);
   const val = pos ? Math.round(pos.q * a.px * 100) : 0;
   const side = S.side === 'sell' && pos ? 'sell' : 'buy';
-  return `${head(esc(a.name), `${esc(a.kind === 'share' ? 'Shares · ' + a.sector : 'Commodities')} · ${esc(a.id)}`)}
+  return `${head(esc(a.name), `${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities')} · ${esc(a.id)}`)}
   <div class="sbody">
     <div class="bigrow"><span class="big">${price(a.px)}</span><span class="chg ${cls(t)}">${pct(t)} <span class="muted">1 day</span></span></div>
     ${chart}
     <div class="facts">${facts.join('')}</div>
     ${pos ? `<div class="card inset"><h3>Your position</h3><ul class="rows">
-      <li><span>Holding</span><b>${qty(pos.q)} ${a.kind === 'share' ? 'shares' : esc(a.unit) + 's'}</b></li>
+      <li><span>Holding</span><b>${qty(pos.q)} ${a.kind === 'share' ? 'shares' : a.kind === 'crypto' ? 'coins' : esc(a.unit) + 's'}</b></li>
       <li><span>Average cost</span><b>${price(pos.cost / pos.q / 100)}</b></li>
       <li><span>Value</span><b>${money(val)}</b></li>
       <li><span>Profit</span><b class="${cls(val - pos.cost)}">${signed(val - pos.cost)} (${pct((val - pos.cost) / pos.cost)})</b></li></ul></div>` : ''}
@@ -63,6 +78,50 @@ export function assetSheet(G, id, S) {
       <p class="muted small">${side === 'buy' ? 'Buy' : 'Sell'} at today's price ${side === 'buy' ? 'plus' : 'less'} a ${(sp * 100).toFixed(2)}% spread. Undo is available until you advance the day.</p>
     </div>`}
     <h3>News and research</h3>${newsList(W, relNews(W, [a.id]), 'No stories about it yet.')}
+  </div>`;
+}
+
+export function ventureSheet(G, id) {
+  const W = G.W, P = G.P, v = W.ventures.find(x => x.id === id), st = vStatus(W, v);
+  const mine = P.vent.filter(x => x.ref === id), done = P.ventClosed.filter(x => x.ref === id);
+  const prop = v.kind === 'property';
+  const facts = prop ? [
+    fact('Developer', esc(v.dev.name), `Delivered ${v.dev.k} of ${v.dev.n} past projects on time`),
+    fact('Project', esc(v.type.charAt(0).toUpperCase() + v.type.slice(1)), esc(v.place)),
+    fact('Target return', pct(v.ret, 1), 'Paid at completion if on time'),
+    fact('Construction risk', v.risk, v.risk === 'High' ? 'Higher return for more risk' : ''),
+    fact('Interest-rate exposure', v.rateW >= 0.9 ? 'High' : v.rateW >= 0.6 ? 'Medium' : 'Low', 'Unexpected rate rises hurt'),
+    fact('Raising', `£${v.raise.toFixed(1)}m`, `Minimum ${money0(v.min)}`),
+    fact('Funding round', `Days ${v.open} to ${v.close}`),
+    fact('Completion', `Day ${v.day}`),
+  ] : [
+    fact('What it does', '', esc(v.what)),
+    fact('Sector', esc(v.sector)),
+    fact('Founding team', '', esc(v.team)),
+    fact('Revenue', `£${v.rev}k a month`, `${v.growth >= 0 ? '+' : ''}${v.growth}% a month`),
+    fact('Raising', `£${v.raise.toFixed(1)}m`, `At a £${v.val.toFixed(1)}m valuation · minimum ${money0(v.min)}`),
+    fact('Competition', esc(v.comp)),
+    fact('Funding round', `Days ${v.open} to ${v.close}`),
+    fact('Milestone', esc(v.milestone), `Day ${v.day}`),
+  ];
+  const outs = outcomes(v).map(o => `<li><span>${esc(o.label)}</span><b>${Math.round(o.mult(v) * 100)}% back</b></li>`).join('');
+  const total = mine.reduce((s, x) => s + x.amt, 0);
+  return `${head(esc(v.name), `${prop ? 'Property' : 'Start-up'} · ${st === 'open' ? `round open until day ${v.close}` : st === 'soon' ? `round opens day ${v.open}` : st === 'running' ? `${prop ? 'completes' : 'milestone'} day ${v.day}` : 'finished'}`)}
+  <div class="sbody">
+    ${v.res ? `<div class="card inset"><h3>Outcome</h3><p><b>${esc(v.res.label)}</b>: investors got ${Math.round(v.res.mult * 100)}% of their money back.</p></div>` : ''}
+    <div class="facts">${facts.join('')}</div>
+    <h3>Possible outcomes</h3><ul class="rows tight">${outs}</ul>
+    <p class="muted small" style="margin-top:10px">${prop ? 'Progress reports in the news hint at how the build is going. A late or over-budget project pays less.' : 'Most start-ups disappoint; a few pay several times over. Investor briefings and gossip in the news hint at how it\'s going.'} Your money is locked until day ${v.day} and counts at cost until then.</p>
+    ${mine.length || done.length ? `<div class="card inset"><h3>Your investment</h3><ul class="rows">${mine.map(x => `<li><span>Invested day ${x.day}</span><b>${money(x.amt)}</b></li>`).join('')}${done.map(x => `<li><span>${esc(x.res)}</span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}</ul></div>` : ''}
+    ${st === 'open' && !W.done ? `<div class="trade card inset">
+      <label for="amt">Amount (£)</label>
+      <input id="amt" type="number" inputmode="decimal" min="${v.min / 100}" step="1" placeholder="${v.min / 100}" data-kind="invest" data-max="${P.cash}">
+      <div class="chips">${[0.05, 0.1, 0.25].map(f => `<button class="chip" data-frac="${f}">${Math.round(f * 100)}% of cash</button>`).join('')}</div>
+      <p class="pv" id="pv">Available cash ${money(P.cash)}${total ? ` · you've put in ${money(total)}` : ''}</p>
+      <button class="btn pri wide" data-act="invest:${v.id}">Invest in ${esc(v.name)}</button>
+      <p class="muted small">Undo is available until you advance the day. After that the money is locked until day ${v.day}.</p>
+    </div>` : ''}
+    <h3>News and progress reports</h3>${newsList(W, relNews(W, [v.id]), 'No reports yet.')}
   </div>`;
 }
 

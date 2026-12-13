@@ -15,6 +15,7 @@ export function expectedReturn(W, a) {
       e += L.size * (L.Q - sum / prec);
     }
   }
+  if (a.kind === 'crypto') e += 3 * a.mu + 0.25 * 0.05 * 3 * (a.confBase - a.conf);
   for (const s of W.shocks || []) for (const t of s.targets) {
     if (t.id !== a.id) continue;
     const src = SOURCES[s.src];
@@ -23,14 +24,14 @@ export function expectedReturn(W, a) {
   return e;
 }
 
-export const spreadOf = a => SPREAD[a.kind === 'share' ? 'share' : 'commodity'];
+export const spreadOf = a => (a.kind === 'crypto' ? a.spread : SPREAD[a.kind === 'share' ? 'share' : 'commodity']);
 
 // 0 to 100. 50 is break-even judgement. Asset edges are scaled by 1%, bet edges by 6%, then averaged by
 // money committed.
 export function dqScore(list) {
   let w = 0, s = 0;
   for (const x of list) {
-    const n = x.k === 'bet' ? x.e / 0.06 : x.e / 0.01;
+    const n = x.k === 'bet' || x.k === 'venture' ? x.e / 0.06 : x.e / 0.01;
     s += x.w * Math.max(-4, Math.min(4, n));
     w += x.w;
   }
@@ -53,6 +54,8 @@ export function profile(P, nw) {
   const avgCash = P.cashShare.length ? P.cashShare.reduce((a, b) => a + b, 0) / P.cashShare.length : 1;
   const share = (f, l) => (l.length ? l.filter(f).length / l.length : 0);
   if (!P.dq.length) return { name: 'Spectator', why: 'You held cash all game.' };
+  const spec = P.dq.filter(x => x.spec).reduce((s, x) => s + x.w, 0), all = P.dq.filter(x => x.side !== 'sell').reduce((s, x) => s + x.w, 0);
+  if (all && spec / all > 0.4) return { name: 'Speculator', why: `${Math.round(spec / all * 100)}% of the money you committed went into crypto and start-ups.` };
   if (avgCash > 0.6) return { name: 'Conservative Strategist', why: `You kept ${Math.round(avgCash * 100)}% in cash on average.` };
   if (betMoney > buyMoney && dq >= 55) return { name: 'Calculated Risk-Taker', why: 'Most of your money went on bets, and on average they were good value.' };
   if (P.maxHold <= 0.3 && P.avgHoldings >= 5) return { name: 'Diversified Investor', why: `You held ${P.avgHoldings.toFixed(1)} positions on average and never more than 30% in one.` };
