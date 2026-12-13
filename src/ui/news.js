@@ -73,7 +73,6 @@ function story(W, n, opts = {}) {
 // The same story layout for lists elsewhere (Today's briefing, research on detail pages).
 export const storyList = (W, items, empty) => items.length ? `<div class="nlist">${items.map(n => story(W, n)).join('')}</div>` : `<p class="muted">${esc(empty)}</p>`;
 
-const LEAD_ORDER = ['regulation', 'commodity', 'company', 'crypto', 'intel', 'economy', 'property', 'startup', 'sport', 'football'];
 
 export function newsView(G, S) {
   const W = G.W, cat = S.nc || 'all';
@@ -84,19 +83,12 @@ export function newsView(G, S) {
   const count = k => W.news.filter(n => n.day === W.day && inCat(n, k)).length;
   let body;
   if (cat === 'all') {
-    // the lead and two more top stories: main (non-background) stories, by kind, then the latest
-    const rank = n => (n.bg ? 100 : 0) + (LEAD_ORDER.indexOf(n.type) + 1 || 50);
-    const top = today.slice().sort((a, b) => rank(a) - rank(b) || byTime(a, b)).slice(0, 3);
-    const rest = today.filter(n => !top.includes(n));
-    const sections = NEWS_CATS.slice(1).map(([k]) => {
-      const it = rest.filter(n => newsCats(W, n)[0] === k);
-      if (!it.length) return '';
-      return `<section class="nsec nc-${k}"><header><span class="nbadge">${ico(k)}</span><h2>${esc(label(k))}</h2><small>${count(k)}</small>
-        ${count(k) > Math.min(4, it.length) ? `<button class="linkb nsee" data-go="news-${k}">See all ›</button>` : ''}</header>
-        ${it.slice(0, 4).map(n => story(W, n)).join('')}</section>`;
-    }).join('');
-    body = top.length ? `<div class="ntop">${story(W, top[0], { lead: true, kick: true })}<div class="nside">${top.slice(1).map(n => story(W, n, { kick: true })).join('')}</div></div>
-      <div class="nsecs">${sections}</div>` : '<p class="muted">A quiet morning: no stories.</p>';
+    // one band per area in a fixed order, newest first, 3 stories each (owner: the mixed top stories were confusing)
+    const areas = NEWS_CATS.slice(1).map(([k]) => [k, today.filter(n => newsCats(W, n)[0] === k)]).filter(([, it]) => it.length);
+    body = areas.length ? `${areas.map(([k, it]) => `<section class="nband nc-${k}" id="nb-${k}"><header><span class="nbadge">${ico(k)}</span><h2>${esc(label(k))}</h2><small>${it.length} ${it.length === 1 ? 'story' : 'stories'} · newest first</small>
+        ${it.length > 3 ? `<button class="linkb nsee" data-go="news-${k}">See all ${it.length} ›</button>` : ''}</header>
+        <div class="nrow">${it.slice(0, 3).map(n => story(W, n)).join('')}</div></section>`).join('')}`
+      : '<p class="muted">A quiet morning: no stories.</p>';
   } else if (cat === 'sports') {
     const groups = [...new Set(today.map(sportOf))];
     body = `<div class="nsecs">${groups.map(g => `<section class="nsec nc-sports"><header><span class="nbadge">${ico('sports')}</span><h2>${esc(g)}</h2><small>${today.filter(n => sportOf(n) === g).length}</small></header>

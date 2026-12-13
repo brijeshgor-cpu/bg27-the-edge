@@ -222,6 +222,8 @@ function act(a) {
 }
 
 document.addEventListener('click', e => {
+  const j = e.target.closest('[data-jump]');
+  if (j) { const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const t = e.target.closest('[data-act],[data-go],[data-open],[data-side],[data-out],[data-frac],[data-sec],[data-sort],[data-nav]');
   if (!t) { if (e.target === modal) closeModal(); return; }
   const d = t.dataset;

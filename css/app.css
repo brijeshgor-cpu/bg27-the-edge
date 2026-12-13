@@ -519,3 +519,28 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 .sukpi > div small + small { margin-top: -2px; }
 .subars span { max-width: 30px; }
 .sbody .suhero { margin-top: 18px; }
+
+/* News, All: a jump bar and one band per area in a fixed order (owner: clearer than mixed top stories) */
+.njump { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 16px; }
+.njump::-webkit-scrollbar { display: none; }
+.njump button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border-radius: 99px; background: var(--pan); border: 1px solid var(--line2); color: var(--ink); font-size: 14px; }
+.njump .nbadge { width: 28px; height: 28px; border-radius: 50%; }
+.njump small { color: var(--mut); }
+.nband { scroll-margin-top: 84px; margin: 0 0 16px; background: var(--pan); border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; }
+.nband > header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--nc) 16%, transparent), transparent 70%); box-shadow: inset 4px 0 0 var(--nc); }
+.nband > header h2 { margin: 0; font-size: 18px; }
+.nband > header small { color: var(--mut); font-size: 13px; }
+.nrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nrow .nstory { padding: 16px 18px; border-bottom: 0; border-right: 1px solid var(--line); }
+.nrow .nstory:last-child { border-right: 0; }
+@media (max-width: 1000px) {
+  .nrow { grid-template-columns: minmax(0, 1fr); }
+  .nrow .nstory { border-right: 0; border-bottom: 1px solid var(--line); }
+  .nrow .nstory:last-child { border-bottom: 0; }
+}
+@media (max-width: 700px) {
+  .njump { margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+  .nband > header { padding: 12px 14px; flex-wrap: wrap; row-gap: 2px; }
+  .nband > header small { order: 3; flex-basis: 100%; padding-left: 36px; }
+  .nrow .nstory { padding: 14px; }
+}
