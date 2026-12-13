@@ -6,6 +6,7 @@ import { esc, dayLabel, srcChip, pct, cls } from './fmt.js';
 import { relLink, day1 } from './views.js';
 import { SPORTS } from '../sports.js';
 import { outletOf, threadById, themeFor, outletRecord } from '../threads.js';
+import { seen } from './prefs.js';
 
 export const NEWS_CATS = [
   ['all', 'All'], ['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'],
@@ -68,7 +69,8 @@ function thChip(W, n) {
   if (!th) return '';
   const lab = n.stage === 'end' ? 'Storyline ' + { confirmed: 'confirmed', denied: 'denied', fizzled: 'fizzled out' }[n.end]
     : n.stage === 'new' ? 'New storyline' : `Developing · day ${n.day - th.start + 1}`;
-  return `<button class="nthr th-${n.stage}${n.end ? ' th-' + n.end : ''}" data-open="thread:${esc(th.tid)}">${esc(lab)} ›</button>`;
+  const read = seen(W.seed).th[th.tid], fresh = read != null && th.steps.findIndex(x => x.n === n.id) >= read; // a story added after you last opened this storyline
+  return `<button class="nthr th-${n.stage}${n.end ? ' th-' + n.end : ''}${fresh ? ' fresh' : ''}" data-open="thread:${esc(th.tid)}"${fresh ? ' aria-label="' + esc(lab) + ', new since you last looked"' : ''}>${fresh ? '<i class="ndotnew" aria-hidden="true"></i>' : ''}${esc(lab)} ›</button>`;
 }
 const outName = (W, n) => (n.out ? `<span class="nout">${esc(outletOf(W, n.out).name)}</span>` : '');
 
@@ -105,10 +107,11 @@ export function newsView(G, S) {
     body = `<div class="nsecs">${groups.map(g => `<section class="nsec nc-sports"><header><span class="nbadge">${ico('sports')}</span><h2>${esc(g)}</h2><small>${today.filter(n => sportOf(n) === g).length}</small></header>
       ${today.filter(n => sportOf(n) === g).map(n => story(W, n)).join('')}</section>`).join('') || '<p class="muted">No sports news this morning.</p>'}</div>`;
   } else body = today.length ? `<div class="nfeed">${today.map(n => story(W, n)).join('')}</div>` : '<p class="muted">No stories here this morning.</p>';
-  const T = themeFor(W, W.day);
+  const T = themeFor(W, W.day), last = seen(W.seed).tabs;
+  const fresh = k => count(k) && (last[k] || 0) < W.day; // stories this morning you haven't opened this tab for
   return `<div class="pagehead"><div><h1>News</h1><p class="muted">Day ${W.day} of ${W.days} · ${count('all')} stories this morning</p></div></div>
     <div class="ntheme"><small>This week's talk</small><b>${esc(T.label)}</b><span>${esc(T.desc)}</span></div>
-    <nav class="mtabs ntabs" role="tablist">${NEWS_CATS.map(([k, l]) => `<button role="tab" aria-selected="${cat === k}" data-go="news-${k}">${ico(k)}<span>${esc(SHORT[k] || l)}</span>${count(k) ? `<em>${count(k)}</em>` : ''}</button>`).join('')}</nav>
+    <nav class="mtabs ntabs" role="tablist">${NEWS_CATS.map(([k, l]) => `<button role="tab" aria-selected="${cat === k}" data-go="news-${k}">${ico(k)}<span>${esc(SHORT[k] || l)}</span>${count(k) ? `<em>${count(k)}</em>` : ''}${fresh(k) && k !== cat ? '<i class="ndotnew" title="New since you last looked"></i>' : ''}</button>`).join('')}</nav>
     ${body}
     ${days.length ? `<details class="card earlier"><summary>Earlier this week <small class="muted">${earlier.length} stories</small></summary>${days.map(d => `<h3>${esc(dayLabel(d, W.day))}</h3><div class="nfeed">${earlier.filter(n => n.day === d).map(n => story(W, n, { kick: cat === 'all' })).join('')}</div>`).join('')}</details>` : ''}
     ${sourcesCard(W)}

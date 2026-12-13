@@ -597,3 +597,29 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 :root[data-theme="light"] .card, :root[data-theme="light"] .nstory.lead { box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .card { box-shadow: 0 1px 2px rgba(16, 24, 40, .05); } }
 .icon .th-ic { display: none; } .icon[data-mode="auto"] .th-auto, .icon[data-mode="light"] .th-light, .icon[data-mode="dark"] .th-dark { display: inline; }
+
+/* asset page: your position first, quick amounts, watchlist star */
+.sbtns { display: flex; gap: 8px; align-items: flex-start; flex-shrink: 0; }
+.watchb { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line2); background: var(--pan); display: grid; place-items: center; color: var(--mut); }
+.watchb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.watchb[aria-pressed="true"] { color: #E3A72F; border-color: #E3A72F; }
+.watchb[aria-pressed="true"] svg { fill: currentColor; }
+.mypos { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px 14px; padding: 12px 14px; margin: 4px 0 14px; border-radius: 12px; background: var(--pan2); border: 1px solid var(--line); }
+.mypos div { display: grid; gap: 2px; }
+.mypos small { font-size: 12px; color: var(--mut); }
+.mypos b { font-size: 15px; } .mypos b span { font-weight: 500; font-size: 13px; }
+.qamt .chip { min-height: 40px; padding: 0 14px; font-weight: 600; }
+.qamt .chip:disabled { opacity: .4; cursor: default; }
+.mgrp.wgrp svg { fill: #E3A72F; stroke: #E3A72F; }
+/* new since you last looked */
+.ndotnew { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
+.ntabs button { position: relative; }
+.ntabs button .ndotnew { position: absolute; top: 12px; left: calc(50% - 24px); }
+.nthr .ndotnew { margin-right: 6px; }
+.nthr.fresh { border-color: var(--brand); }
+[data-nav="news"] { position: relative; }
+[data-nav="news"].hasnew::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); top: 6px; right: calc(50% - 18px); }
+nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after { top: 8px; right: 2px; }
+#bnav [data-nav="news"].hasnew::after { top: 6px; right: calc(50% - 18px); }
+@media (max-width: 700px) { #themeBtn { display: none; } } /* phones: Appearance is in the menu, so Undo fits */
+.appear { margin-bottom: 12px; }

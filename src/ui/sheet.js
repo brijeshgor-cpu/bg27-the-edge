@@ -10,8 +10,9 @@ import { COIN_INFO, CO_INFO, COM_INFO } from '../data.js';
 import { COM_NEWS } from '../news.js';
 import { SPORTS } from '../sports.js';
 import { threadById, outletRecord } from '../threads.js';
+import { isWatched } from './prefs.js';
 
-const head = (title, sub) => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
+const head = (title, sub, extra = '') => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="sbtns">${extra}<button class="x" data-act="close" aria-label="Close">×</button></div></div>`;
 const fact = (l, v, s = '') => `<div class="fact"><span>${esc(l)}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
 const relNews = (W, ids) => W.news.filter(n => (n.rel || []).some(x => ids.includes(x))).slice().reverse().slice(0, 12);
 const volLabel = v => (v < 0.015 ? 'Low' : v < 0.028 ? 'Medium' : 'High');
@@ -208,7 +209,7 @@ function coinProfile(W, a) {
 export function assetSheet(G, id, S) {
   const W = G.W, P = G.P, a = W.A[id], pos = P.pos[id];
   const hist = [...a.hist, a.px], n = hist.length;
-  const chart = lineChart({ series: [{ v: hist, cls: hist[n - 1] >= hist[19] ? 'up' : 'dn' }], xMax: n - 1, fy: price, xl: [[0, '20 days before'], [19, 'Day 1'], [n - 1, 'Today']], mark: 19, h: 170 });
+  const chart = lineChart({ series: [{ v: hist, cls: hist[n - 1] >= hist[19] ? 'up' : 'dn' }], xMax: n - 1, fy: price, xl: [[0, '20 days before'], ...(n - 1 - 19 >= 4 ? [[19, 'Day 1']] : []), [n - 1, 'Today']], mark: 19, h: 170 }); // Day 1 and Today collide early on
   const t = day1(a);
   let facts;
   if (a.kind === 'share') {
@@ -221,21 +222,27 @@ export function assetSheet(G, id, S) {
   const sp = spreadOf(a);
   const val = pos ? Math.round(pos.q * a.px * 100) : 0;
   const side = S.side === 'sell' && pos ? 'sell' : 'buy';
-  return `${head(esc(a.name), `${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities · ' + a.sector)} · ${esc(a.id)}`)}
+  const w = isWatched(a.id);
+  const star = `<button class="watchb" data-act="watch:${esc(a.id)}" aria-pressed="${w}" aria-label="${w ? 'Remove from' : 'Add to'} watchlist" title="${w ? 'On your watchlist' : 'Add to watchlist'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>`;
+  // your position first, before the profile (owner: see it where you trade)
+  const unit = a.kind === 'share' ? 'shares' : a.kind === 'crypto' ? 'coins' : esc(a.unit) + 's';
+  const today = pos ? Math.round(pos.q * (a.px - a.prev) * 100) : 0;
+  const posHTML = pos ? `<div class="mypos"><div><small>You hold</small><b>${qty(pos.q)} ${unit}</b></div><div><small>Average cost</small><b>${price(pos.cost / pos.q / 100)}</b></div>
+      <div><small>Value</small><b>${money(val)}</b></div><div><small>Profit</small><b class="${cls(val - pos.cost)}">${signed(val - pos.cost)} <span>${pct((val - pos.cost) / pos.cost)}</span></b></div>
+      <div><small>Today</small><b class="${cls(today)}">${signed(today)}</b></div></div>` : '';
+  return `${head(esc(a.name), `${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities · ' + a.sector)} · ${esc(a.id)}`, star)}
   <div class="sbody">
     <div class="bigrow"><span class="big">${price(a.px)}</span><span class="chg ${cls(t)}">${pct(t)} <span class="muted">1 day</span></span></div>
+    ${posHTML}
     ${chart}
     ${facts ? `<div class="facts">${facts.join('')}</div>` : a.kind === 'share' ? shareProfile(W, a) : a.kind === 'crypto' ? coinProfile(W, a) : comProfile(W, a)}
-    ${pos ? `<div class="card inset"><h3>Your position</h3><ul class="rows">
-      <li><span>Holding</span><b>${qty(pos.q)} ${a.kind === 'share' ? 'shares' : a.kind === 'crypto' ? 'coins' : esc(a.unit) + 's'}</b></li>
-      <li><span>Average cost</span><b>${price(pos.cost / pos.q / 100)}</b></li>
-      <li><span>Value</span><b>${money(val)}</b></li>
-      <li><span>Profit</span><b class="${cls(val - pos.cost)}">${signed(val - pos.cost)} (${pct((val - pos.cost) / pos.cost)})</b></li></ul></div>` : ''}
     ${W.done ? '' : `<div class="trade card inset">
       <div class="seg sm">${['buy', 'sell'].map(k => `<button data-side="${k}" aria-pressed="${side === k}" ${k === 'sell' && !pos ? 'disabled' : ''}>${k === 'buy' ? 'Buy' : 'Sell'}</button>`).join('')}</div>
       <label for="amt">Amount (£)</label>
       <input id="amt" type="number" inputmode="decimal" min="1" step="1" placeholder="0" data-kind="${side}" data-px="${a.px}" data-sp="${sp}" data-max="${side === 'buy' ? P.cash : val}">
-      <div class="chips">${[0.1, 0.25, 0.5, 1].map(f => `<button class="chip" data-frac="${f}">${f === 1 ? (side === 'buy' ? 'All cash' : 'All') : Math.round(f * 100) + '%'}</button>`).join('')}</div>
+      <div class="chips qamt">${side === 'buy'
+        ? [250, 500, 1000].map(x => `<button class="chip" data-amt="${x}" ${P.cash < x * 100 ? 'disabled' : ''}>£${x.toLocaleString('en-GB')}</button>`).join('') + '<button class="chip" data-frac="1">Max</button>'
+        : [0.25, 0.5].map(f => `<button class="chip" data-frac="${f}">${f * 100}%</button>`).join('') + '<button class="chip" data-frac="1">All</button>'}</div>
       <p class="pv" id="pv">${side === 'buy' ? `Available cash ${money(P.cash)}` : `You hold ${money(val)}`}</p>
       <button class="btn pri wide" data-act="${side}:${a.id}">${side === 'buy' ? 'Buy' : 'Sell'} ${esc(a.name)}</button>
       <p class="muted small">${side === 'buy' ? 'Buy' : 'Sell'} at today's price ${side === 'buy' ? 'plus' : 'less'} a ${(sp * 100).toFixed(2)}% spread. Undo is available until you advance the day.</p>

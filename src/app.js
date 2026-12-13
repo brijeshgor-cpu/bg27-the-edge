@@ -6,6 +6,8 @@ import { newsView, NEWS_CATS } from './ui/news.js';
 import { helpView } from './ui/help.js';
 import { todayView, marketsView, portfolioView, recordsView, historyView, betResult, overnightHTML } from './ui/views.js';
 import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet, threadSheet } from './ui/sheet.js';
+import { watchList, toggleWatch, seen, markTab, markThread } from './ui/prefs.js';
+import { threadById } from './threads.js';
 import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
 
 const S = { view: 'today', mt: 'shares', sec: 'All', grp: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
@@ -34,6 +36,9 @@ function route() {
 function render() {
   const fn = { today: todayView, markets: marketsView, news: newsView, portfolio: portfolioView, records: recordsView, history: historyView, help: helpView }[S.view];
   main.innerHTML = fn(G, S);
+  if (S.view === 'news') markTab(G.seed, S.nc || 'all', G.W.day); // drawn with the old marks, so the dots show once
+  const unseen = !G.W.done && G.W.news.some(n => n.day === G.W.day) && (seen(G.seed).tabs.all || 0) < G.W.day && S.view !== 'news';
+  for (const b of document.querySelectorAll('[data-nav="news"]')) b.classList.toggle('hasnew', unseen);
   for (const b of document.querySelectorAll('[data-nav]')) b.setAttribute('aria-current', b.dataset.nav === S.view ? 'page' : 'false');
   const W = G.W;
   $('#dayPill').textContent = W.done ? 'GAME OVER' : `DAY ${W.day} OF ${W.days}`;
@@ -69,6 +74,7 @@ function openThing(spec) {
   if (spec.startsWith('go:')) { closeSheet(); location.hash = spec.slice(3); return; }
   const [type, id, k] = spec.split(':');
   S.sheet = { type, id }; S.out = k != null ? +k : null; S.side = 'buy';
+  if (type === 'thread') { const th = threadById(G.W, id); if (th) markThread(G.seed, id, th.steps.length); } // follow it: new steps get a dot
   renderSheet(true);
 }
 function closeSheet() { S.sheet = null; renderSheet(); }
@@ -158,6 +164,7 @@ function menuModal() {
     <div class="btns col"><button class="btn white" data-act="newgame">Fresh start: new world, £10,000</button>
     <button class="btn ghostb" data-act="restart">Same world from day 1 (practice)</button>
     <button class="btn ghostb" data-act="modal-close">Close</button></div>
+    <h3>Appearance</h3><div class="seg sm appear">${['auto', 'light', 'dark'].map(m => `<button data-act="theme-set:${m}" aria-pressed="${themeMode() === m}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[m]}</button>`).join('')}</div>
     <p class="muted small">A fresh start counts towards your records. Playing the same world again doesn't, because you'd know what happens.</p>`);
 }
 
@@ -190,6 +197,8 @@ function act(a) {
   if (k === 'confirm-new') return startGame(newSeed(), false);
   if (k === 'replay') return startGame(x, true);
   if (k === 'menu') return menuModal();
+  if (k === 'watch') { const on = toggleWatch(x); toast(on ? `${G.W.A[x].name} added to your watchlist.` : `${G.W.A[x].name} removed from your watchlist.`); return render(); }
+  if (k === 'theme-set') { setTheme(x, true); return menuModal(); }
   if (k === 'theme') return setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[themeMode()], true);
   if (k === 'restart') return restartModal();
   if (k === 'confirm-restart') return startGame(G.seed, true);
@@ -225,7 +234,7 @@ function act(a) {
 document.addEventListener('click', e => {
   const j = e.target.closest('[data-jump]');
   if (j) { const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  const t = e.target.closest('[data-act],[data-go],[data-open],[data-side],[data-out],[data-frac],[data-sec],[data-sort],[data-nav]');
+  const t = e.target.closest('[data-act],[data-go],[data-open],[data-side],[data-out],[data-frac],[data-amt],[data-sec],[data-sort],[data-nav]');
   if (!t) { if (e.target === modal) closeModal(); return; }
   const d = t.dataset;
   if (d.nav) { const h = d.nav === 'markets' ? 'markets-' + S.mt : d.nav === 'news' ? 'news-' + (S.nc || 'all') : d.nav; if (location.hash.slice(1) === h) route(); else location.hash = h; return; }
@@ -236,7 +245,12 @@ document.addEventListener('click', e => {
   if (d.out != null) { S.out = +d.out; return renderSheet(false); }
   if (d.frac) {
     const inp = amountInput();
-    if (inp) { inp.value = Math.floor((+inp.dataset.max) * (+d.frac) / 100); preview(); }
+    if (inp) { inp.value = +d.frac === 1 ? ((+inp.dataset.max) / 100).toFixed(2).replace(/\.00$/, '') : Math.floor((+inp.dataset.max) * (+d.frac) / 100); preview(); }
+    return;
+  }
+  if (d.amt) { // quick amounts: £250, £500, £1,000 (never more than you have)
+    const inp = amountInput();
+    if (inp) { inp.value = Math.min(+d.amt, Math.floor(+inp.dataset.max / 100)); preview(); }
     return;
   }
   if (d.sec) { S.sec = d.sec; return render(); }

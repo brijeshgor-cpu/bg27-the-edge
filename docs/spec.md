@@ -358,3 +358,10 @@ headless tests run the same code as the game.
 
 ## Appearance (owner, Dec 2026)
 - Light and dark mode: the header button cycles Auto (follows the device), Light and Dark, saved in `localStorage bg27-theme`. An inline script in `index.html` applies it before first paint and sets the browser bar colour. Colours are tokens in `:root` (light versions under `[data-theme="light"]` and the light media query); no component hard-codes a colour.
+
+## Trading and News conveniences (owner, Dec 2026; `src/ui/prefs.js`)
+- **Your position first:** an asset page shows what you hold (quantity, average cost, value, profit, and today's move on it) right under the price.
+- **Quick amounts:** buying offers £250, £500, £1,000 (greyed when you have less) and Max; selling offers 25%, 50% and All (All is exact to the penny).
+- **Watchlist:** the star on any asset page adds it; watched assets come first on Markets under a Watchlist heading. Stored on the device (`bg27-watch`), shared by every game.
+- **New since you last looked:** a dot on News tabs with stories you haven't opened that tab for today, on the News nav button, and on stories in a storyline you've opened that arrived after you last read it. Stored per world (`bg27-seen:{seed}`).
+- On phones the Appearance switch moves from the header to the menu, so Undo fits.

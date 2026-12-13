@@ -1,4 +1,5 @@
 // The four tabs and the end report. Each returns an HTML string; app.js wires the clicks.
+import { watchList } from './prefs.js';
 import { netWorth } from '../engine.js';
 import { todayNews } from '../world.js';
 import { table, fixturesFor } from '../football.js';
@@ -230,6 +231,10 @@ function assetList(G, all, S, kind) {
   // commodities sorted by name show under their group headings (owner's four groups)
   const grouped = kind === 'commodities' && sort === 'name';
   if (grouped) list.sort((a, b) => COM_GROUPS.indexOf(a.sector) - COM_GROUPS.indexOf(b.sector) || a.name.localeCompare(b.name));
+  // your watchlist comes first, in the same order (owner)
+  const wl = new Set(watchList()), nw = list.filter(a => wl.has(a.id)).length;
+  if (nw) list.sort((a, b) => wl.has(b.id) - wl.has(a.id));
+  const grpOf = a => (wl.has(a.id) ? 'watch' : grouped ? a.sector : 'rest');
   const noun = { shares: ['company', 'companies'], commodities: ['commodity', 'commodities'], crypto: ['coin', 'coins'] }[kind];
   const title = { shares: 'Shares', commodities: 'Commodities', crypto: 'Crypto' }[kind];
   const note = kind === 'crypto' ? '<p class="muted small mnote">Crypto moves several times as much as shares, and each trade costs a wider spread.</p>' : '';
@@ -238,17 +243,18 @@ function assetList(G, all, S, kind) {
       ${kind === 'shares' ? `<label class="msel"><select data-sel="sec" aria-label="Sector">${SECTORS.map(s => `<option value="${esc(s)}" ${S.sec === s ? 'selected' : ''}>${s === 'All' ? 'All sectors' : esc(s)}</option>`).join('')}</select></label>` : ''}</div>
     <div class="mhead2"><span><b>${title}</b> · <span id="mcount">${list.length}</span>${kind === 'commodities' ? '' : ` ${list.length === 1 ? noun[0] : noun[1]}`}</span>
       <label class="msort">Sort: <select data-sel="sort" aria-label="Sort">${Object.entries(sorts).map(([k, [l]]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    ${note}
+    ${note}${nw ? '' : '<p class="muted small mnote">Tap the star on any page to add it to your watchlist: it shows here first.</p>'}
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <linearGradient id="gfu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".28"/><stop offset="1" stop-color="var(--up)" stop-opacity="0"/></linearGradient>
       <linearGradient id="gfd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dn)" stop-opacity="0"/></linearGradient>
       <linearGradient id="gff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mut)" stop-opacity=".2"/><stop offset="1" stop-color="var(--mut)" stop-opacity="0"/></linearGradient></defs></svg>
     <ul class="mlist">${list.map((a, i) => {
       const t = day1(a), v = [...a.hist.slice(-7), a.px], p = P.pos[a.id];
-      const gh = grouped && (i === 0 || list[i - 1].sector !== a.sector)
-        ? `<li class="mgrp" data-g="${esc(a.sector)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.sector]}</svg>${esc(a.sector)} <small>${list.filter(x => x.sector === a.sector).length}</small></li>` : '';
+      const g = grpOf(a), newG = i === 0 || grpOf(list[i - 1]) !== g;
+      const gh = g === 'watch' && newG ? `<li class="mgrp wgrp" data-g="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Watchlist <small>${nw}</small></li>`
+        : g !== 'watch' && newG && (grouped || nw) ? (grouped ? `<li class="mgrp" data-g="${esc(a.sector)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.sector]}</svg>${esc(a.sector)} <small>${list.filter(x => x.sector === a.sector && !wl.has(x.id)).length}</small></li>` : `<li class="mgrp" data-g="rest">All ${esc(title.toLowerCase())} <small>${list.length - nw}</small></li>`) : '';
       const sub = a.kind === 'share' ? a.sector : a.kind === 'crypto' ? `${a.id} · ${(a.spread * 100).toFixed(1)}% spread` : `per ${a.unit}`;
-      return `${gh}<li data-g="${esc(a.sector || '')}" data-q="${esc((a.name + ' ' + a.id + ' ' + (a.sector || '')).toLowerCase())}"><button data-open="asset:${a.id}">
+      return `${gh}<li data-g="${esc(wl.has(a.id) ? 'watch' : grouped ? a.sector : nw ? 'rest' : a.sector || '')}" data-q="${esc((a.name + ' ' + a.id + ' ' + (a.sector || '')).toLowerCase())}"><button data-open="asset:${a.id}">
         <span class="mbadge ${a.kind}">${esc(initials(a))}</span>
         <span class="mname"><b>${esc(a.name)}</b><small>${esc(sub)}${p ? ` · <em>you hold ${money0(p.q * a.px * 100)}</em>` : ''}</small></span>
         <span class="mspark">${sparkFill(v, cls(t))}</span>
