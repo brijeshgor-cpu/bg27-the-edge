@@ -13,9 +13,9 @@ export const signed = p => (p > 0 ? '+' : p < 0 ? '−' : '') + gbp.format(Math.
 export const signed0 = p => (p > 0 ? '+' : p < 0 ? '−' : '') + gbp0.format(Math.abs(Math.round(p / 100)));
 // a price in £ (not pennies)
 export const price = x => (x >= 1000 ? gbp0.format(x) : x < 1 ? '£' + x.toFixed(4) : gbp.format(x));
-export const pct = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + (Math.abs(x) * 100).toFixed(d) + '%';
+export const pct = (x, d = 1) => { const t = (Math.abs(x) * 100).toFixed(d); return (+t === 0 ? '' : x > 0 ? '+' : '−') + t + '%'; }; // no '−0.0%'
 export const pctPlain = (x, d = 0) => (x * 100).toFixed(d) + '%';
-export const cls = x => (x > 0.00001 ? 'up' : x < -0.00001 ? 'dn' : '');
+export const cls = x => (x > 0.0005 ? 'up' : x < -0.0005 ? 'dn' : ''); // grey when it shows as 0.0%
 export const qty = q => (Math.abs(q - Math.round(q)) < 0.0000005 ? String(Math.round(q)) : q.toFixed(q < 1 ? 6 : 4).replace(/0+$/, ''));
 export const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 

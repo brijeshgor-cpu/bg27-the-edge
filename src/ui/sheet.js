@@ -51,7 +51,7 @@ export function assetSheet(G, id, S) {
       fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`),
       fact('Liquidity', `${(a.spread * 100).toFixed(1)}% spread`, a.spread <= 0.005 ? 'Easy to trade' : 'Thinly traded'),
       fact('Regulatory exposure', a.reg < 0.7 ? 'Low' : a.reg < 1.05 ? 'Medium' : 'High'),
-      fact('Technology', up ? `Upgrade due day ${up.day}` : 'No upgrade scheduled', up ? 'See the prediction market' : ''),
+      fact('Technology', up ? `Upgrade due day ${up.day}` : 'No upgrade scheduled', up ? 'Watch the news for test results' : ''),
     ];
   } else {
     facts = [fact('Price', `${price(a.px)} per ${esc(a.unit)}`), fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`), fact('What moves it', '', esc(MOVES[a.id] || ''))];

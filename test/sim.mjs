@@ -39,11 +39,10 @@ const BOTS = {
     const held = Object.keys(G.P.pos);
     if (held.length && rand() < 0.3) sell(G, held[Math.floor(rand() * held.length)]);
     if (rand() < 0.5) {
-      const ms = G.W.matches, ps = opens(G);
+      const ms = G.W.matches;
       const es = evs(G);
       if (es.length && rand() < 0.35) { const e = es[Math.floor(rand() * es.length)]; bet(G, 'sport', e.id, Math.floor(rand() * e.outs.length), G.P.cash * 0.04); }
       else if (ms.length && rand() < 0.6) { const m = ms[Math.floor(rand() * ms.length)]; bet(G, 'football', m.id, Math.floor(rand() * 3), G.P.cash * 0.05); }
-      else if (ps.length) { const m = ps[Math.floor(rand() * ps.length)]; bet(G, 'predictions', m.id, Math.floor(rand() * m.outs.length), G.P.cash * 0.05); }
     }
     const vs = vopen(G);
     if (vs.length && rand() < 0.3) { const v = vs[Math.floor(rand() * vs.length)]; invest(G, v.id, Math.max(v.min, G.P.cash * 0.05)); }
@@ -61,7 +60,7 @@ const BOTS = {
   highrisk: G => {
     let best = null;
     for (const m of G.W.matches) m.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'football', id: m.id, i, o }; });
-    for (const m of opens(G)) m.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'predictions', id: m.id, i, o }; });
+    for (const e of evs(G)) e.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'sport', id: e.id, i, o }; });
     if (best) bet(G, best.k, best.id, best.i, netWorth(G) * 0.3);
   },
   research: G => {
@@ -74,13 +73,6 @@ const BOTS = {
     for (const m of W.matches) {
       const p = myMatchProbs(W, m);
       p.forEach((x, i) => { if (x * m.odds[i] - 1 > 0.08) bet(G, 'football', m.id, i, nw * 0.02); });
-    }
-    for (const m of opens(G)) {
-      if (m.type !== 'corp') continue;
-      const v = latView(W.lat[m.lat]);
-      const h = m.day - W.day + 1, sd = Math.sqrt(0.09 * h + 0.2025 + v.extraVar);
-      const z = v.Q / sd, pY = 0.5 * (1 + Math.tanh(0.8 * z * 1.0)); // rough normal CDF
-      [pY, 1 - pY].forEach((x, i) => { if (x * m.odds[i] - 1 > 0.08 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
     }
     // ventures: public facts plus the published progress reports (no hidden values)
     for (const v of vopen(G)) {
@@ -98,7 +90,6 @@ const BOTS = {
     for (const a of Object.values(W.A)) if (expectedReturn(W, a) > 0.02) buy(G, a.id, nw * 0.15);
     for (const m of W.matches) m.pF.forEach((x, i) => { if (x * m.odds[i] > 1.06) bet(G, 'football', m.id, i, nw * 0.03); });
     for (const e of evs(G)) e.pF.forEach((x, i) => { if (x * e.odds[i] > 1.1) bet(G, 'sport', e.id, i, nw * 0.02); });
-    for (const m of opens(G)) m.pT.forEach((x, i) => { if (x * m.odds[i] > 1.06 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
     for (const v of vopen(G)) if (outlook(W, v).E > 1.1) invest(G, v.id, Math.max(v.min, nw * 0.05));
   },
 };

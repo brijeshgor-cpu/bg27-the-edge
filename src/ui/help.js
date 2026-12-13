@@ -7,7 +7,7 @@ const pc = x => `${+(x * 100).toFixed(2)}%`;
 const SECTIONS = [
   ['start', 'The aim'], ['day', 'A day in the game'], ['scoring', 'Scoring and records'], ['shares', 'Shares'],
   ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property projects'], ['startups', 'Start-ups'],
-  ['sports', 'Sports betting'], ['predictions', 'Prediction markets'], ['news', 'How news works'], ['costs', 'Costs'],
+  ['sports', 'Sports betting'], ['economy', 'Economy and results'], ['news', 'How news works'], ['costs', 'Costs'],
   ['quality', 'Decision Quality'], ['tips', 'Tips'],
 ];
 
@@ -38,7 +38,7 @@ export function helpView() {
     <li>Copper follows the economy's growth.</li></ul>`)}
   ${sec('crypto', `<p>Five fictional coins. Buy and sell any day, but they move several times as much as shares and each trade costs a wider spread (0.4% to 1.2%, shown on each coin).</p>
     <ul class="howl"><li>Prices follow overall crypto mood, each coin's <b>confidence index</b>, adoption news, regulation and outages.</li>
-    <li>Three coins have a planned <b>network upgrade</b> with a prediction market on whether it goes live on time.</li></ul>`)}
+    <li>Three coins have a planned <b>network upgrade</b>: test results in the news hint at whether it will go live on time.</li></ul>`)}
   ${sec('property', `<p>Development projects in UK cities. Each has a <b>funding round</b> open for 4 days; you can only invest while it's open, and only above the minimum.</p>
     <ul class="howl"><li>Your money is locked until completion (always by day 30) and counts at cost until then. You can't sell.</li>
     <li>At completion: <b>on time</b> pays your stake plus the target return; <b>late</b> pays the stake plus 30% of the return; a <b>cost overrun</b> pays back 85%; if the <b>developer goes into administration</b> you get 45% back.</li>
@@ -52,8 +52,10 @@ export function helpView() {
     <li><b>Boxing:</b> a fight every 5 days. Back either fighter or the draw (rare). Clues: records, recent form, the weigh-in and training-camp news.</li>
     <li><b>Horse racing:</b> a feature race every other day (8 runners). Back a horse to win. Clues: form figures (recent finishing positions, oldest first), the trainer, ground preference against the day's going, and late money.</li>
     <li>Odds include the bookmaker's margin, so the implied chances add up to more than 100% (about ${pc(MARGIN)} extra in football and boxing, more in races with big fields). Bookmakers are good but not perfect.</li></ul>`)}
-  ${sec('predictions', `<p>Back outcomes on the economy (inflation, growth, interest rates) and on companies (results, approvals, launches, upgrades). Each market opens about a week before it settles on a stated day.</p>
-    <p>Odds work the same way as sports. Surveys, trackers and analyst readings in the news help you judge them, and they're more accurate the closer the settlement day.</p>`)}
+  ${sec('economy', `<p>Interest-rate decisions, inflation and growth figures, and company results are announced on stated days. They aren't bets: they move prices.</p>
+    <ul class="howl"><li>Surveys, trackers and analyst readings in the news hint at what's coming, and they get more accurate as the day gets closer.</li>
+    <li>A surprise moves prices; an expected result is usually already in the price.</li>
+    <li>Higher rates tend to hurt property and growth companies. Strong growth helps copper and most shares.</li></ul>`)}
   ${sec('news', `<p>Around 20 to 30 stories are published every morning. Some matter, many don't: working out which is the game. Nothing tells you whether a story is good, bad or already in the price.</p>
     <table class="tbl"><thead><tr><th>Source</th><th class="r">How often it's right</th></tr></thead><tbody>
       <tr><td>Official data</td><td class="r">Always: it's a fact</td></tr>

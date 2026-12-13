@@ -1,6 +1,6 @@
 # BG27 The Edge: working notes for Claude
 
-A solo investing and prediction game with play money: 30 days, £10,000, make the most profit. Static HTML, CSS and
+A solo investing and betting game with play money: 30 days, £10,000, make the most profit. Static HTML, CSS and
 JavaScript, hosted on GitHub Pages. The full, agreed specification is `docs/spec.md`. Read it before building anything,
 and update it first whenever a decision changes.
 
@@ -24,7 +24,9 @@ and update it first whenever a decision changes.
 - Every news item and research figure comes from the world state, as a fact or a noisy estimate of it. Nothing
   published before an event may reveal its outcome.
 - Money is integer pennies. Every transaction goes in the log, and the log must rebuild the portfolio exactly.
-- Every bet and prediction settles by day 30.
+- Every bet settles by day 30.
+- Prediction markets were removed from the game (owner). `src/predictions.js` still runs the economy and company events (they drive prices and news), and `predSheet`/the engine's prediction bets stay only so old saves settle.
+- Markets list (owner's mock-up): `assetList()` in `views.js` (icon tabs `MTABS`, `#mq` search filters rows in `app.js` without a redraw, `select[data-sel]` sets `S.sec`/`S.sort`). Styles `.mtabs`, `.mlist`, `.mbadge`, `.mspark` at the end of `css/app.css`.
 - The engine modules don't touch the DOM. The UI reads state and calls actions, so `test/sim.mjs` runs the same code.
 
 ## Code map
@@ -32,7 +34,7 @@ and update it first whenever a decision changes.
   the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/ventures.js` property and start-up rounds · `src/news.js` (shocks, readings, results and background stories)
 - `src/ledger.js` account in pennies · `src/engine.js` the game API (newGame, buy, sell, bet, undo, advance, report,
   saves) · `src/quality.js` Decision Quality and profiles · `src/records.js` localStorage
-- `src/sports.js` F1, boxing and horse racing · `src/ui/news.js` the News tab · `src/ui/help.js` the Help guide (keep its numbers in step with the engine) · `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|football|predictions}`, `#portfolio`, `#records`) and events · `src/ui/` views,
+- `src/sports.js` F1, boxing and horse racing · `src/ui/news.js` the News tab · `src/ui/help.js` the Help guide (keep its numbers in step with the engine) · `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|sports-{football|f1|boxing|racing}}`; `#markets-predictions` redirects to shares, `#portfolio`, `#records`) and events · `src/ui/` views,
   detail sheets, charts, formatting · `css/app.css` · `test/sim.mjs` headless bots and checks
 - `window.BG27.game` exposes the running game in the browser console.
 

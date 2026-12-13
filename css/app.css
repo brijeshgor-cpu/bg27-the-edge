@@ -380,3 +380,46 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 .helpsec .tbl { margin: 8px 0 12px; }
 @media (max-width: 1000px) { .news-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .bar .icon { width: 38px; } .helpsec { scroll-margin-top: 64px; } }
+
+/* Markets, owner's mock-up: icon tabs, search and filters, clean rows */
+.mtabs { display: flex; gap: 6px; margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; }
+.mtabs::-webkit-scrollbar { display: none; }
+.mtabs button { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 92px; padding: 12px 10px 10px; border-radius: 14px; border: 1px solid transparent; background: none; color: var(--ink); font-weight: 500; font-size: 14px; }
+.mtabs svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.mtabs button[aria-selected="true"] { background: rgba(157, 183, 255, .1); border-color: rgba(157, 183, 255, .35); }
+.mtabs button[aria-selected="true"] svg { color: var(--brand); opacity: 1; }
+.mtools { display: flex; gap: 10px; margin-bottom: 14px; }
+.msearch { flex: 1; display: flex; align-items: center; gap: 10px; background: var(--pan); border: 1px solid var(--line2); border-radius: 12px; padding: 0 14px; min-height: 48px; }
+.msearch svg { width: 20px; height: 20px; fill: none; stroke: var(--mut); stroke-width: 2; stroke-linecap: round; flex: none; }
+.msearch input { flex: 1; min-width: 0; background: none; border: 0; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
+.msel select, .msort select { appearance: none; -webkit-appearance: none; background: var(--pan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A0A7B0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; border: 1px solid var(--line2); border-radius: 12px; color: var(--ink); font: inherit; font-size: 15px; min-height: 48px; padding: 0 38px 0 14px; }
+.msort select { min-height: 36px; border: 0; background-color: transparent; padding: 0 26px 0 2px; background-position: right 4px center; color: var(--mut); font-size: 15px; }
+.msort { color: var(--mut); font-size: 15px; display: flex; align-items: center; gap: 2px; }
+.mhead2 { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--mut); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.mhead2 b { color: var(--ink); font-weight: 600; }
+.mnote { margin: 10px 0 0; }
+.mlist { list-style: none; margin: 0 0 16px; padding: 0; }
+.mlist li { border-bottom: 1px solid var(--line); }
+.mlist li > button { display: grid; grid-template-columns: auto minmax(0, 1fr) 160px 96px; align-items: center; gap: 14px; width: 100%; background: none; border: 0; color: var(--ink); text-align: left; padding: 14px 2px; font: inherit; cursor: pointer; }
+.mlist li > button:hover { background: rgba(255, 255, 255, .02); }
+.mbadge { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--pan); border: 1px solid var(--line2); font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+.mbadge.crypto { font-size: 12px; } .mbadge.commodity { font-size: 14px; }
+.mname { min-width: 0; }
+.mname b { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mname small { display: block; color: var(--mut); font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mname em { font-style: normal; color: var(--brand); }
+.mspark { height: 40px; }
+.sfill { width: 100%; height: 100%; display: block; overflow: visible; }
+.sfill .ln { fill: none; stroke-width: 2; }
+.sfill .ln.up { stroke: var(--up); } .sfill .ln.dn { stroke: var(--dn); }
+.mpx { text-align: right; }
+.mpx b { display: block; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mpx small { display: block; font-size: 15px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .mtabs { margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+  .mtabs button { min-width: 80px; font-size: 13px; }
+  .mlist li > button { grid-template-columns: auto minmax(0, 1fr) 64px 78px; gap: 10px; }
+  .msel select { max-width: 150px; }
+}
+@media (max-width: 360px) { .mspark { display: none; } .mlist li > button { grid-template-columns: auto minmax(0, 1fr) 78px; } }
+@media (min-width: 1001px) { .mtools, .mhead2, .mlist { max-width: 860px; } }

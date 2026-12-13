@@ -63,11 +63,11 @@ still lose and a poor one can still win.
 |---|---|---|---|
 | Shares | About 15 fictional companies across Technology, AI, Banking, Retail, Energy, Healthcare, Automotive, Property, Travel and Renewables | Price moves, plus dividends on set days | Buy and sell any day. Fractional shares allowed |
 | Commodities | Gold, oil, copper, silver (follows gold, partly copper), natural gas (most volatile; supply news) | Price moves | Buy and sell any day |
-| Crypto (Phase 2) | 5 fictional coins: Lumencoin, Aurex, Pyxel, Nimbus Chain, Kitecoin | Price moves driven by market mood, a public confidence index, adoption, regulation news and network upgrades (3 coins have an upgrade prediction market) | Any day, wider spread per coin (0.4–1.2%) |
+| Crypto (Phase 2) | 5 fictional coins: Lumencoin, Aurex, Pyxel, Nimbus Chain, Kitecoin | Price moves driven by market mood, a public confidence index, adoption, regulation news and network upgrades (3 coins have a network upgrade; test results come in the news) | Any day, wider spread per coin (0.4–1.2%) |
 | Property (Phase 2) | 6 development projects in UK cities, rounds opening days 1, 4, 8, 12, 16, 20 for 4 days, completing by day 30 | Stake back plus the target return if on time; less if late (30% of the return), overrun (85% back) or the developer fails (45% back) | Locked until completion, valued at cost |
 | Start-ups (Phase 2) | 5 fictional start-ups, rounds opening days 2, 7, 12, 17, 22, minimum £250 | At the milestone the stake is revalued: ×3, ×1.4, ×1, ×0.4 or ×0 | Locked until the milestone, valued at cost |
 | Football | A fictional 10-team league, one round (5 matches) most days | Winnings at decimal odds on home, draw or away | Settles at that day's close |
-| Prediction markets | 3 to 5 a week: interest rate decisions, inflation prints, company earnings beats, product launches, regulatory decisions | Winnings at decimal odds on a stated outcome ("Rate rise: Yes 1.85") | Held to settlement on a stated day within the game |
+| ~~Prediction markets~~ (removed by the owner: no value as bets; the events still happen, as news that moves prices) | 3 to 5 a week: interest rate decisions, inflation prints, company earnings beats, product launches, regulatory decisions | Winnings at decimal odds on a stated outcome ("Rate rise: Yes 1.85") | Held to settlement on a stated day within the game |
 
 Each company has: share price, market cap, revenue and profit growth, debt, financial health, volatility, sentiment,
 the next earnings date and its sensitivity to the economy (rates, growth, consumer confidence, commodity prices).
@@ -178,7 +178,7 @@ so old saves still load after updates.
 - **Today:** day X of 30, net worth with today's change, cash, invested, profit %, best-run tile, the net worth chart
   with the ghost line, the briefing, "Movers & upcoming" (biggest moves and the soonest events, ordered by a neutral
   rule) and the allocation bar.
-- **Markets:** Shares, Commodities, Football, Predictions. Each item opens its page with research and the trade panel.
+- **Markets (owner's mock-up):** icon tabs (Shares, Commodities, Crypto, Property, Start-ups, Sports; the selected one boxed), a search box (filters rows as you type) and, for shares, a sector menu; a count line with Sort (name, today, 5 days, price, your holding, P/E for shares); clean rows with an initials badge, name and sector, a sparkline with a gradient fill (green or red by its own trend), and price with today's change. Each row opens its page with research and the trade panel. Prediction markets were removed (owner); an old save's open prediction bets still settle.
 - **Portfolio:** holdings (category, buy price, current price, invested, value, unrealised and realised profit,
   settlement day), allocation, exposure by market and sector, and transaction history.
 - **Records:** personal bests, history, profile, replay.

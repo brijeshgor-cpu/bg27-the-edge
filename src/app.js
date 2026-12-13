@@ -22,7 +22,8 @@ function route() {
   const [v, sub, sub2] = h.split('-');
   S.view = VIEWS.includes(v) ? v : 'today';
   if (S.view === 'markets' && sub === 'football') { S.mt = 'sports'; S.sp = 'football'; } // old address
-  else if (S.view === 'markets' && ['shares', 'commodities', 'crypto', 'property', 'startups', 'sports', 'predictions'].includes(sub)) S.mt = sub;
+  else if (S.view === 'markets' && ['shares', 'commodities', 'crypto', 'property', 'startups', 'sports'].includes(sub)) S.mt = sub;
+  else if (S.view === 'markets' && sub === 'predictions') S.mt = 'shares'; // removed (owner)
   if (S.view === 'markets' && S.mt === 'sports' && ['football', 'f1', 'boxing', 'racing'].includes(sub2)) S.sp = sub2;
   if (S.view === 'news') S.nc = NEWS_CATS.some(c => c[0] === sub) ? sub : (S.nc || 'all');
   render();
@@ -249,3 +250,19 @@ route();
 
 // For tests and debugging in the browser console.
 window.BG27 = { get game() { return G; } };
+
+// Markets list: the search box filters rows in place (no redraw, so the keyboard stays open);
+// the sector and sort menus redraw the list.
+main.addEventListener('input', e => {
+  if (e.target.id !== 'mq') return;
+  const q = e.target.value.trim().toLowerCase();
+  let n = 0;
+  for (const li of main.querySelectorAll('.mlist > li')) { const hit = !q || li.dataset.q.includes(q); li.hidden = !hit; n += hit; }
+  const c = $('#mcount'); if (c) c.textContent = n;
+  const none = $('#mnone'); if (none) none.hidden = n > 0;
+});
+main.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.sel;
+  if (k === 'sec') { S.sec = e.target.value; render(); }
+  else if (k === 'sort') { S.sort = e.target.value; render(); }
+});

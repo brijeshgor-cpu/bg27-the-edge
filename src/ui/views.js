@@ -29,7 +29,7 @@ export function allocation(G) {
   return allocBar([
     { label: 'Shares', v: v.shares, cls: 'c-sh' }, { label: 'Commodities', v: v.commodities, cls: 'c-cm' },
     { label: 'Crypto', v: v.crypto, cls: 'c-cr' }, { label: 'Property', v: v.property, cls: 'c-pp' }, { label: 'Start-ups', v: v.startups, cls: 'c-su' },
-    { label: 'Sports', v: v.football, cls: 'c-fb' }, { label: 'Predictions', v: v.predictions, cls: 'c-pr' },
+    { label: 'Sports', v: v.football, cls: 'c-fb' }, ...(v.predictions ? [{ label: 'Predictions', v: v.predictions, cls: 'c-pr' }] : []), // only old saves
     { label: 'Cash', v: G.P.cash, cls: 'c-cash' },
   ]);
 }
@@ -44,7 +44,7 @@ export function relLink(W, id) {
   const ev = (W.events || []).find(x => x.id === id);
   if (ev) return `<button class="tag" data-open="event:${esc(id)}">${esc(ev.sport === 'boxing' ? 'Fight' : ev.title)}</button>`;
   const p = W.preds.find(x => x.id === id);
-  if (p && p.status === 'open') return `<button class="tag" data-open="pred:${esc(id)}">${esc(shortQ(p))}</button>`;
+  // prediction markets were removed (owner): economic events and results are news, not betting markets
   return '';
 }
 const shortQ = p => p.type === 'rate' ? 'Rate decision' : p.type === 'infl' ? 'Inflation' : p.type === 'gdp' ? 'Growth' : p.kind === 'earn' ? 'Results' : p.kind === 'appr' ? 'Approval' : p.kind === 'upgrade' ? 'Upgrade' : 'Launch';
@@ -125,7 +125,7 @@ function moversHTML(G) {
   const up = [];
   if (W.matches.length) up.push({ open: 'go:markets-sports-football', name: `${W.matches.length} football matches`, mkt: 'Sports', val: 'Today', cls: '' });
   for (const ev of (W.events || []).filter(e => e.day >= W.day && e.day - W.day <= 1)) up.push({ open: ev.day === W.day ? 'event:' + ev.id : 'go:markets-sports-' + ev.sport, name: ev.title, mkt: SPORTS[ev.sport], val: dayLabel(ev.day, W.day) });
-  for (const m of W.preds.filter(p => p.status === 'open' && p.day - W.day <= 3)) up.push({ open: 'pred:' + m.id, name: m.q, mkt: 'Predictions', val: dayLabel(m.day, W.day) });
+  for (const m of W.preds.filter(p => p.type && p.status !== 'settled' && p.day >= W.day && p.day - W.day <= 3)) up.push({ open: 'go:news-economy', name: { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], mkt: 'Economy', val: dayLabel(m.day, W.day) });
   for (const c of W.cos.filter(c => c.earnDay >= W.day && c.earnDay - W.day <= 3)) up.push({ open: 'asset:' + c.id, name: `${c.name} results`, mkt: 'Shares', val: dayLabel(c.earnDay, W.day) });
   for (const v of W.ventures) {
     const st = vStatus(W, v);
@@ -158,43 +158,67 @@ function econHTML(W) {
 // ---------- Markets ----------
 const SECTORS = ['All', 'Technology', 'AI', 'Banking', 'Retail', 'Energy', 'Healthcare', 'Automotive', 'Property', 'Travel', 'Renewables'];
 
+// ---------- Markets (owner's mock-up, GW: icon tabs, search and filters, clean rows with sparklines) ----------
+const ICONS = {
+  shares: '<path d="M4 20V10M9.5 20V5M15 20v-8M20.5 20V8M2 20h20"/>',
+  commodities: '<path d="M7 9h10l3 6H4zM4 15h16l-1.5 4h-13zM9.5 9l1-3h3l1 3"/>',
+  crypto: '<path d="M8 4v16M11 4v2M11 18v2M8 6h6a3 3 0 0 1 0 6H8M8 12h7a3 3 0 0 1 0 6H8"/>',
+  property: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  startups: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 15l-3-3 5-7c2.5-2.5 6-3 9-3 0 3-.5 6.5-3 9l-7 5zM14.5 9.5h.01M6 12l-3 0 2.5-3h4M12 18v3l3-2.5v-4"/>',
+  sports: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10zM12 3v4M21 10l-5 0M3 10h5M7.5 19.5L9.5 15M16.5 19.5l-2-4.5"/>',
+};
+const MTABS = [['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property'], ['startups', 'Start-ups'], ['sports', 'Sports']];
+
 export function marketsView(G, S) {
-  const tabs = [['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property'], ['startups', 'Start-ups'], ['sports', 'Sports'], ['predictions', 'Predictions']];
-  const body = S.mt === 'commodities' ? assetTable(G, G.W.com, S) : S.mt === 'crypto' ? cryptoHTML(G, S) : S.mt === 'property' || S.mt === 'startups' ? venturesHTML(G, S.mt)
-    : S.mt === 'sports' ? sportsHTML(G, S) : S.mt === 'predictions' ? predsHTML(G) : sharesHTML(G, S);
-  return `<div class="pagehead"><div><h1>Markets</h1><p class="muted">Day ${G.W.day} of ${G.W.days} · prices are this morning's</p></div></div>
-    <div><div class="seg mk" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.mt === k}" data-go="markets-${k}">${l}</button>`).join('')}</div></div>
+  const body = S.mt === 'commodities' ? assetList(G, G.W.com, S, 'commodities') : S.mt === 'crypto' ? assetList(G, G.W.coins, S, 'crypto')
+    : S.mt === 'property' || S.mt === 'startups' ? venturesHTML(G, S.mt) : S.mt === 'sports' ? sportsHTML(G, S) : assetList(G, G.W.cos, S, 'shares');
+  return `<div class="pagehead"><div><h1>Markets</h1><p class="muted">Day ${G.W.day} of ${G.W.days} · Cash ${money0(G.P.cash)}</p></div></div>
+    <nav class="mtabs" role="tablist">${MTABS.map(([k, l]) => `<button role="tab" aria-selected="${S.mt === k}" data-go="markets-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg><span>${l}</span></button>`).join('')}</nav>
     ${body}`;
 }
 
-function sharesHTML(G, S) {
-  let list = G.W.cos.filter(c => S.sec === 'All' || c.sector === S.sec);
-  return `<div class="chips">${SECTORS.map(s => `<button class="chip" aria-pressed="${S.sec === s}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-    ${assetTable(G, list, S)}`;
+const initials = a => a.kind === 'crypto' ? a.id : a.kind === 'commodity' ? ({ GOLD: 'Au', SILVER: 'Ag', COPPER: 'Cu', OIL: 'Oil', GAS: 'Gas' }[a.id] || a.id.slice(0, 2))
+  : a.name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+// A sparkline with a soft fill under the line (gradients defined once per list).
+function sparkFill(v, up) {
+  const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const pts = v.map((x, i) => [(i / (v.length - 1)) * 100, 8 + (1 - (x - lo) / r) * 84]);
+  const d = pts.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join('');
+  return `<svg class="sfill" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L100 100L0 100Z" fill="url(#${up ? 'gfu' : 'gfd'})"/><path d="${d}" class="ln ${up ? 'up' : 'dn'}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-function assetTable(G, list, S) {
+function assetList(G, all, S, kind) {
   const W = G.W, P = G.P;
   const ch5 = a => a.px / a.hist[Math.max(0, a.hist.length - 6)] - 1;
-  const key = { name: a => a.name, today: day1, five: ch5, pe: a => pe(a) ?? 1e9 }[S.sort] || (a => a.name);
-  list = list.slice().sort((a, b) => S.sort === 'name' ? key(a).localeCompare(key(b)) : key(b) - key(a));
-  const share = list[0] && list[0].kind === 'share';
-  const sortBtn = (k, l, c = '') => `<th class="${c}"><button class="sort" aria-pressed="${S.sort === k}" data-sort="${k}">${l}</button></th>`;
-  return `<div class="card flush"><table class="tbl big">
-    <thead><tr>${sortBtn('name', share ? 'Company' : list[0] && list[0].kind === 'crypto' ? 'Coin' : 'Commodity')}<th class="hm">Last 5 days</th><th class="r">Price</th>${sortBtn('today', '1 day', 'r')}${sortBtn('five', '5 days', 'r hm')}${share ? sortBtn('pe', 'P/E', 'r hm') : ''}<th class="r">You hold</th></tr></thead>
-    <tbody>${list.map(a => {
-      const t = day1(a), f = ch5(a), p = P.pos[a.id];
-      return `<tr data-open="asset:${a.id}" tabindex="0"><td><b>${esc(a.name)}</b><small>${esc(a.kind === 'share' ? a.sector : a.kind === 'crypto' ? a.id + ' · ' + (a.spread * 100).toFixed(1) + '% spread' : 'per ' + a.unit)}</small></td>
-        <td class="hm sp">${spark([...a.hist.slice(-5), a.px], f >= 0 ? 'up' : 'dn')}</td>
-        <td class="r">${price(a.px)}</td><td class="r ${cls(t)}">${pct(t)}</td><td class="r hm ${cls(f)}">${pct(f)}</td>
-        ${share ? `<td class="r hm">${pe(a) ? pe(a).toFixed(1) : '—'}</td>` : ''}
-        <td class="r">${p ? money0(p.q * a.px * 100) : '<span class="muted">—</span>'}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
+  const held = a => (P.pos[a.id] ? P.pos[a.id].q * a.px : 0);
+  const sorts = { name: ['Name', (a, b) => a.name.localeCompare(b.name)], today: ['Today\'s change', (a, b) => day1(b) - day1(a)], five: ['5-day change', (a, b) => ch5(b) - ch5(a)],
+    price: ['Price', (a, b) => b.px - a.px], held: ['Your holdings', (a, b) => held(b) - held(a)], ...(kind === 'shares' ? { pe: ['P/E, lowest first', (a, b) => (pe(a) ?? 1e9) - (pe(b) ?? 1e9)] } : {}) };
+  const sort = sorts[S.sort] ? S.sort : 'name';
+  const list = all.filter(a => kind !== 'shares' || S.sec === 'All' || a.sector === S.sec).slice().sort(sorts[sort][1]);
+  const noun = { shares: ['company', 'companies'], commodities: ['commodity', 'commodities'], crypto: ['coin', 'coins'] }[kind];
+  const title = { shares: 'Shares', commodities: 'Commodities', crypto: 'Crypto' }[kind];
+  const note = kind === 'crypto' ? '<p class="muted small mnote">Crypto moves several times as much as shares, and each trade costs a wider spread.</p>' : '';
+  return `<div class="mtools"><label class="msearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="mq" type="search" placeholder="Search ${title.toLowerCase()}" autocomplete="off" aria-label="Search ${title.toLowerCase()}"></label>
+      ${kind === 'shares' ? `<label class="msel"><select data-sel="sec" aria-label="Sector">${SECTORS.map(s => `<option value="${esc(s)}" ${S.sec === s ? 'selected' : ''}>${s === 'All' ? 'All sectors' : esc(s)}</option>`).join('')}</select></label>` : ''}</div>
+    <div class="mhead2"><span><b>${title}</b> · <span id="mcount">${list.length}</span> ${list.length === 1 ? noun[0] : noun[1]}</span>
+      <label class="msort">Sort: <select data-sel="sort" aria-label="Sort">${Object.entries(sorts).map(([k, [l]]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    ${note}
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="gfu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".28"/><stop offset="1" stop-color="var(--up)" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gfd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dn)" stop-opacity="0"/></linearGradient></defs></svg>
+    <ul class="mlist">${list.map(a => {
+      const t = day1(a), v = [...a.hist.slice(-7), a.px], p = P.pos[a.id];
+      const sub = a.kind === 'share' ? a.sector : a.kind === 'crypto' ? `${a.id} · ${(a.spread * 100).toFixed(1)}% spread` : `per ${a.unit}`;
+      return `<li data-q="${esc((a.name + ' ' + a.id + ' ' + (a.sector || '')).toLowerCase())}"><button data-open="asset:${a.id}">
+        <span class="mbadge ${a.kind}">${esc(initials(a))}</span>
+        <span class="mname"><b>${esc(a.name)}</b><small>${esc(sub)}${p ? ` · <em>you hold ${money0(p.q * a.px * 100)}</em>` : ''}</small></span>
+        <span class="mspark">${sparkFill(v, v[v.length - 1] >= v[0])}</span>
+        <span class="mpx"><b>${price(a.px)}</b><small class="${cls(t)}">${pct(t)}</small></span></button></li>`;
+    }).join('')}</ul>
+    <p class="muted small center" id="mnone" hidden>No matches.</p>`;
 }
 
-function cryptoHTML(G, S) {
-  return `<p class="muted small">Crypto moves several times as much as shares in a day, and each trade costs a wider spread. Nothing here is built to outperform: confidence, adoption and news drive it.</p>${assetTable(G, G.W.coins, S)}`;
-}
 
 function venturesHTML(G, kind) {
   const W = G.W, list = W.ventures.filter(v => v.kind === kind);
@@ -322,20 +346,6 @@ export function overnightHTML(G, h3 = true) {
 export function resultsList(W, list, bets = []) {
   return `<ul class="rows">${list.map(p => { const mine = bets.filter(b => b.ref === p.id); return `<li><span>${esc(W.teams[p.h].name)} <b>${p.g[0]}–${p.g[1]}</b> ${esc(W.teams[p.a].name)}${mine.map(b => `<small>${wl(b.won)} your bet: ${esc(['home win', 'draw', 'away win'][b.out])} · <b class="${cls(b.pl)}">${signed(b.pl)}</b></small>`).join('')}</span><small class="muted">xG ${p.xg[0].toFixed(1)}–${p.xg[1].toFixed(1)}</small></li>`; }).join('')}</ul>`;
 }
-function predsHTML(G) {
-  const W = G.W;
-  const open = W.preds.filter(p => p.status === 'open'), soon = W.preds.filter(p => p.status === 'soon'), done = W.preds.filter(p => p.status === 'settled').reverse();
-  return `${open.length ? `<div class="mgrid">${open.map(m => {
-    const mine = G.P.bets.filter(b => b.ref === m.id);
-    return `<div class="card mcard"><button class="mhead q" data-open="pred:${m.id}"><b>${esc(m.q)}</b><small>Settles ${esc(dayLabel(m.day, W.day).toLowerCase())}${m.day > W.day ? ` (day ${m.day})` : ', at the close'}</small></button>
-      <div class="odds n${m.outs.length}">${m.outs.map((o, k) => `<button data-open="pred:${m.id}:${k}"><span>${esc(o)}</span><b>${m.odds[k].toFixed(2)}</b></button>`).join('')}</div>
-      ${mine.length ? `<p class="mine">Your positions: ${mine.map(b => `${esc(m.outs[b.out])} ${money0(b.stake)}`).join(', ')}</p>` : ''}</div>`;
-  }).join('')}</div>` : '<div class="card"><p>No markets open today.</p></div>'}
-  <section class="two">
-    <div class="card"><h2>Opening soon</h2>${soon.length ? `<ul class="rows">${soon.map(m => `<li><span>${esc(soonLabel(W, m))}</span><small class="muted">Opens day ${m.open}</small></li>`).join('')}</ul>` : '<p class="muted">Every market is open or settled.</p>'}</div>
-    <div class="card"><h2>Settled</h2>${done.length ? `<ul class="rows">${done.map(m => `<li><span>${esc(m.q)}</span><b>${esc(m.outs[m.res])}</b></li>`).join('')}</ul>` : '<p class="muted">Nothing has settled yet.</p>'}</div>
-  </section>`;
-}
 
 function soonLabel(W, m) {
   const co = m.co && W.A[m.co];
@@ -371,7 +381,7 @@ export function portfolioView(G) {
       <td class="r hm">${qty(p.q)}</td><td class="r hm">${price(p.cost / p.q / 100)}</td><td class="r">${price(a.px)}</td><td class="r">${money(val)}</td>
       <td class="r ${cls(pl)}">${signed(pl)}<small>${pct(pl / p.cost)}</small></td></tr>`).join('')}</tbody></table>` : '<p class="pad muted">No shares or commodities held.</p>'}</section>
   <section class="card"><h2>Property and start-ups</h2>${P.vent.length ? `<ul class="rows">${P.vent.map(x => `<li><span><button class="tag" data-open="venture:${esc(x.ref)}">${esc(x.label)}</button><small class="muted">${esc(MKT[x.kind])} · locked until day ${x.settles} · valued at cost</small></span><b>${money(x.amt)}</b></li>`).join('')}</ul>` : '<p class="muted">None held.</p>'}</section>
-  <section class="card"><h2>Open bets and predictions</h2>${P.bets.length ? `<ul class="rows">${P.bets.map(b => `<li><span>${esc(b.label)}<small class="muted">${money(b.stake)} at ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}</small></span><b>Returns ${money(Math.round(b.stake * b.odds))}</b></li>`).join('')}</ul>` : '<p class="muted">None open.</p>'}</section>
+  <section class="card"><h2>Open bets</h2>${P.bets.length ? `<ul class="rows">${P.bets.map(b => `<li><span>${esc(b.label)}<small class="muted">${money(b.stake)} at ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}</small></span><b>Returns ${money(Math.round(b.stake * b.odds))}</b></li>`).join('')}</ul>` : '<p class="muted">None open.</p>'}</section>
   ${P.closed.length ? `<section class="card"><h2>Settled bets</h2><p class="muted small">${P.closed.filter(b => b.won).length} won, ${P.closed.filter(b => !b.won).length} lost · net <b class="${cls(P.closed.reduce((a, b) => a + b.pl, 0))}">${signed(P.closed.reduce((a, b) => a + b.pl, 0))}</b></p><ul class="rows">${P.closed.slice().reverse().map(b => betResult(b).replace('<small class="muted">', `<small class="muted">Day ${b.settledDay} · `)).join('')}</ul></section>` : ''}
   <p class="center"><button class="btn ghostb" data-go="history">See every transaction in History</button></p>`;
 }

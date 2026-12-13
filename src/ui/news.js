@@ -6,14 +6,14 @@ import { SPORTS } from '../sports.js';
 
 export const NEWS_CATS = [
   ['all', 'All'], ['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'],
-  ['ventures', 'Property & start-ups'], ['sports', 'Sports'], ['economy', 'Economy & predictions'],
+  ['ventures', 'Property & start-ups'], ['sports', 'Sports'], ['economy', 'Economy'],
 ];
 
 function relCat(W, id) {
   const a = W.A[id];
   if (a) return a.kind === 'crypto' ? 'crypto' : a.kind === 'commodity' ? 'commodities' : 'shares';
   if (W.ventures.some(v => v.id === id)) return 'ventures';
-  if (W.preds.some(p => p.id === id)) return 'economy';
+  if (W.preds.some(p => p.id === id && ['rate', 'infl', 'gdp'].includes(p.type))) return 'economy';
   if ((W.events || []).some(e => e.id === id) || W.matches.some(m => m.id === id) || W.played.some(m => m.id === id)) return 'sports';
   return null;
 }
