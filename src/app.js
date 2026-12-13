@@ -34,6 +34,9 @@ function render() {
   adv.hidden = W.done;
   adv.innerHTML = W.day === W.days ? 'Finish game <span aria-hidden="true">→</span>' : 'Advance day <span aria-hidden="true">→</span>';
   $('#undoBtn').hidden = !G.undo.length || W.done;
+  // Phones: the Advance button sits in the page heading, not floating over the page (owner's request).
+  const ph = main.querySelector('.pagehead');
+  if (ph && !W.done && S.view !== 'records') ph.insertAdjacentHTML('beforeend', `<button class="btn white adv-in" data-act="advance">${adv.innerHTML}</button>`);
   document.body.classList.toggle('over', W.done);
   saveGame(G);
   if (S.sheet) renderSheet(false);

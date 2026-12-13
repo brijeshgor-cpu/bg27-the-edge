@@ -185,7 +185,7 @@ so old saves still load after updates.
 - The trade panel shows key information, history, research, an amount box with 10/25/50/100% of cash, the cash
   available, the potential return where it can be calculated, and the settlement conditions.
 
-Desktop and iPad: top tabs. iPhone: a 4-item bottom bar and a fixed Advance day button above it, within thumb reach.
+Desktop and iPad: top tabs, Advance day in the header. iPhone: a 4-item bottom bar, and Advance day in each page heading (Today, Markets, Portfolio), not floating over the page (owner, after testing Phase 2).
 No sideways scrolling of the page.
 
 ### Look (from the owner's mock-up, with fixes)
