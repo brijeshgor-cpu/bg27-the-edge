@@ -23,7 +23,7 @@ const DOWN = [
 // Commodity news: each story's claimed move hits the commodity and anything linked to it (t: [id, weight]).
 // A negative weight moves the other way (recession fears: metals down, gold up). Oil feeds into shares by
 // itself (airlines, carmakers, energy), so oil stories don't list shares. p: chance of a story each morning.
-const COM_NEWS = [
+export const COM_NEWS = [
   { p: 0.15, sz: [0.03, 0.05], t: [['OIL', 1]],
     up: [['Supply disruption at a major pipeline', 'Output is reported to be offline for days.'], ['Producers agree to cut output', 'Members are said to back deeper cuts.'], ['Tensions rise in the Middle East', 'Traders fear shipping routes could be disrupted.']],
     down: [['Producers signal higher output', 'Several producers plan to raise supply.'], ['Demand worries weigh on oil', 'Shipping data points to slower demand.'], ['Ceasefire eases Middle East tensions', 'Tankers are expected to return to normal routes.']] },

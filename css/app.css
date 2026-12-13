@@ -546,3 +546,7 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 }
 .suhero .mbadge.shb { color: var(--c-sh); background: color-mix(in srgb, var(--c-sh) 14%, transparent); }
 .subars.shb span { background: color-mix(in srgb, var(--c-sh) 35%, transparent); } .subars.shb span.now { background: var(--c-sh); }
+.suhero .mbadge.cmb { font-size: 16px; color: var(--c-cm); background: color-mix(in srgb, var(--c-cm) 14%, transparent); }
+.crange { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 13px; color: var(--mut); margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.crange > div { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--dn) 50%, transparent), color-mix(in srgb, var(--up) 50%, transparent)); }
+.crange i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--pan2); }

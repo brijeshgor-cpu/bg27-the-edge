@@ -62,6 +62,26 @@ export const CO_INFO = {
   SOL: { city: 'Glasgow', founded: 2008, staff: 2.3, ceo: 'Morag Kinnear', tag: 'Builds and runs wind and solar farms.', who: 'Energy suppliers buying power on long contracts', model: 'Sells electricity; many projects get government-backed prices.', edge: 'A pipeline of approved wind farms ready to build.', rivals: ['Northwind', 'Greenfield Power'] },
 };
 
+// Commodity profiles (owner). tag: one line; uses; from: where it comes from; buyers.
+export const COM_INFO = {
+  GOLD: { tag: 'The classic safe haven: held when investors get nervous.', uses: 'Jewellery (about half), investment bars and coins, and central bank reserves.', from: 'China, Australia, Russia and Canada', buyers: 'Jewellers, investors and central banks' },
+  SILVER: { tag: 'Half precious metal, half industrial metal.', uses: 'Solar panels, electronics and jewellery; also held as an investment.', from: 'Mexico, Peru and China, mostly as a by-product of other mines', buyers: 'Solar and electronics makers, jewellers, investors' },
+  PLAT: { tag: 'A rare metal that cleans car exhausts.', uses: 'Diesel exhaust catalysts, jewellery, and in future hydrogen fuel cells.', from: 'South Africa (about 70%) and Russia', buyers: 'Carmakers, jewellers and chemical firms' },
+  PALL: { tag: 'Platinum\'s sister metal, used in petrol car exhausts.', uses: 'Catalytic converters in petrol and hybrid cars (over 80%).', from: 'Russia and South Africa', buyers: 'Carmakers' },
+  OIL: { tag: 'The world\'s main fuel, priced by the Brent benchmark.', uses: 'Petrol, diesel and jet fuel, plastics and chemicals.', from: 'The US, Saudi Arabia, Russia and the North Sea', buyers: 'Refiners, airlines, shipping and chemical firms' },
+  GAS: { tag: 'Heating and power fuel that swings with the weather.', uses: 'Home heating, electricity generation and industry.', from: 'Norway, the North Sea and imported shipments of liquefied gas', buyers: 'Energy suppliers, power stations and factories' },
+  URAN: { tag: 'Fuel for nuclear power stations.', uses: 'Nuclear reactor fuel.', from: 'Kazakhstan, Canada and Australia', buyers: 'Power companies running nuclear plants' },
+  COPPER: { tag: 'Known as the metal with a PhD in economics: it tracks growth.', uses: 'Wiring, buildings, electric cars and power grids.', from: 'Chile, Peru and the Congo', buyers: 'Builders, electrical and car makers' },
+  ALUM: { tag: 'The light metal: cans, cars and planes.', uses: 'Packaging, transport, buildings and power lines.', from: 'China (over half), India and Russia; smelting needs huge amounts of power', buyers: 'Carmakers, packaging and building firms' },
+  LITH: { tag: 'The battery metal behind electric cars.', uses: 'Rechargeable batteries for cars, phones and power storage.', from: 'Australia, Chile and China', buyers: 'Battery makers and carmakers' },
+  NICK: { tag: 'Used in stainless steel and high-range batteries.', uses: 'Stainless steel (about two-thirds) and electric car batteries.', from: 'Indonesia (about half) and the Philippines', buyers: 'Steelmakers and battery makers' },
+  WHEAT: { tag: 'The world\'s most traded food crop.', uses: 'Bread, pasta and animal feed.', from: 'China, India, Russia, the US and Europe', buyers: 'Millers, food makers and importing countries' },
+  CORN: { tag: 'Food, animal feed and fuel.', uses: 'Animal feed, food, and ethanol for petrol.', from: 'The US, China and Brazil', buyers: 'Farmers, food makers and ethanol plants' },
+  COFFEE: { tag: 'A tropical crop at the mercy of the weather.', uses: 'Coffee: about 2 billion cups are drunk a day.', from: 'Brazil (about a third), Vietnam and Colombia', buyers: 'Roasters and coffee chains' },
+  COCOA: { tag: 'The bean behind chocolate, grown by small farmers.', uses: 'Chocolate and cocoa products.', from: 'Ivory Coast and Ghana (about 60%)', buyers: 'Chocolate makers' },
+  SUGAR: { tag: 'Sweetener and biofuel, from cane and beet.', uses: 'Food and drink, and ethanol fuel in Brazil.', from: 'Brazil, India and Thailand', buyers: 'Food and drink makers, ethanol plants' },
+};
+
 export const COMMODITIES = [
   { id: 'GOLD', name: 'Gold', grp: 'Precious metals', sym: 'Au', unit: 'ounce', p: 2180, vol: 0.008, m: -0.25, rt: -0.06 },
   { id: 'SILVER', name: 'Silver', grp: 'Precious metals', sym: 'Ag', unit: 'ounce', p: 25.4, vol: 0.013, follow: { GOLD: 0.7, COPPER: 0.25 } },

@@ -38,7 +38,8 @@ export function helpView() {
     <li><b>Energy</b> (Brent crude oil, natural gas, uranium): supply news, weather and politics. Oil feeds into shares: energy companies rise with it; airlines, travel and carmakers suffer.</li>
     <li><b>Industrial metals</b> (copper, aluminium, lithium, nickel): follow the economy's growth. Lithium and nickel also follow electric car demand.</li>
     <li><b>Agriculture</b> (wheat, coffee, cocoa, sugar, corn): weather and harvests. Corn follows wheat partly.</li>
-    <li>Watch the news: a drought, a strike or a warm winter can move a commodity, and some stories touch several (recession fears hit metals; electric car news touches lithium, nickel, copper and carmakers).</li></ul>`)}
+    <li>Watch the news: a drought, a strike or a warm winter can move a commodity, and some stories touch several (recession fears hit metals; electric car news touches lithium, nickel, copper and carmakers).</li>
+    <li>Tap any commodity for its full profile: what it's used for, where it comes from, what moves it, the news to watch for, linked markets and the case for and against.</li></ul>`)}
   ${sec('crypto', `<p>Five fictional coins. Buy and sell any day, but they move several times as much as shares and each trade costs a wider spread (0.4% to 1.2%, shown on each coin).</p>
     <ul class="howl"><li>Prices follow overall crypto mood, each coin's <b>confidence index</b>, adoption news, regulation and outages.</li>
     <li>Each coin has a full profile: what it's for and how it works, its edge and rivals, market value, users, supply and how concentrated the holdings are, the confidence index day by day, its risks, and the case for and against.</li>

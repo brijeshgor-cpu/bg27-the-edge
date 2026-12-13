@@ -6,7 +6,8 @@ import { spreadOf } from '../quality.js';
 import { esc, money, money0, signed, price, pct, pctPlain, cls, qty, ord, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark } from './charts.js';
 import { newsList, day1, runnerSub } from './views.js';
-import { COIN_INFO, CO_INFO } from '../data.js';
+import { COIN_INFO, CO_INFO, COM_INFO } from '../data.js';
+import { COM_NEWS } from '../news.js';
 import { SPORTS } from '../sports.js';
 
 const head = (title, sub) => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
@@ -95,6 +96,65 @@ function shareProfile(W, a) {
       <p class="muted small">Built from the facts on this page. Company news, results and the economy move the price day to day: reading those is up to you.</p></div>`;
 }
 
+// A commodity's profile (owner). "What moves it" is read from the game's own drivers (market mood, growth,
+// rate surprises, the commodities it follows), the supply and demand stories that move it (COM_NEWS) and
+// the shares linked to it, so it's real. The case for and against uses only those facts.
+function comProfile(W, a) {
+  const I = COM_INFO[a.id] || {}, d = a.drv || {}, h = [...a.hist, a.px], n = h.length;
+  const lo = Math.min(...h.slice(-20)), hi = Math.max(...h.slice(-20)), c5 = a.px / h[Math.max(0, n - 6)] - 1;
+  const nameOf = id => (W.A[id] || {}).name || id;
+  const drv = [];
+  const m = d.m || 0;
+  drv.push(['Stock market mood', m <= -0.1 ? 'Tends to rise when shares fall: a safe haven' : m >= 0.4 ? 'Strongly follows the stock market\'s mood' : m >= 0.1 ? 'Partly follows the stock market\'s mood' : 'Little link to the stock market']);
+  if (d.g) drv.push(['Economic growth', `Rises when growth beats forecasts and falls when it disappoints`]);
+  if (d.rt) drv.push(['Interest rates', 'Slips when rates rise unexpectedly']);
+  for (const [id, w] of Object.entries(d.follow || {})) drv.push([`${nameOf(id)}`, `Follows its moves: about ${Math.round(w * 100)}% of each day's move carries over`]);
+  const followers = W.com.filter(c => (c.drv.follow || {})[a.id]).map(c => c.name);
+  if (followers.length) drv.push(['Moves others', `${followers.join(' and ')} ${followers.length > 1 ? 'follow' : 'follows'} it partly`]);
+  const stories = COM_NEWS.filter(c => c.t.some(([id]) => id === a.id));
+  const perWeek = stories.reduce((x, c) => x + c.p, 0) * 7;
+  const freq = perWeek >= 1.5 ? `about ${Math.round(perWeek)} stories a week` : perWeek >= 0.75 ? 'about one story a week' : `about one story every ${Math.max(2, Math.round(1 / perWeek))} weeks`;
+  const linked = new Map();
+  for (const c of stories) {
+    const own = c.t.find(([id]) => id === a.id)[1];
+    for (const [id, w] of c.t) if (id !== a.id && W.A[id]) linked.set(id, (W.A[id].kind === 'share' ? 'Share' : 'Commodity') + (Math.sign(w) !== Math.sign(own) ? ': moves the opposite way in the same stories' : ': moves the same way in the same stories'));
+  }
+  if (a.id === 'OIL') for (const c of W.cos) if (Math.abs(c.s.oil) >= 0.2) linked.set(c.id, `Share: ${c.s.oil > 0 ? 'rises' : 'falls'} when oil rises${Math.abs(c.s.oil) >= 0.6 ? ', strongly' : ''}`);
+  const pro = [], con = [];
+  if (m <= -0.1) pro.push('A safe haven: it has tended to rise when shares fall');
+  else if (Math.abs(m) < 0.1) pro.push('Diversifies: little link to the stock market');
+  else if (m >= 0.4) con.push('Falls with the stock market on bad days');
+  if (a.vol < 0.012) pro.push(`Steady: a typical day moves ±${(a.vol * 100).toFixed(1)}%`); else if (a.vol >= 0.02) con.push(`Volatile: a typical day moves ±${(a.vol * 100).toFixed(1)}%`);
+  if (d.g) con.push('Falls if economic growth disappoints');
+  if (d.rt) con.push('Slips when interest rates rise unexpectedly');
+  if (perWeek >= 0.5) pro.push(`News-driven: ${freq} gives clues about where it's heading`), con.push('A single supply story can move it several percent in a day');
+  if (Object.keys(d.follow || {}).length) con.push(`Partly at the mercy of ${Object.keys(d.follow).map(nameOf).join(' and ')}`);
+  con.push('Pays no income: you only profit if the price rises');
+  const kv = (l, x) => `<div><dt>${esc(l)}</dt><dd>${x}</dd></div>`;
+  const tile = (l, x, sub = '', c = '') => `<div><small>${esc(l)}</small><b class="${c}">${x}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const pos = hi > lo ? Math.round((a.px - lo) / (hi - lo) * 100) : 50;
+  return `<div class="suhero"><span class="mbadge cmb">${esc(a.sym || a.id.slice(0, 2))}</span><div>
+      <p class="sutag">${esc(I.tag || a.name)}</p>
+      <p class="muted small">${esc(a.sector)} · priced per ${esc(a.unit)}</p></div></div>
+    <div class="sukpi prk">${tile('Price', price(a.px), 'per ' + esc(a.unit))}${tile('5 days', pct(c5), '', cls(c5))}${tile('Typical day', '±' + (a.vol * 100).toFixed(1) + '%')}${tile('Spread', '0.3%', 'each buy and sell')}</div>
+    <div class="susec"><h3>What it is</h3><dl class="sudl">
+      ${I.uses ? kv('Used for', esc(I.uses)) : ''}${I.from ? kv('Where it comes from', esc(I.from)) : ''}${I.buyers ? kv('Who buys it', esc(I.buyers)) : ''}</dl></div>
+    <div class="susec"><h3>Price range, last 20 days</h3><div class="surev">
+      <div class="crange"><span>${price(lo)}</span><div><i style="left:${pos}%"></i></div><span>${price(hi)}</span></div>
+      <small class="muted">Today ${price(a.px)}: ${pos <= 15 ? 'near the low' : pos >= 85 ? 'near the high' : 'in the middle'} of its 20-day range.</small></div></div>
+    <div class="susec"><h3>What moves it</h3><dl class="sudl">${drv.map(([l, t]) => kv(l, esc(t))).join('')}</dl></div>
+    ${stories.length ? `<div class="susec"><h3>News to watch for</h3><dl class="sudl">
+      ${kv('How often', freq.charAt(0).toUpperCase() + freq.slice(1) + ' that can move it')}
+      ${kv('Stories that push it up', esc(stories.flatMap(c => c.t[0][0] === a.id || c.t.find(([id, w]) => id === a.id)[1] > 0 ? c.up.map(x => x[0]) : c.down.map(x => x[0])).slice(0, 4).join(' · ')))}
+      ${kv('Stories that push it down', esc(stories.flatMap(c => c.t[0][0] === a.id || c.t.find(([id, w]) => id === a.id)[1] > 0 ? c.down.map(x => x[0]) : c.up.map(x => x[0])).slice(0, 4).join(' · ')))}
+      ${kv('Remember', 'Rumours and analyst reports aren\'t always right, and part of a move happens before you can trade.')}</dl></div>` : ''}
+    ${linked.size ? `<div class="susec"><h3>Linked markets</h3><dl class="sudl">${[...linked].map(([id, t]) => kv(nameOf(id), esc(t))).join('')}</dl></div>` : ''}
+    <div class="susec"><h3>The investment case</h3><div class="sucase">
+      <div class="pro"><h4>The case for</h4><ul>${pro.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing stands out</li>'}</ul></div>
+      <div class="con"><h4>What could go wrong</h4><ul>${con.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <p class="muted small">Built from the facts on this page. The news decides most big moves: reading it is up to you.</p></div>`;
+}
+
 // A coin's profile (owner). The case for and against uses only what really moves coin prices in the game:
 // regulation, trading cost, volatility, the scheduled upgrade and how concentrated holdings are. The
 // confidence index is shown as a chart, not called good or bad: reading it is part of the game.
@@ -155,7 +215,7 @@ export function assetSheet(G, id, S) {
   } else if (a.kind === 'crypto') {
     facts = null; // full profile below (coinProfile)
   } else {
-    facts = [fact('Price', `${price(a.px)} per ${esc(a.unit)}`), fact('Volatility', volLabel(a.vol), `Typical day ±${(a.vol * 100).toFixed(1)}%`), fact('What moves it', '', esc(MOVES[a.id] || ''))];
+    facts = null; // full profile below (comProfile)
   }
   const sp = spreadOf(a);
   const val = pos ? Math.round(pos.q * a.px * 100) : 0;
@@ -164,7 +224,7 @@ export function assetSheet(G, id, S) {
   <div class="sbody">
     <div class="bigrow"><span class="big">${price(a.px)}</span><span class="chg ${cls(t)}">${pct(t)} <span class="muted">1 day</span></span></div>
     ${chart}
-    ${facts ? `<div class="facts">${facts.join('')}</div>` : a.kind === 'share' ? shareProfile(W, a) : coinProfile(W, a)}
+    ${facts ? `<div class="facts">${facts.join('')}</div>` : a.kind === 'share' ? shareProfile(W, a) : a.kind === 'crypto' ? coinProfile(W, a) : comProfile(W, a)}
     ${pos ? `<div class="card inset"><h3>Your position</h3><ul class="rows">
       <li><span>Holding</span><b>${qty(pos.q)} ${a.kind === 'share' ? 'shares' : a.kind === 'crypto' ? 'coins' : esc(a.unit) + 's'}</b></li>
       <li><span>Average cost</span><b>${price(pos.cost / pos.q / 100)}</b></li>
