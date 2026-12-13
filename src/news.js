@@ -20,10 +20,50 @@ const DOWN = [
   ['{n} recalls a product line', 'The recall covers units sold this year.', 'confirmed'],
   ['Reports of delays at {n}', 'Customers are said to be waiting longer for deliveries.', 'rumour'],
 ];
-const OIL_UP = [['Supply disruption at a major pipeline', 'Output is reported to be offline for days.'], ['Producers agree to cut output', 'Members are said to back deeper cuts.']];
-const OIL_DOWN = [['Producers signal higher output', 'Several producers plan to raise supply.'], ['Demand worries weigh on oil', 'Shipping data points to slower demand.']];
-const GAS_UP = [['Cold snap forecast for next week', 'Forecasters expect temperatures well below normal.'], ['Outage at a major gas terminal', 'Imports are said to be disrupted.']];
-const GAS_DOWN = [['Mild weather expected to cut gas demand', 'Forecasts point to a warmer spell.'], ['Gas storage fuller than expected', 'Stocks are well above the seasonal average.']];
+// Commodity news: each story's claimed move hits the commodity and anything linked to it (t: [id, weight]).
+// A negative weight moves the other way (recession fears: metals down, gold up). Oil feeds into shares by
+// itself (airlines, carmakers, energy), so oil stories don't list shares. p: chance of a story each morning.
+const COM_NEWS = [
+  { p: 0.15, sz: [0.03, 0.05], t: [['OIL', 1]],
+    up: [['Supply disruption at a major pipeline', 'Output is reported to be offline for days.'], ['Producers agree to cut output', 'Members are said to back deeper cuts.'], ['Tensions rise in the Middle East', 'Traders fear shipping routes could be disrupted.']],
+    down: [['Producers signal higher output', 'Several producers plan to raise supply.'], ['Demand worries weigh on oil', 'Shipping data points to slower demand.'], ['Ceasefire eases Middle East tensions', 'Tankers are expected to return to normal routes.']] },
+  { p: 0.14, sz: [0.05, 0.08], t: [['GAS', 1], ['NSE', 0.15]],
+    up: [['Cold snap forecast for next week', 'Forecasters expect temperatures well below normal.'], ['Outage at a major gas terminal', 'Imports are said to be disrupted.']],
+    down: [['Unexpectedly warm winter forecast', 'Heating demand is expected to fall.'], ['Gas storage fuller than expected', 'Stocks are well above the seasonal average.']] },
+  { p: 0.05, sz: [0.04, 0.06], t: [['URAN', 1]],
+    up: [['Countries announce new nuclear power plants', 'Several governments plan to build reactors this decade.'], ['Flooding halts a large uranium mine', 'The operator expects weeks of lost output.']],
+    down: [['Reactor restarts delayed again', 'Safety reviews are taking longer than planned.'], ['Large uranium stockpile up for sale', 'A utility is said to be selling surplus fuel.']] },
+  { p: 0.05, sz: [0.03, 0.05], t: [['PLAT', 1], ['PALL', 0.7]],
+    up: [['Strikes spread at South African mines', 'Platinum and palladium output is affected.']],
+    down: [['Strike ends at platinum mines', 'Miners return to work this week.'], ['Carmakers use less palladium in exhausts', 'New designs cut the metal needed per car.']] },
+  { p: 0.06, sz: [0.02, 0.03], t: [['COPPER', 1], ['ALUM', 0.8], ['NICK', 0.8], ['PLAT', 0.3], ['GOLD', -0.4]],
+    up: [['Global growth forecasts raised', 'Economists expect factories to be busier next year.'], ['Stimulus plan announced in Asia', 'Spending on building and infrastructure is set to rise.']],
+    down: [['Recession fears grow', 'Economists cut their growth forecasts.'], ['Factory orders fall around the world', 'Surveys point to weaker demand for materials.']] },
+  { p: 0.07, sz: [0.03, 0.06], t: [['LITH', 1], ['NICK', 0.5], ['COPPER', 0.3], ['VLT', 0.4]],
+    up: [['Electric car sales boom', 'Carmakers report record orders for battery models.'], ['Battery makers plan new factories', 'Demand for battery metals is expected to rise.']],
+    down: [['Electric car sales slow', 'Buyers are holding back, dealers say.'], ['Cheaper battery chemistry gains ground', 'New designs need less lithium and nickel.']] },
+  { p: 0.05, sz: [0.04, 0.06], t: [['LITH', 1]],
+    up: [['Lithium mine shut after protests', 'Output is halted while talks continue.']],
+    down: [['New lithium mines come online', 'Supply is set to rise sharply this year.']] },
+  { p: 0.05, sz: [0.03, 0.05], t: [['NICK', 1]],
+    up: [['Export curbs on nickel ore announced', 'A big producer wants more processing at home.']],
+    down: [['Top producer raises nickel output', 'New smelters have started up.']] },
+  { p: 0.05, sz: [0.03, 0.04], t: [['ALUM', 1]],
+    up: [['Power cuts hit aluminium smelters', 'Energy shortages have forced plants to slow.']],
+    down: [['Aluminium stockpiles build up', 'Warehouses report rising stocks.']] },
+  { p: 0.08, sz: [0.05, 0.07], t: [['COFFEE', 1]],
+    up: [['Drought hits Brazil\'s coffee farms', 'Harvest forecasts have been cut.'], ['Frost damages coffee crops', 'Growers are still counting the losses.']],
+    down: [['Bumper coffee harvest expected', 'Good weather has helped the crop.'], ['Rain eases Brazilian drought', 'Growers say the crop is recovering.']] },
+  { p: 0.07, sz: [0.05, 0.07], t: [['COCOA', 1]],
+    up: [['Poor cocoa harvest in West Africa', 'Chocolate makers face higher costs.'], ['Disease spreads on cocoa farms', 'Growers report damaged trees.']],
+    down: [['Cocoa crop better than feared', 'Exporters expect more beans this season.'], ['Chocolate demand slows', 'Makers are buying less cocoa after price rises.']] },
+  { p: 0.07, sz: [0.03, 0.05], t: [['WHEAT', 1], ['CORN', 0.5]],
+    up: [['Heatwave threatens grain crops', 'Yields could fall across major growing regions.'], ['Grain export ban announced', 'A large exporter is keeping its harvest at home.']],
+    down: [['Record grain harvest forecast', 'Farmers expect one of the best years on record.'], ['Grain shipping corridor reopens', 'Exports are expected to resume.']] },
+  { p: 0.05, sz: [0.04, 0.05], t: [['SUGAR', 1]],
+    up: [['Weak monsoon hits Indian sugar cane', 'Output is expected to fall.']],
+    down: [['Sugar output beats forecasts', 'Mills report a strong crushing season.']] },
+];
 const COIN_UP = [
   ['{n} to be listed on a major exchange', 'The listing would open it to many more buyers.', 'rumour'],
   ['Payments firm adds {n} at checkout', 'Customers will be able to pay with it from next month.', 'confirmed'],
@@ -68,21 +108,15 @@ export function makeShocks(W, r) {
     news.push(it);
     out.push({ targets: [{ id: co.id, w: 1 }], m, src, real, news: it.id });
   }
-  if (r() < 0.15) {
-    const up = r() < 0.5, [h, desc] = pick(r, up ? OIL_UP : OIL_DOWN);
+  for (const c of COM_NEWS) {
+    if (r() >= c.p) continue;
+    const up = r() < 0.5, [h, desc] = pick(r, up ? c.up : c.down);
     const src = pick(r, ['confirmed', 'analyst', 'rumour']);
-    const m = (up ? 1 : -1) * (0.03 + 0.05 * r());
-    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['OIL'], dir: up ? 1 : -1 });
+    const m = (up ? 1 : -1) * (c.sz[0] + c.sz[1] * r());
+    const targets = c.t.map(([id, w]) => ({ id, w }));
+    const it = item(W, { type: 'commodity', head: h, desc, src, rel: targets.filter(t => Math.abs(t.w) >= 0.25 || W.A[t.id].kind === 'share').map(t => t.id), dir: up ? 1 : -1 });
     news.push(it);
-    out.push({ targets: [{ id: 'OIL', w: 1 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
-  }
-  if (r() < 0.14) {
-    const up = r() < 0.5, [h, desc] = pick(r, up ? GAS_UP : GAS_DOWN);
-    const src = pick(r, ['confirmed', 'analyst', 'rumour']);
-    const m = (up ? 1 : -1) * (0.05 + 0.08 * r());
-    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['GAS'], dir: up ? 1 : -1 });
-    news.push(it);
-    out.push({ targets: [{ id: 'GAS', w: 1 }, { id: 'NSE', w: 0.15 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
+    out.push({ targets, m, src, real: r() < SOURCES[src].rel, news: it.id });
   }
   if (r() < 0.4) {
     const co = pick(r, W.coins), up = r() < 0.5;
@@ -220,6 +254,17 @@ const CORP = [
   ['{n} wins an industry award', 'Judges praised its customer service.'],
 ];
 const COM = [
+  ['Platinum jewellery sales steady in Asia', 'Retailers report normal trading.', 'PLAT'],
+  ['Palladium recycling volumes edge up', 'More old catalytic converters are being collected.', 'PALL'],
+  ['Uranium buyers sign routine supply deals', 'Utilities are restocking as usual.', 'URAN'],
+  ['Aluminium premiums little changed in Europe', 'Buyers say supply is adequate.', 'ALUM'],
+  ['Lithium producers report quarterly volumes', 'Shipments were close to plan.', 'LITH'],
+  ['Nickel trading volumes thin', 'Dealers describe a quiet market.', 'NICK'],
+  ['Wheat planting under way in the north', 'Farmers report normal progress.', 'WHEAT'],
+  ['Coffee roasters hold their prices', 'Cafés say customers are paying current prices.', 'COFFEE'],
+  ['Cocoa grinding figures due next week', 'The data shows how much cocoa is being processed.', 'COCOA'],
+  ['Sugar mills report steady deliveries', 'Crushing is running to schedule.', 'SUGAR'],
+  ['Corn crop condition rated average', 'The weekly survey shows little change.', 'CORN'],
   ['Gold traders wait for the next inflation figure', 'Volumes were light in early trading.', 'GOLD'],
   ['Copper stocks at warehouses little changed', 'Exchange data shows inventories flat on the week.', 'COPPER'],
   ['Oil tanker rates edge higher', 'Shipping brokers report steady bookings.', 'OIL'],
@@ -255,7 +300,7 @@ export function flavourNews(W) {
   }
   for (const c of shuffle(r, W.cos.filter(c => c.target).slice()).slice(0, r() < 0.6 ? 2 : 1)) add('company', `Analysts' average target for ${c.name} is £${c.target.toFixed(2)}`, `The shares are at £${c.px.toFixed(2)}. Targets are updated weekly.`, 'analyst', [c.id]);
   // commodities
-  for (const [h, d, id] of shuffle(r, COM.slice()).slice(0, 1 + Math.floor(r() * 2))) add('commodity', fill(h, ''), d, 'confirmed', [id]);
+  for (const [h, d, id] of shuffle(r, COM.slice()).slice(0, 2 + Math.floor(r() * 3))) add('commodity', fill(h, ''), d, 'confirmed', [id]);
   const g = W.A.GOLD; if (g && r() < 0.5) { const w = g.hist[g.hist.length - 1] / g.hist[Math.max(0, g.hist.length - 6)] - 1; add('commodity', `Gold ${w >= 0 ? 'up' : 'down'} ${Math.abs(w * 100).toFixed(1)}% over five days`, 'Measured on closing prices.', 'data', ['GOLD']); }
   // crypto
   for (const c of shuffle(r, W.coins.slice()).slice(0, 1 + Math.floor(r() * 2))) { const [h, d] = pick(r, CRY); add('crypto', fill(h, c.name), d, 'confirmed', h.includes('{n}') ? [c.id] : []); }

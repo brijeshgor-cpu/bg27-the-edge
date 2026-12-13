@@ -397,6 +397,7 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 .msort { color: var(--mut); font-size: 15px; display: flex; align-items: center; gap: 2px; }
 .mhead2 { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--mut); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .mhead2 b { color: var(--ink); font-weight: 600; }
+.mhead2 > span { white-space: nowrap; }
 .mnote { margin: 10px 0 0; }
 .mlist { list-style: none; margin: 0 0 16px; padding: 0; }
 .mlist li { border-bottom: 1px solid var(--line); }
@@ -423,3 +424,48 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 }
 @media (max-width: 360px) { .mspark { display: none; } .mlist li > button { grid-template-columns: auto minmax(0, 1fr) 78px; } }
 @media (min-width: 1001px) { .mtools, .mhead2, .mlist { max-width: 860px; } }
+
+/* Commodity group headings in the Markets list */
+.mlist li.mgrp { display: flex; align-items: center; gap: 8px; padding: 18px 2px 8px; color: var(--mut); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.mlist li.mgrp small { font-weight: 500; color: var(--dim); }
+.mlist li.mgrp svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mlist li.mgrp[hidden], .mlist li[hidden] { display: none; }
+
+/* News, owner's redesign: icon tabs, a lead story, sections by area, story cards */
+.nc-shares { --nc: var(--c-sh); } .nc-commodities { --nc: var(--c-cm); } .nc-crypto { --nc: var(--c-cr); }
+.nc-ventures { --nc: var(--c-pp); } .nc-sports { --nc: var(--c-fb); } .nc-economy { --nc: var(--c-pr); }
+.ntabs button { position: relative; min-width: 84px; }
+.ntabs em { position: absolute; top: 6px; right: 10px; font-style: normal; font-size: 11px; font-weight: 600; color: var(--mut); background: var(--pan2, var(--pan)); border: 1px solid var(--line2); border-radius: 99px; padding: 0 6px; line-height: 17px; }
+.nbadge { width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; flex: none; color: var(--nc); background: color-mix(in srgb, var(--nc) 14%, transparent); }
+.nbadge svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nstory { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.nstory:last-child { border-bottom: 0; }
+.nstory h3 { margin: 4px 0 4px; font-size: 16px; line-height: 1.3; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.nstory p { margin: 0 0 10px; color: var(--mut); font-size: 14px; line-height: 1.45; }
+.nkick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.nkick > span:not(.nbadge):not(.ndot) { color: var(--nc); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; font-size: 11.5px; }
+.nkick time { font-variant-numeric: tabular-nums; }
+.nfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; }
+.npill i { font-style: normal; font-weight: 600; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.ntop { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
+.ntop .nstory { background: var(--pan); border: 1px solid var(--line2); border-radius: 16px; padding: 18px; }
+.ntop .nstory.lead { position: relative; overflow: hidden; padding: 22px; background: linear-gradient(160deg, color-mix(in srgb, var(--nc) 16%, var(--pan)) 0%, var(--pan) 60%); }
+.ntop .nstory.lead h3 { font-size: 23px; line-height: 1.22; margin: 10px 0 8px; }
+.ntop .nstory.lead p { font-size: 15px; }
+.nside { display: grid; gap: 16px; align-content: start; }
+.nsecs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+.nsec { background: var(--pan); border: 1px solid var(--line2); border-radius: 16px; padding: 6px 18px 4px; }
+.nsec > header { display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; }
+.nsec > header h2 { margin: 0; font-size: 17px; }
+.nsec > header small { color: var(--dim); font-size: 13px; }
+.nsee { margin-left: auto; font-size: 14px; }
+.nfeed { background: var(--pan); border: 1px solid var(--line2); border-radius: 16px; padding: 4px 18px; margin-bottom: 16px; }
+.earlier .nfeed { background: none; border: 0; padding: 0; }
+.earlier summary small { margin-left: 6px; }
+@media (max-width: 1000px) { .ntop, .nsecs { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .ntop { gap: 12px; } .nside { gap: 12px; }
+  .ntop .nstory.lead { padding: 18px; } .ntop .nstory.lead h3 { font-size: 20px; }
+  .nsec, .nfeed { padding-left: 14px; padding-right: 14px; }
+  .ntabs button { min-width: 76px; }
+}

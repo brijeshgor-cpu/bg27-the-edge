@@ -8,7 +8,7 @@ import { todayView, marketsView, portfolioView, recordsView, historyView, betRes
 import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet } from './ui/sheet.js';
 import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
 
-const S = { view: 'today', mt: 'shares', sec: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
+const S = { view: 'today', mt: 'shares', sec: 'All', grp: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
 const $ = s => document.querySelector(s);
 const main = $('#main'), sheetEl = $('#sheet'), scrim = $('#scrim'), modal = $('#modal'), toastEl = $('#toast');
 
@@ -257,12 +257,15 @@ main.addEventListener('input', e => {
   if (e.target.id !== 'mq') return;
   const q = e.target.value.trim().toLowerCase();
   let n = 0;
-  for (const li of main.querySelectorAll('.mlist > li')) { const hit = !q || li.dataset.q.includes(q); li.hidden = !hit; n += hit; }
+  const rows = [...main.querySelectorAll('.mlist > li[data-q]')];
+  for (const li of rows) { const hit = !q || li.dataset.q.includes(q); li.hidden = !hit; n += hit; }
+  for (const h of main.querySelectorAll('.mlist > li.mgrp')) h.hidden = !rows.some(li => !li.hidden && li.dataset.g === h.dataset.g);
   const c = $('#mcount'); if (c) c.textContent = n;
   const none = $('#mnone'); if (none) none.hidden = n > 0;
 });
 main.addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.sel;
   if (k === 'sec') { S.sec = e.target.value; render(); }
+  else if (k === 'grp') { S.grp = e.target.value; render(); }
   else if (k === 'sort') { S.sort = e.target.value; render(); }
 });

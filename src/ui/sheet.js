@@ -17,7 +17,18 @@ const MOVES = {
   OIL: 'Driven by supply news and, to a lesser degree, the wider market. Energy shares rise with it; airlines and carmakers suffer.',
   COPPER: 'Follows the economy: stronger growth and rising markets lift demand.',
   SILVER: 'Moves with gold most days, and partly with copper because industry uses it too.',
-  GAS: 'Swings with weather forecasts and supply news. The most volatile commodity here; energy shares feel it a little.',
+  GAS: 'Swings with weather forecasts and supply news. One of the most volatile commodities here; energy shares feel it a little.',
+  PLAT: 'Partly a precious metal (follows gold), partly industrial: carmakers use it. Mine strikes move it.',
+  PALL: 'Used mostly in car exhausts. Follows platinum, and moves on mine supply and carmakers\' demand.',
+  URAN: 'Fuel for nuclear power. Moves on reactor plans and mine supply rather than the daily market mood.',
+  ALUM: 'An industrial metal: follows the economy, and smelter power costs.',
+  LITH: 'A battery metal: driven by electric car sales and new mine supply. The most volatile metal here.',
+  NICK: 'Used in steel and batteries: follows the economy, electric car demand and export rules.',
+  WHEAT: 'Moves on weather, harvests and export rules. Corn tends to follow it.',
+  CORN: 'Follows wheat partly, and its own harvest and weather news.',
+  COFFEE: 'Swings on weather in the big growing countries: droughts and frosts cut supply.',
+  COCOA: 'Driven by West African harvests and crop disease. Volatile.',
+  SUGAR: 'Moves on cane harvests and monsoon rains; partly linked to corn.',
 };
 
 export function assetSheet(G, id, S) {
@@ -59,7 +70,7 @@ export function assetSheet(G, id, S) {
   const sp = spreadOf(a);
   const val = pos ? Math.round(pos.q * a.px * 100) : 0;
   const side = S.side === 'sell' && pos ? 'sell' : 'buy';
-  return `${head(esc(a.name), `${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities')} · ${esc(a.id)}`)}
+  return `${head(esc(a.name), `${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities · ' + a.sector)} · ${esc(a.id)}`)}
   <div class="sbody">
     <div class="bigrow"><span class="big">${price(a.px)}</span><span class="chg ${cls(t)}">${pct(t)} <span class="muted">1 day</span></span></div>
     ${chart}

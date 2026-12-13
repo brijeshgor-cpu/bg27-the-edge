@@ -39,12 +39,26 @@ export const COMPANIES = [
   { id: 'SOL', pe: 30, name: 'Solenne Renewables', sector: 'Renewables', p: 18.3, sh: 5, rev: 2.9, mg: 0.11, gr: 0.22, debt: 1.3, vol: 0.03, beta: 1.1, s: { rate: -1, conf: 0.1, oil: 0.3, reg: 0.6, growth: 0.4 } },
 ];
 
+// Commodities by group (owner's list, 16). sym: badge. Daily drivers: m (market mood), g (growth news), rt (rate surprises);
+// follow: a share of other commodities' moves (silver follows gold, corn follows wheat). Supply news moves them too (news.js).
+export const COM_GROUPS = ['Precious metals', 'Energy', 'Industrial metals', 'Agriculture'];
 export const COMMODITIES = [
-  { id: 'GOLD', name: 'Gold', unit: 'ounce', p: 2180, vol: 0.008 },
-  { id: 'OIL', name: 'Oil', unit: 'barrel', p: 78, vol: 0.017 },
-  { id: 'COPPER', name: 'Copper', unit: 'tonne', p: 8650, vol: 0.012 },
-  { id: 'SILVER', name: 'Silver', unit: 'ounce', p: 25.4, vol: 0.013 },
-  { id: 'GAS', name: 'Natural gas', unit: 'therm', p: 0.92, vol: 0.03 },
+  { id: 'GOLD', name: 'Gold', grp: 'Precious metals', sym: 'Au', unit: 'ounce', p: 2180, vol: 0.008, m: -0.25, rt: -0.06 },
+  { id: 'SILVER', name: 'Silver', grp: 'Precious metals', sym: 'Ag', unit: 'ounce', p: 25.4, vol: 0.013, follow: { GOLD: 0.7, COPPER: 0.25 } },
+  { id: 'PLAT', name: 'Platinum', grp: 'Precious metals', sym: 'Pt', unit: 'ounce', p: 760, vol: 0.013, m: 0.15, follow: { GOLD: 0.35 } },
+  { id: 'PALL', name: 'Palladium', grp: 'Precious metals', sym: 'Pd', unit: 'ounce', p: 820, vol: 0.019, m: 0.2, follow: { PLAT: 0.5 } },
+  { id: 'OIL', name: 'Brent crude oil', grp: 'Energy', sym: 'Oil', unit: 'barrel', p: 78, vol: 0.017, m: 0.3 },
+  { id: 'GAS', name: 'Natural gas', grp: 'Energy', sym: 'Gas', unit: 'therm', p: 0.92, vol: 0.03, m: 0.2 },
+  { id: 'URAN', name: 'Uranium', grp: 'Energy', sym: 'U', unit: 'pound', p: 68, vol: 0.018, m: 0.05 },
+  { id: 'COPPER', name: 'Copper', grp: 'Industrial metals', sym: 'Cu', unit: 'tonne', p: 8650, vol: 0.012, m: 0.6, g: 0.15 },
+  { id: 'ALUM', name: 'Aluminium', grp: 'Industrial metals', sym: 'Al', unit: 'tonne', p: 1820, vol: 0.011, m: 0.5, g: 0.12 },
+  { id: 'LITH', name: 'Lithium', grp: 'Industrial metals', sym: 'Li', unit: 'tonne', p: 10400, vol: 0.025, m: 0.4, g: 0.1 },
+  { id: 'NICK', name: 'Nickel', grp: 'Industrial metals', sym: 'Ni', unit: 'tonne', p: 13200, vol: 0.017, m: 0.5, g: 0.12 },
+  { id: 'WHEAT', name: 'Wheat', grp: 'Agriculture', sym: 'Wh', unit: 'tonne', p: 190, vol: 0.014 },
+  { id: 'COFFEE', name: 'Coffee', grp: 'Agriculture', sym: 'Cof', unit: 'pound', p: 2.85, vol: 0.021 },
+  { id: 'COCOA', name: 'Cocoa', grp: 'Agriculture', sym: 'Coc', unit: 'tonne', p: 6400, vol: 0.024 },
+  { id: 'CORN', name: 'Corn', grp: 'Agriculture', sym: 'Crn', unit: 'tonne', p: 160, vol: 0.013, follow: { WHEAT: 0.45 } },
+  { id: 'SUGAR', name: 'Sugar', grp: 'Agriculture', sym: 'Sug', unit: 'tonne', p: 420, vol: 0.015, follow: { CORN: 0.15 } },
 ];
 
 // Fictional cryptocurrencies. spread: liquidity (the cost of each trade). reg: exposure to regulation.

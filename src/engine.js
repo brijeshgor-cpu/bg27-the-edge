@@ -6,7 +6,7 @@ import { status as vStatus, outlook } from './ventures.js';
 import { expectedReturn, spreadOf, dqScore, maxDrawdown, profile } from './quality.js';
 import { predById } from './predictions.js';
 
-export const SAVE_VERSION = 2; // 2: Phase 2 markets (the world from a seed changed, so v1 games can't be rebuilt)
+export const SAVE_VERSION = 3; // 2: Phase 2 markets; 3: 16 commodities (the world from a seed changed, so older games can't be rebuilt)
 
 export function newGame(seed, opts = {}) {
   const W = createWorld(seed, opts.days || DAYS);

@@ -32,10 +32,12 @@ export function helpView() {
     <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>
     <li>Some companies pay a <b>dividend</b> on a set day: a cash payment to holders at the close the day before.</li>
     <li>On results day, the price jumps or drops depending on how results compare with what the market expected.</li></ul>`)}
-  ${sec('commodities', `<p>Gold, oil, copper, silver and natural gas. Buy and sell any day.</p>
-    <ul class="howl"><li>Gold tends to hold up when markets are nervous. Silver follows gold, and partly copper.</li>
-    <li>Oil and gas move on supply news (pipelines, output cuts, weather). Gas is the most volatile.</li>
-    <li>Copper follows the economy's growth.</li></ul>`)}
+  ${sec('commodities', `<p>16 commodities in four groups. Buy and sell any day (${pc(SPREAD.commodity)} spread).</p>
+    <ul class="howl"><li><b>Precious metals</b> (gold, silver, platinum, palladium): gold tends to hold up when markets are nervous and slips when rates rise unexpectedly. Silver follows gold; platinum and palladium are partly industrial.</li>
+    <li><b>Energy</b> (Brent crude oil, natural gas, uranium): supply news, weather and politics. Oil feeds into shares: energy companies rise with it; airlines, travel and carmakers suffer.</li>
+    <li><b>Industrial metals</b> (copper, aluminium, lithium, nickel): follow the economy's growth. Lithium and nickel also follow electric car demand.</li>
+    <li><b>Agriculture</b> (wheat, coffee, cocoa, sugar, corn): weather and harvests. Corn follows wheat partly.</li>
+    <li>Watch the news: a drought, a strike or a warm winter can move a commodity, and some stories touch several (recession fears hit metals; electric car news touches lithium, nickel, copper and carmakers).</li></ul>`)}
   ${sec('crypto', `<p>Five fictional coins. Buy and sell any day, but they move several times as much as shares and each trade costs a wider spread (0.4% to 1.2%, shown on each coin).</p>
     <ul class="howl"><li>Prices follow overall crypto mood, each coin's <b>confidence index</b>, adoption news, regulation and outages.</li>
     <li>Three coins have a planned <b>network upgrade</b>: test results in the news hint at whether it will go live on time.</li></ul>`)}

@@ -62,7 +62,7 @@ still lose and a poor one can still win.
 | Market | Contents | How you profit | Liquidity |
 |---|---|---|---|
 | Shares | About 15 fictional companies across Technology, AI, Banking, Retail, Energy, Healthcare, Automotive, Property, Travel and Renewables | Price moves, plus dividends on set days | Buy and sell any day. Fractional shares allowed |
-| Commodities | Gold, oil, copper, silver (follows gold, partly copper), natural gas (most volatile; supply news) | Price moves | Buy and sell any day |
+| Commodities (16, owner's list) | Precious metals: gold, silver, platinum, palladium · Energy: Brent crude oil, natural gas, uranium · Industrial metals: copper, aluminium, lithium, nickel · Agriculture: wheat, coffee, cocoa, sugar, corn. Daily drivers per commodity in `data.js` (market mood, growth, rate surprises, followers: silver→gold/copper, palladium→platinum, corn→wheat, sugar→corn). Supply and demand stories (`COM_NEWS` in `news.js`: drought, Middle East tensions, EV boom, recession fears, poor cocoa harvest, warm winter…) move a commodity and anything linked (EV news: lithium, nickel, copper, Volta Motors; recession: metals down, gold up; oil feeds airlines, travel, carmakers and energy shares) | Price moves | Buy and sell any day |
 | Crypto (Phase 2) | 5 fictional coins: Lumencoin, Aurex, Pyxel, Nimbus Chain, Kitecoin | Price moves driven by market mood, a public confidence index, adoption, regulation news and network upgrades (3 coins have a network upgrade; test results come in the news) | Any day, wider spread per coin (0.4–1.2%) |
 | Property (Phase 2) | 6 development projects in UK cities, rounds opening days 1, 4, 8, 12, 16, 20 for 4 days, completing by day 30 | Stake back plus the target return if on time; less if late (30% of the return), overrun (85% back) or the developer fails (45% back) | Locked until completion, valued at cost |
 | Start-ups (Phase 2) | 5 fictional start-ups, rounds opening days 2, 7, 12, 17, 22, minimum £250 | At the milestone the stake is revalued: ×3, ×1.4, ×1, ×0.4 or ×0 | Locked until the milestone, valued at cost |
@@ -216,6 +216,7 @@ Sensitivity tests on the main parameters, with the assumptions written down here
 
 ### After Phase 2: news, more sports, History and Help (owner's requests)
 
+- **News tab, redesigned (owner):** icon tabs with counts (like Markets); on All a lead story and two top stories (picked by kind, never by hidden truth or size), then a card per area with its latest 4 stories and See all; each story shows a category label, a morning time (05:30–08:59, fixed by its id), headline, description, source, and the markets it mentions with today's move. Today's briefing and detail pages use the same story layout.
 - **News tab** (`src/ui/news.js`, `#news-{all|shares|commodities|crypto|ventures|sports|economy}`): about 20–30 stories a
   morning, grouped by area under All. The owner tried a "What it means" line and leads list and removed them: they made
   it too obvious. Stories are shown as written with their source label only; how reliable each source is lives in the

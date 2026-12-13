@@ -25,6 +25,7 @@ and update it first whenever a decision changes.
   published before an event may reveal its outcome.
 - Money is integer pennies. Every transaction goes in the log, and the log must rebuild the portfolio exactly.
 - Every bet settles by day 30.
+- 16 commodities in four groups (`COMMODITIES`, `COM_GROUPS` in `data.js`; drivers m/g/rt/follow applied in `closeAssets`); commodity stories in `COM_NEWS` (`news.js`) with linked targets. SAVE_VERSION 3 (the world from a seed changed).
 - Prediction markets were removed from the game (owner). `src/predictions.js` still runs the economy and company events (they drive prices and news), and `predSheet`/the engine's prediction bets stay only so old saves settle.
 - Markets list (owner's mock-up): `assetList()` in `views.js` (icon tabs `MTABS`, `#mq` search filters rows in `app.js` without a redraw, `select[data-sel]` sets `S.sec`/`S.sort`). Styles `.mtabs`, `.mlist`, `.mbadge`, `.mspark` at the end of `css/app.css`.
 - The engine modules don't touch the DOM. The UI reads state and calls actions, so `test/sim.mjs` runs the same code.

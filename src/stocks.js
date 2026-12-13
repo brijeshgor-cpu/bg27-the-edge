@@ -30,7 +30,7 @@ export function initAssets(W) {
   });
   W.com = COMMODITIES.map(c => {
     const p = round4(c.p * Math.exp(0.1 * normal(r)));
-    return { id: c.id, name: c.name, unit: c.unit, kind: 'commodity', sector: 'Commodities', vol: c.vol, px: p, close: p, prev: p, hist: preHistory(W.seed, c.id, p, c.vol, 0) };
+    return { id: c.id, name: c.name, unit: c.unit, kind: 'commodity', sector: c.grp, sym: c.sym, drv: c, vol: c.vol, px: p, close: p, prev: p, hist: preHistory(W.seed, c.id, p, c.vol, 0) };
   });
   W.coins = COINS.map(c => {
     const p = round4(c.p * Math.exp(0.2 * normal(r)));
@@ -73,14 +73,13 @@ export function closeAssets(W, ctx) {
   for (const c of W.com) {
     const r = rng(W.seed, 'cm:' + c.id + ':' + d);
     let x = c.vol * normal(r) + (shockClose[c.id] || 0);
-    if (c.id === 'GOLD') x += 0.0001 - 0.25 * M - 0.06 * rateSurp + 0.002 * Math.max(0, ctx.dRu);
-    if (c.id === 'OIL') x += 0.3 * M;
-    if (c.id === 'COPPER') x += 0.6 * M + 0.15 * dG;
-    if (c.id === 'GAS') x += 0.2 * M;
+    const k = c.drv;
+    x += (k.m || 0) * M + (k.g || 0) * dG + (k.rt || 0) * rateSurp;
+    if (c.id === 'GOLD') x += 0.0001 + 0.002 * Math.max(0, ctx.dRu);
     ret[c.id] = x;
   }
-  // silver follows gold and, more loosely, copper
-  ret.SILVER += 0.7 * ret.GOLD + 0.25 * ret.COPPER;
+  // followers, in list order (silver follows gold and copper, palladium platinum, corn wheat)
+  for (const c of W.com) for (const [id, w] of Object.entries(c.drv.follow || {})) ret[c.id] += w * ret[id];
   for (const c of W.com) ret[c.id] = Math.max(-0.4, ret[c.id]);
   // crypto: the market, a shared crypto mood, each coin's confidence, and its own noise
   const K = 0.018 * normal(rng(W.seed, 'crypto:' + d));

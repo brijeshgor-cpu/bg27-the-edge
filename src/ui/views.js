@@ -4,11 +4,12 @@ import { todayNews } from '../world.js';
 import { table, fixturesFor } from '../football.js';
 import { pe } from '../stocks.js';
 import { status as vStatus } from '../ventures.js';
-import { START_CASH, SOURCES } from '../data.js';
+import { START_CASH, SOURCES, COM_GROUPS } from '../data.js';
 import { esc, money, money0, signed, signed0, price, pct, pctPlain, cls, qty, ord, srcChip, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark, allocBar, bars } from './charts.js';
 import { runs, bestRuns, ghost } from '../records.js';
 import { SPORTS, runnerOf, f1Table } from '../sports.js';
+import { storyList } from './news.js';
 
 // change since the close one day before yesterday's close: yesterday's move plus this morning's open
 export const day1 = a => a.px / a.hist[a.hist.length - 2] - 1;
@@ -49,12 +50,7 @@ export function relLink(W, id) {
 }
 const shortQ = p => p.type === 'rate' ? 'Rate decision' : p.type === 'infl' ? 'Inflation' : p.type === 'gdp' ? 'Growth' : p.kind === 'earn' ? 'Results' : p.kind === 'appr' ? 'Approval' : p.kind === 'upgrade' ? 'Upgrade' : 'Launch';
 
-export function newsList(W, items, empty = 'No news.') {
-  if (!items.length) return `<p class="muted">${esc(empty)}</p>`;
-  return `<ul class="news">${items.map(n => `<li>
-    <div class="nh">${esc(n.head)}</div><div class="nd">${esc(n.desc)}</div>
-    <div class="nm"><span>${esc(dayLabel(n.day, W.day))}</span>${srcChip(n.src)}${(n.rel || []).map(id => relLink(W, id)).join('')}</div></li>`).join('')}</ul>`;
-}
+export function newsList(W, items, empty = 'No news.') { return storyList(W, items, empty); }
 
 function nwChart(G, h = 200) {
   const P = G.P;
@@ -125,7 +121,7 @@ function moversHTML(G) {
   const up = [];
   if (W.matches.length) up.push({ open: 'go:markets-sports-football', name: `${W.matches.length} football matches`, mkt: 'Sports', val: 'Today', cls: '' });
   for (const ev of (W.events || []).filter(e => e.day >= W.day && e.day - W.day <= 1)) up.push({ open: ev.day === W.day ? 'event:' + ev.id : 'go:markets-sports-' + ev.sport, name: ev.title, mkt: SPORTS[ev.sport], val: dayLabel(ev.day, W.day) });
-  for (const m of W.preds.filter(p => p.type && p.status !== 'settled' && p.day >= W.day && p.day - W.day <= 3)) up.push({ open: 'go:news-economy', name: { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], mkt: 'Economy', val: dayLabel(m.day, W.day) });
+  for (const m of W.preds.filter(p => ['rate', 'infl', 'gdp'].includes(p.type) && p.status !== 'settled' && p.day >= W.day && p.day - W.day <= 3)) up.push({ open: 'go:news-economy', name: { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], mkt: 'Economy', val: dayLabel(m.day, W.day) });
   for (const c of W.cos.filter(c => c.earnDay >= W.day && c.earnDay - W.day <= 3)) up.push({ open: 'asset:' + c.id, name: `${c.name} results`, mkt: 'Shares', val: dayLabel(c.earnDay, W.day) });
   for (const v of W.ventures) {
     const st = vStatus(W, v);
@@ -165,6 +161,10 @@ const ICONS = {
   crypto: '<path d="M8 4v16M11 4v2M11 18v2M8 6h6a3 3 0 0 1 0 6H8M8 12h7a3 3 0 0 1 0 6H8"/>',
   property: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   startups: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 15l-3-3 5-7c2.5-2.5 6-3 9-3 0 3-.5 6.5-3 9l-7 5zM14.5 9.5h.01M6 12l-3 0 2.5-3h4M12 18v3l3-2.5v-4"/>',
+  'Precious metals': '<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18 3-18M6 3l3 6 3-6 3 6 3-6"/>',
+  Energy: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 11h10M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+  'Industrial metals': '<path d="M3 21V9l5 4V9l5 4V5h3l1-2h2l1 2v16zM3 21h18M7 17h1M11 17h1M15 17h1"/>',
+  Agriculture: '<path d="M12 21V8M12 12c-3 0-5-2-5-5 3 0 5 2 5 5zM12 12c3 0 5-2 5-5-3 0-5 2-5 5zM12 17c-3 0-5-2-5-5 3 0 5 2 5 5zM12 17c3 0 5-2 5-5-3 0-5 2-5 5zM12 8c-1.5-1-2-3-1-5 1.5 1 2 3 1 5z"/>',
   sports: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10zM12 3v4M21 10l-5 0M3 10h5M7.5 19.5L9.5 15M16.5 19.5l-2-4.5"/>',
 };
 const MTABS = [['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property'], ['startups', 'Start-ups'], ['sports', 'Sports']];
@@ -177,7 +177,7 @@ export function marketsView(G, S) {
     ${body}`;
 }
 
-const initials = a => a.kind === 'crypto' ? a.id : a.kind === 'commodity' ? ({ GOLD: 'Au', SILVER: 'Ag', COPPER: 'Cu', OIL: 'Oil', GAS: 'Gas' }[a.id] || a.id.slice(0, 2))
+const initials = a => a.kind === 'crypto' ? a.id : a.kind === 'commodity' ? (a.sym || a.id.slice(0, 2))
   : a.name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 // A sparkline with a soft fill under the line (gradients defined once per list).
@@ -195,23 +195,30 @@ function assetList(G, all, S, kind) {
   const sorts = { name: ['Name', (a, b) => a.name.localeCompare(b.name)], today: ['Today\'s change', (a, b) => day1(b) - day1(a)], five: ['5-day change', (a, b) => ch5(b) - ch5(a)],
     price: ['Price', (a, b) => b.px - a.px], held: ['Your holdings', (a, b) => held(b) - held(a)], ...(kind === 'shares' ? { pe: ['P/E, lowest first', (a, b) => (pe(a) ?? 1e9) - (pe(b) ?? 1e9)] } : {}) };
   const sort = sorts[S.sort] ? S.sort : 'name';
-  const list = all.filter(a => kind !== 'shares' || S.sec === 'All' || a.sector === S.sec).slice().sort(sorts[sort][1]);
+  const grp = COM_GROUPS.includes(S.grp) ? S.grp : 'All';
+  const list = all.filter(a => kind === 'shares' ? S.sec === 'All' || a.sector === S.sec : kind === 'commodities' ? grp === 'All' || a.sector === grp : true).slice().sort(sorts[sort][1]);
+  // commodities sorted by name show under their group headings (owner's four groups)
+  const grouped = kind === 'commodities' && sort === 'name';
+  if (grouped) list.sort((a, b) => COM_GROUPS.indexOf(a.sector) - COM_GROUPS.indexOf(b.sector) || a.name.localeCompare(b.name));
   const noun = { shares: ['company', 'companies'], commodities: ['commodity', 'commodities'], crypto: ['coin', 'coins'] }[kind];
   const title = { shares: 'Shares', commodities: 'Commodities', crypto: 'Crypto' }[kind];
   const note = kind === 'crypto' ? '<p class="muted small mnote">Crypto moves several times as much as shares, and each trade costs a wider spread.</p>' : '';
-  return `<div class="mtools"><label class="msearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="mq" type="search" placeholder="Search ${title.toLowerCase()}" autocomplete="off" aria-label="Search ${title.toLowerCase()}"></label>
+  return `<div class="mtools"><label class="msearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="mq" type="search" placeholder="Search" autocomplete="off" aria-label="Search ${title.toLowerCase()}"></label>
+      ${kind === 'commodities' ? `<label class="msel"><select data-sel="grp" aria-label="Group">${['All', ...COM_GROUPS].map(g => `<option value="${esc(g)}" ${grp === g ? 'selected' : ''}>${g === 'All' ? 'All groups' : esc(g)}</option>`).join('')}</select></label>` : ''}
       ${kind === 'shares' ? `<label class="msel"><select data-sel="sec" aria-label="Sector">${SECTORS.map(s => `<option value="${esc(s)}" ${S.sec === s ? 'selected' : ''}>${s === 'All' ? 'All sectors' : esc(s)}</option>`).join('')}</select></label>` : ''}</div>
-    <div class="mhead2"><span><b>${title}</b> · <span id="mcount">${list.length}</span> ${list.length === 1 ? noun[0] : noun[1]}</span>
+    <div class="mhead2"><span><b>${title}</b> · <span id="mcount">${list.length}</span>${kind === 'commodities' ? '' : ` ${list.length === 1 ? noun[0] : noun[1]}`}</span>
       <label class="msort">Sort: <select data-sel="sort" aria-label="Sort">${Object.entries(sorts).map(([k, [l]]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
     ${note}
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <linearGradient id="gfu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".28"/><stop offset="1" stop-color="var(--up)" stop-opacity="0"/></linearGradient>
       <linearGradient id="gfd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dn)" stop-opacity="0"/></linearGradient>
       <linearGradient id="gff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mut)" stop-opacity=".2"/><stop offset="1" stop-color="var(--mut)" stop-opacity="0"/></linearGradient></defs></svg>
-    <ul class="mlist">${list.map(a => {
+    <ul class="mlist">${list.map((a, i) => {
       const t = day1(a), v = [...a.hist.slice(-7), a.px], p = P.pos[a.id];
+      const gh = grouped && (i === 0 || list[i - 1].sector !== a.sector)
+        ? `<li class="mgrp" data-g="${esc(a.sector)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.sector]}</svg>${esc(a.sector)} <small>${list.filter(x => x.sector === a.sector).length}</small></li>` : '';
       const sub = a.kind === 'share' ? a.sector : a.kind === 'crypto' ? `${a.id} · ${(a.spread * 100).toFixed(1)}% spread` : `per ${a.unit}`;
-      return `<li data-q="${esc((a.name + ' ' + a.id + ' ' + (a.sector || '')).toLowerCase())}"><button data-open="asset:${a.id}">
+      return `${gh}<li data-g="${esc(a.sector || '')}" data-q="${esc((a.name + ' ' + a.id + ' ' + (a.sector || '')).toLowerCase())}"><button data-open="asset:${a.id}">
         <span class="mbadge ${a.kind}">${esc(initials(a))}</span>
         <span class="mname"><b>${esc(a.name)}</b><small>${esc(sub)}${p ? ` · <em>you hold ${money0(p.q * a.px * 100)}</em>` : ''}</small></span>
         <span class="mspark">${sparkFill(v, cls(t))}</span>
