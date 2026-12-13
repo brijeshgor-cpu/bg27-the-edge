@@ -2,7 +2,7 @@
 
 **Tagline:** 30 days. £10,000. What's your edge?
 
-Status: agreed scope for Phase 1, 2026-12-13. This file is the source of truth. When a decision changes, update it here
+Status: Phase 1 built, 2026-12-13. This file is the source of truth. When a decision changes, update it here
 first. It replaces the original long-form specification. The decisions that differ from that spec are listed in
 section 12.
 
@@ -107,8 +107,9 @@ displayed odds (estimate plus margin) and the sampled outcome. The true probabil
 
 ### Where the edge comes from
 Every edge must be visible to a careful player, and none may be a sure thing:
-1. **Source reliability:** each item of intelligence has a known type and track record (e.g. Confirmed ~95%,
-   Analyst ~70%, Rumour ~50%). Tested values go here once balanced.
+1. **Source reliability:** each item of intelligence has a known type and track record: Confirmed 95%,
+   Analyst 70%, Rumour 50% (`SOURCES` in `src/data.js`). The price takes 80%, 50% and 40% of a claimed move at the
+   open, before you can trade, so only analyst calls leave much on the table and rumours are often overdone.
 2. **Slow or over-reactions:** prices and odds sometimes under-react to reliable news and over-react to rumours.
 3. **Bookmaker blind spots:** the bookmaker's view of each team carries a persistent error, which form and underlying
    numbers can reveal over several days.
@@ -209,6 +210,28 @@ It must show:
 - the same seed gives the same world.
 
 Sensitivity tests on the main parameters, with the assumptions written down here once balanced.
+
+### Phase 1 results (`node test/sim.mjs 200`, 200 worlds per bot)
+
+| Bot | Mean profit | Median | Profitable | Avg Decision Quality |
+|---|---|---|---|---|
+| Hold cash | £0 | £0 | 0% | – |
+| Random | −£380 | −£723 | 34% | 40 |
+| Diversified, hold | +£133 | +£123 | 64% | 38 |
+| Momentum, daily churn | −£1,224 | −£1,236 | 10% | 44 |
+| High risk (30% on the longest odds daily) | −£7,521 | −£9,997 | 2% | 30 |
+| Research (public information only) | +£215 | −£387 | 46% | 58 |
+| Oracle (uses hidden values; an upper bound) | +£2,923 | +£2,205 | 73% | 60 |
+
+All checks pass: calibration within 1 point (matches and prediction markets), accounting exact to the penny, prices
+plausible (0.5× to 1.9× over 30 days) and the same seed gives the same world whatever the player does.
+
+Assumptions and limits:
+- The research bot is crude, so its edge is a floor for a careful human, not a ceiling. The oracle shows how much edge
+  the world contains.
+- The football bookmaker's error per team starts at about 0.08 in log goals and fades 3% a match. Raising it is the
+  main lever if football feels too hard to beat.
+- Decision Quality's mapping (asset edges per 1%, bet edges per 6%, tanh) is provisional; Phase 3 tunes it.
 
 ## 12. Changes from the original specification
 

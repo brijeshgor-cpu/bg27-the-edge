@@ -27,6 +27,15 @@ and update it first whenever a decision changes.
 - Every bet and prediction settles by day 30.
 - The engine modules don't touch the DOM. The UI reads state and calls actions, so `test/sim.mjs` runs the same code.
 
+## Code map
+- `src/rng.js` seeded draws · `src/data.js` companies, commodities, teams, sources, costs · `src/world.js` economy and
+  the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/news.js`
+- `src/ledger.js` account in pennies · `src/engine.js` the game API (newGame, buy, sell, bet, undo, advance, report,
+  saves) · `src/quality.js` Decision Quality and profiles · `src/records.js` localStorage
+- `src/app.js` state, routing (`#today`, `#markets-shares`, `#portfolio`, `#records`) and events · `src/ui/` views,
+  detail sheets, charts, formatting · `css/app.css` · `test/sim.mjs` headless bots and checks
+- `window.BG27.game` exposes the running game in the browser console.
+
 ## Working rules
 - Balance with the headless bots (`node test/sim.mjs`) before tuning by feel. The research-driven bot must beat random
   on average by a modest margin, and no strategy may be a sure thing. Record the tested values in `docs/spec.md`.

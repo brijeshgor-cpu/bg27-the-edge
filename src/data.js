@@ -1,0 +1,55 @@
+// Fixed data for a new world. Every name is fictional. Each new game randomises prices and fundamentals
+// around these values (stocks.js), so no two worlds are the same.
+
+export const START_CASH = 1000000; // pennies (£10,000)
+export const DAYS = 30;
+
+// Buy/sell spread, charged on each side of a trade.
+export const SPREAD = { share: 0.0025, commodity: 0.003 };
+// Bookmaker margin on odds (football and prediction markets).
+export const MARGIN = 0.06;
+
+// Intelligence sources. rel: how often an item from this source turns out true.
+// react: how much of a claimed move the price takes at the morning open, before you can trade.
+export const SOURCES = {
+  confirmed: { label: 'Confirmed', rel: 0.95, react: 0.8 },
+  analyst: { label: 'Analyst', rel: 0.7, react: 0.5 },
+  rumour: { label: 'Rumour', rel: 0.5, react: 0.4 },
+  data: { label: 'Official data', rel: 1, react: 0 },
+};
+
+// s: sensitivity to rate surprises, consumer confidence, oil, regulation and growth.
+// pe: typical price to earnings (sets shares in issue for profitable companies). sh: shares in issue (billions). rev: revenue (£bn). mg: profit margin. gr: revenue growth. debt: debt to equity.
+// div: dividend per payment (share of price) and the day it's paid.
+export const COMPANIES = [
+  { id: 'NXR', pe: 24, name: 'Nexora Technologies', sector: 'Technology', p: 84.2, sh: 1.8, rev: 9.6, mg: 0.21, gr: 0.12, debt: 0.35, vol: 0.021, beta: 1.2, s: { rate: -0.5, conf: 0.2, oil: 0, reg: -0.4, growth: 0.5 } },
+  { id: 'CTX', pe: 60, name: 'Cortex AI', sector: 'AI', p: 142.5, sh: 0.9, rev: 3.1, mg: 0.09, gr: 0.38, debt: 0.2, vol: 0.034, beta: 1.5, s: { rate: -0.9, conf: 0.1, oil: 0, reg: -1, growth: 0.6 } },
+  { id: 'SYN', pe: 0, name: 'Synapse Labs', sector: 'AI', p: 23.8, sh: 2.2, rev: 1.4, mg: -0.04, gr: 0.55, debt: 0.6, vol: 0.045, beta: 1.6, s: { rate: -1.1, conf: 0.1, oil: 0, reg: -1.2, growth: 0.6 } },
+  { id: 'ALB', pe: 8, name: 'Albion Mutual Bank', sector: 'Banking', p: 6.12, sh: 28, rev: 22, mg: 0.24, gr: 0.04, debt: 1.8, vol: 0.014, beta: 1.1, s: { rate: 0.8, conf: 0.3, oil: 0, reg: -0.2, growth: 0.6 }, div: 0.012, divDay: 9 },
+  { id: 'HBL', pe: 7, name: 'Harbourline Bank', sector: 'Banking', p: 3.48, sh: 31, rev: 14, mg: 0.17, gr: 0.02, debt: 2.4, vol: 0.019, beta: 1.3, s: { rate: 0.9, conf: 0.4, oil: 0, reg: -0.2, growth: 0.8 }, div: 0.015, divDay: 19 },
+  { id: 'MRF', pe: 11, name: 'Marlow & Finch', sector: 'Retail', p: 2.86, sh: 20, rev: 11.5, mg: 0.06, gr: 0.02, debt: 0.9, vol: 0.016, beta: 0.9, s: { rate: -0.4, conf: 1, oil: -0.1, reg: 0, growth: 0.5 }, div: 0.01, divDay: 14 },
+  { id: 'BCT', pe: 28, name: 'Brightcart', sector: 'Retail', p: 41.6, sh: 2.6, rev: 7.8, mg: 0.05, gr: 0.16, debt: 0.5, vol: 0.026, beta: 1.2, s: { rate: -0.5, conf: 1.3, oil: -0.1, reg: -0.1, growth: 0.6 } },
+  { id: 'NSE', pe: 7, name: 'Northsea Energy', sector: 'Energy', p: 5.94, sh: 14, rev: 26, mg: 0.14, gr: 0.03, debt: 0.7, vol: 0.018, beta: 0.8, s: { rate: 0, conf: 0, oil: 0.75, reg: -0.2, growth: 0.3 }, div: 0.02, divDay: 22 },
+  { id: 'VIR', pe: 16, name: 'Vireo Health', sector: 'Healthcare', p: 31.4, sh: 4.4, rev: 13, mg: 0.16, gr: 0.06, debt: 0.4, vol: 0.012, beta: 0.6, s: { rate: -0.2, conf: 0, oil: 0, reg: -0.3, growth: 0.1 }, div: 0.008, divDay: 5 },
+  { id: 'HLX', pe: 0, name: 'Helix Therapeutics', sector: 'Healthcare', p: 12.75, sh: 3.1, rev: 0.6, mg: -0.3, gr: 0.4, debt: 0.3, vol: 0.048, beta: 0.9, s: { rate: -0.6, conf: 0, oil: 0, reg: -0.8, growth: 0.2 } },
+  { id: 'VLT', pe: 18, name: 'Volta Motors', sector: 'Automotive', p: 58.9, sh: 3.3, rev: 18, mg: 0.07, gr: 0.11, debt: 1.1, vol: 0.03, beta: 1.4, s: { rate: -0.8, conf: 0.8, oil: -0.3, reg: -0.3, growth: 0.8 } },
+  { id: 'LRK', pe: 9, name: 'Larkfield Homes', sector: 'Property', p: 9.4, sh: 6, rev: 4.2, mg: 0.15, gr: 0.03, debt: 1.5, vol: 0.02, beta: 1.1, s: { rate: -1.4, conf: 0.6, oil: 0, reg: -0.1, growth: 0.6 }, div: 0.014, divDay: 12 },
+  { id: 'SKW', pe: 14, name: 'Skyward Travel', sector: 'Travel', p: 7.35, sh: 9, rev: 6.5, mg: 0.08, gr: 0.09, debt: 1.2, vol: 0.025, beta: 1.3, s: { rate: -0.4, conf: 1.1, oil: -0.4, reg: 0, growth: 0.7 } },
+  { id: 'ACR', pe: 6, name: 'Aerocrest Airlines', sector: 'Travel', p: 4.1, sh: 12, rev: 15, mg: 0.05, gr: 0.05, debt: 2, vol: 0.028, beta: 1.3, s: { rate: -0.5, conf: 0.9, oil: -0.8, reg: 0, growth: 0.7 } },
+  { id: 'SOL', pe: 30, name: 'Solenne Renewables', sector: 'Renewables', p: 18.3, sh: 5, rev: 2.9, mg: 0.11, gr: 0.22, debt: 1.3, vol: 0.03, beta: 1.1, s: { rate: -1, conf: 0.1, oil: 0.3, reg: 0.6, growth: 0.4 } },
+];
+
+export const COMMODITIES = [
+  { id: 'GOLD', name: 'Gold', unit: 'ounce', p: 2180, vol: 0.008 },
+  { id: 'OIL', name: 'Oil', unit: 'barrel', p: 78, vol: 0.017 },
+  { id: 'COPPER', name: 'Copper', unit: 'tonne', p: 8650, vol: 0.012 },
+];
+
+export const TEAMS = [
+  ['Halvern City', 'HAL'], ['Redmoor Athletic', 'RED'], ['Ashvale Rovers', 'ASH'], ['Kestle United', 'KES'],
+  ['Valeport', 'VAL'], ['Northmere Town', 'NOR'], ['Elmstead Wanderers', 'ELM'], ['Port Saxby', 'POR'],
+  ['Thornfield Forge', 'THO'], ['Greywater Albion', 'GRE'],
+];
+
+// Economy: long-run level, daily pull back to it, and daily noise.
+export const ECON = { I: { mu: 2.8, k: 0.04, s: 0.05 }, G: { mu: 1.3, k: 0.04, s: 0.05 } };

@@ -1,0 +1,169 @@
+// A game: the world plus the player's account. The UI and the headless tests both use only this module.
+import { createWorld, closeDay } from './world.js';
+import { START_CASH, DAYS } from './data.js';
+import { newAccount, value, buy as lbuy, sell as lsell, placeBet, marketOf } from './ledger.js';
+import { expectedReturn, spreadOf, dqScore, maxDrawdown, profile } from './quality.js';
+import { predById } from './predictions.js';
+
+export const SAVE_VERSION = 1;
+
+export function newGame(seed, opts = {}) {
+  const W = createWorld(seed, opts.days || DAYS);
+  return { v: SAVE_VERSION, seed, replay: !!opts.replay, started: opts.started || Date.now(), W, P: newAccount(), undo: [] };
+}
+
+// Saves hold the seed and the player's account; the world is rebuilt from the seed.
+export function toSave(G) {
+  return { v: SAVE_VERSION, seed: G.seed, replay: G.replay, started: G.started, day: G.W.day, days: G.W.days, P: G.P };
+}
+
+export function fromSave(s) {
+  if (!s || s.v !== SAVE_VERSION || !s.seed || !s.P) return null;
+  const W = createWorld(s.seed, s.days || DAYS);
+  while (!W.done && W.day < s.day) closeDay(W);
+  const G = { v: SAVE_VERSION, seed: s.seed, replay: !!s.replay, started: s.started, W, P: s.P, undo: [] };
+  if (W.done) G.report = report(G);
+  return G;
+}
+
+export const netWorth = G => value(G.W, G.P);
+
+function snap(G) { G.undo.push(JSON.stringify(G.P)); if (G.undo.length > 50) G.undo.shift(); }
+
+export function undo(G) {
+  if (!G.undo.length) return false;
+  G.P = JSON.parse(G.undo.pop());
+  return true;
+}
+
+function assetDQ(G, a, side, w) {
+  const W = G.W, e = expectedReturn(W, a);
+  const h = a.hist, back = h[h.length - 6] || h[0];
+  G.P.dq.push({
+    k: 'asset', side, id: a.id, d: W.day, w,
+    e: side === 'buy' ? e - 2 * spreadOf(a) : -e,
+    news: (W.shocks || []).some(s => s.targets.some(t => t.id === a.id)),
+    value: a.target ? a.target / a.px - 1 : 0, mom: a.px / back - 1,
+  });
+}
+
+export function buy(G, id, pennies) {
+  if (G.W.done) return { ok: false, msg: 'The game is over.' };
+  snap(G);
+  const r = lbuy(G.W, G.P, id, pennies);
+  if (!r.ok) { G.undo.pop(); return r; }
+  assetDQ(G, G.W.A[id], 'buy', r.cost);
+  return r;
+}
+
+export function sell(G, id, q) {
+  if (G.W.done) return { ok: false, msg: 'The game is over.' };
+  snap(G);
+  const r = lsell(G.W, G.P, id, q);
+  if (!r.ok) { G.undo.pop(); return r; }
+  assetDQ(G, G.W.A[id], 'sell', r.proceeds);
+  return r;
+}
+
+// kind: 'football' (ref = match id) or 'predictions' (ref = market id). out: outcome index.
+export function bet(G, kind, ref, out, stake) {
+  if (!(stake > 0)) return { ok: false, msg: 'Enter a stake.' };
+  const W = G.W;
+  if (W.done) return { ok: false, msg: 'The game is over.' };
+  let m, pFair, label;
+  if (kind === 'football') {
+    m = W.matches.find(x => x.id === ref);
+    if (!m) return { ok: false, msg: 'This match isn\'t open.' };
+    pFair = m.pF[out];
+    label = `${W.teams[m.h].name} v ${W.teams[m.a].name}: ${[W.teams[m.h].name + ' win', 'Draw', W.teams[m.a].name + ' win'][out]}`;
+  } else {
+    m = predById(W, ref);
+    if (!m || m.status !== 'open') return { ok: false, msg: 'This market isn\'t open.' };
+    pFair = m.pT[out];
+    label = `${m.q} ${m.outs[out]}`;
+  }
+  const odds = m.odds[out];
+  snap(G);
+  const r = placeBet(W, G.P, { kind, ref, out, odds, label, pF: pFair, settles: m.day, stake });
+  if (!r.ok) { G.undo.pop(); return r; }
+  G.P.dq.push({ k: 'bet', d: W.day, w: r.bet.stake, e: pFair * odds - 1, ref, out });
+  return r;
+}
+
+export function todaysActions(G) { return G.P.log.filter(x => x.d === G.W.day); }
+
+export function advance(G) {
+  const W = G.W, P = G.P;
+  if (W.done) return null;
+  const R = closeDay(W);
+  const settled = [];
+  for (const b of P.bets) {
+    let res = null;
+    if (b.kind === 'football') { const m = R.matches.find(x => x.id === b.ref); if (m) res = m.res; }
+    else { const m = predById(W, b.ref); if (m && m.status === 'settled' && m.day === R.day) res = m.res; }
+    if (res == null) continue;
+    b.res = res; b.won = res === b.out;
+    const ret = b.won ? Math.round(b.stake * b.odds) : 0;
+    P.cash += ret;
+    b.pl = ret - b.stake;
+    b.settledDay = R.day;
+    P.real[b.kind] += b.pl;
+    P.log.push({ d: R.day, t: 'settle', id: b.ref, label: b.label, amt: ret, pl: b.pl, cash: P.cash });
+    settled.push(b);
+  }
+  P.bets = P.bets.filter(b => b.res == null);
+  P.closed.push(...settled);
+  const divs = [];
+  for (const id of R.divs) {
+    const p = P.pos[id];
+    if (!p) continue;
+    const a = W.A[id], amt = Math.round(p.q * a.close * 100 * a.div);
+    P.cash += amt; P.div += amt; P.flow[id].div += amt;
+    divs.push({ id, amt });
+    P.log.push({ d: R.day, t: 'div', id, amt, cash: P.cash });
+  }
+  const nw = value(W, P);
+  P.nw.push(nw);
+  P.cashShare.push(P.cash / nw);
+  const vals = Object.keys(P.pos).map(id => P.pos[id].q * W.A[id].px * 100);
+  P.holdCount.push(vals.length);
+  P.maxHold = Math.max(P.maxHold, ...vals.map(v => v / nw), 0);
+  P.avgHoldings = P.holdCount.reduce((a, b) => a + b, 0) / P.holdCount.length;
+  P.last = { day: R.day, bets: settled.map(b => b.uid), divs, change: nw - P.nw[P.nw.length - 2] };
+  G.undo = [];
+  if (W.done) G.report = report(G);
+  return R;
+}
+
+// End-of-game report.
+export function report(G) {
+  const W = G.W, P = G.P;
+  const final = P.nw[P.nw.length - 1];
+  const by = { shares: P.real.shares + P.div, commodities: P.real.commodities, football: P.real.football, predictions: P.real.predictions };
+  for (const id in P.pos) by[marketOf(W.A[id])] += Math.round(P.pos[id].q * W.A[id].px * 100) - P.pos[id].cost;
+  const items = [];
+  for (const id in P.flow) {
+    const f = P.flow[id], hold = P.pos[id] ? Math.round(P.pos[id].q * W.A[id].px * 100) : 0;
+    items.push({ label: W.A[id].name, pl: f.out + hold + f.div - f.in });
+  }
+  for (const b of P.closed) items.push({ label: b.label, pl: b.pl });
+  items.sort((a, b) => b.pl - a.pl);
+  const rets = P.nw.slice(1).map((v, i) => v / P.nw[i] - 1);
+  const mean = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
+  const sd = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / (rets.length || 1));
+  const bets = P.closed;
+  const evBets = bets.reduce((s, b) => s + b.stake * (b.pF * b.odds - 1), 0);
+  const plBets = bets.reduce((s, b) => s + b.pl, 0);
+  const lucky = bets.filter(b => b.won && b.pF * b.odds - 1 < 0).sort((a, b) => (a.pF * a.odds) - (b.pF * b.odds))[0];
+  const unlucky = bets.filter(b => !b.won && b.pF * b.odds - 1 > 0).sort((a, b) => (b.pF * b.odds) - (a.pF * a.odds))[0];
+  return {
+    seed: G.seed, replay: G.replay, date: Date.now(), start: START_CASH, final, profit: final - START_CASH,
+    ret: final / START_CASH - 1, by, best: items[0] || null, worst: items.length > 1 ? items[items.length - 1] : null,
+    maxDD: maxDrawdown(P.nw), upDays: rets.filter(x => x > 0).length, days: rets.length,
+    riskAdj: sd > 0 ? (final / START_CASH - 1) / (sd * Math.sqrt(rets.length)) : null,
+    bets: bets.length, won: bets.filter(b => b.won).length, avgP: bets.length ? bets.reduce((s, b) => s + b.pF, 0) / bets.length : null,
+    evBets: Math.round(evBets), plBets, lucky: lucky && { label: lucky.label, odds: lucky.odds, p: lucky.pF, pl: lucky.pl },
+    unlucky: unlucky && { label: unlucky.label, odds: unlucky.odds, p: unlucky.pF, pl: unlucky.pl },
+    dq: dqScore(P.dq), profile: profile(P, P.nw), nw: P.nw.slice(), trades: P.log.filter(x => x.t === 'buy' || x.t === 'sell' || x.t === 'bet').length,
+  };
+}

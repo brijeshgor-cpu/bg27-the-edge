@@ -1,0 +1,163 @@
+// Headless simulation: plays many complete games with simple bots and checks fairness, calibration,
+// accounting and determinism. Usage: node test/sim.mjs [games]
+import { newGame, advance, buy, sell, bet, netWorth, report } from '../src/engine.js';
+import { probs3 } from '../src/football.js';
+import { latView } from '../src/predictions.js';
+import { expectedReturn } from '../src/quality.js';
+import { START_CASH } from '../src/data.js';
+
+const N = +process.argv[2] || 300;
+let ok = true;
+const check = (name, pass, info = '') => { console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${info ? '  (' + info + ')' : ''}`); if (!pass) ok = false; };
+const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+const pct = (a, q) => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(q * (b.length - 1))]; };
+let rs = 12345;
+const rand = () => ((rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648);
+const sellAll = G => { for (const id of Object.keys(G.P.pos)) sell(G, id); };
+const opens = G => G.W.preds.filter(m => m.status === 'open' && m.day >= G.W.day);
+
+// public-information estimates (what a careful player could work out)
+function myMatchProbs(W, m) {
+  const H = W.teams[m.h], A = W.teams[m.a], av = a => (a.length ? avg(a) : 1.3);
+  let lh = Math.sqrt(av(H.xgf) * av(A.xga)) * 1.12, la = Math.sqrt(av(A.xgf) * av(H.xga)) * 0.9;
+  for (const j of m.inj) {
+    const w = j.src === 'confirmed' ? 0.95 : 0.5, isH = j.team === m.h;
+    if (j.kind === 'att') { if (isH) lh *= 1 - 0.18 * w; else la *= 1 - 0.18 * w; }
+    else { if (isH) la *= 1 + 0.2 * w; else lh *= 1 + 0.2 * w; }
+  }
+  return probs3(lh, la);
+}
+
+const BOTS = {
+  cash: () => {},
+  random: G => {
+    const ids = Object.keys(G.W.A);
+    if (rand() < 0.5) buy(G, ids[Math.floor(rand() * ids.length)], G.P.cash * 0.1);
+    const held = Object.keys(G.P.pos);
+    if (held.length && rand() < 0.3) sell(G, held[Math.floor(rand() * held.length)]);
+    if (rand() < 0.5) {
+      const ms = G.W.matches, ps = opens(G);
+      if (ms.length && rand() < 0.6) { const m = ms[Math.floor(rand() * ms.length)]; bet(G, 'football', m.id, Math.floor(rand() * 3), G.P.cash * 0.05); }
+      else if (ps.length) { const m = ps[Math.floor(rand() * ps.length)]; bet(G, 'predictions', m.id, Math.floor(rand() * m.outs.length), G.P.cash * 0.05); }
+    }
+  },
+  diversified: G => {
+    if (G.W.day !== 1) return;
+    const ids = Object.keys(G.W.A), each = G.P.cash * 0.95 / ids.length;
+    for (const id of ids) buy(G, id, each);
+  },
+  momentum: G => {
+    sellAll(G);
+    const top = Object.values(G.W.A).map(a => ({ id: a.id, m: a.px / a.hist[a.hist.length - 6] - 1 })).sort((a, b) => b.m - a.m).slice(0, 3);
+    for (const t of top) buy(G, t.id, netWorth(G) * 0.3);
+  },
+  highrisk: G => {
+    let best = null;
+    for (const m of G.W.matches) m.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'football', id: m.id, i, o }; });
+    for (const m of opens(G)) m.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'predictions', id: m.id, i, o }; });
+    if (best) bet(G, best.k, best.id, best.i, netWorth(G) * 0.3);
+  },
+  research: G => {
+    const W = G.W, nw = netWorth(G);
+    sellAll(G);
+    for (const s of W.shocks) {
+      if (s.reg || s.src === 'rumour' || s.m <= 0) continue; // the headline's claim is public; its size is not used
+      buy(G, s.targets[0].id, nw * 0.15);
+    }
+    for (const m of W.matches) {
+      const p = myMatchProbs(W, m);
+      p.forEach((x, i) => { if (x * m.odds[i] - 1 > 0.08) bet(G, 'football', m.id, i, nw * 0.02); });
+    }
+    for (const m of opens(G)) {
+      if (m.type !== 'corp') continue;
+      const v = latView(W.lat[m.lat]);
+      const h = m.day - W.day + 1, sd = Math.sqrt(0.09 * h + 0.2025 + v.extraVar);
+      const z = v.Q / sd, pY = 0.5 * (1 + Math.tanh(0.8 * z * 1.0)); // rough normal CDF
+      [pY, 1 - pY].forEach((x, i) => { if (x * m.odds[i] - 1 > 0.08 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
+    }
+  },
+  oracle: G => { // uses hidden values: an upper bound on the available edge, not a fair player
+    const W = G.W, nw = netWorth(G);
+    sellAll(G);
+    for (const a of Object.values(W.A)) if (expectedReturn(W, a) > 0.02) buy(G, a.id, nw * 0.15);
+    for (const m of W.matches) m.pF.forEach((x, i) => { if (x * m.odds[i] > 1.06) bet(G, 'football', m.id, i, nw * 0.03); });
+    for (const m of opens(G)) m.pT.forEach((x, i) => { if (x * m.odds[i] > 1.06 && !G.P.bets.some(b => b.ref === m.id)) bet(G, 'predictions', m.id, i, nw * 0.03); });
+  },
+};
+
+function play(seed, botName) {
+  const G = newGame(seed);
+  while (!G.W.done) { BOTS[botName](G); advance(G); }
+  return G;
+}
+
+const t0 = Date.now();
+const res = {}, calib = { match: [], pred: [] }, plaus = [];
+let acctErr = 0;
+for (const b of Object.keys(BOTS)) res[b] = { profit: [], dq: [] };
+for (let g = 0; g < N; g++) {
+  const seed = 'T' + g;
+  for (const b of Object.keys(BOTS)) {
+    const G = play(seed, b);
+    const r = G.report;
+    res[b].profit.push(r.profit);
+    if (r.dq != null) res[b].dq.push(r.dq);
+    // accounting: rebuild cash from the log
+    let cash = START_CASH;
+    for (const x of G.P.log) cash += x.t === 'buy' || x.t === 'bet' ? -x.amt : x.amt;
+    acctErr = Math.max(acctErr, Math.abs(cash - G.P.cash));
+    if (b === 'cash') {
+      const W = G.W;
+      for (const p of W.played.filter(m => m.day >= 1)) { /* calibration from recorded probabilities below */ }
+      for (const a of Object.values(W.A)) plaus.push(a.px / a.hist[19]);
+    }
+  }
+}
+// calibration: replay worlds with the cash bot and record each day's true probability and outcome
+for (let g = 0; g < Math.min(N, 300); g++) {
+  const G = newGame('C' + g);
+  while (!G.W.done) {
+    const W = G.W, ms = W.matches.map(m => ({ pT: m.pT, pM: m.pM })), ps = W.preds.filter(m => m.status === 'open' && m.day === W.day).map(m => ({ id: m.id, pT: m.pT, pM: m.pM }));
+    const R = advance(G);
+    R.matches.forEach((m, i) => [0, 1, 2].forEach(k => calib.match.push([ms[i].pT[k], ms[i].pM[k], m.res === k ? 1 : 0])));
+    for (const p of ps) { const m = W.preds.find(x => x.id === p.id); p.pT.forEach((x, k) => calib.pred.push([x, p.pM[k], m.res === k ? 1 : 0])); }
+  }
+}
+const secs = ((Date.now() - t0) / 1000).toFixed(1);
+
+console.log(`\n${N} games per bot, ${secs}s\n`);
+console.log('bot          mean profit   median     p10        p90     profitable  avg DQ');
+for (const [b, x] of Object.entries(res)) {
+  const f = v => ('£' + Math.round(v / 100)).padStart(9);
+  console.log(`${b.padEnd(12)} ${f(avg(x.profit))}  ${f(pct(x.profit, 0.5))}  ${f(pct(x.profit, 0.1))}  ${f(pct(x.profit, 0.9))}   ${(x.profit.filter(v => v > 0).length / x.profit.length * 100).toFixed(0).padStart(5)}%     ${x.dq.length ? avg(x.dq).toFixed(0) : '-'}`);
+}
+
+function calTable(name, rows, idx) {
+  const bins = Array.from({ length: 5 }, () => ({ n: 0, p: 0, y: 0 }));
+  for (const r of rows) { const b = Math.min(4, Math.floor(r[idx] * 5)); bins[b].n++; bins[b].p += r[idx]; bins[b].y += r[2]; }
+  let worst = 0;
+  const parts = bins.filter(b => b.n > 50).map(b => { const pp = b.p / b.n, yy = b.y / b.n; worst = Math.max(worst, Math.abs(pp - yy)); return `${(pp * 100).toFixed(0)}%→${(yy * 100).toFixed(0)}%`; });
+  console.log(`  ${name}: ${parts.join('  ')}`);
+  return worst;
+}
+console.log('\nCalibration (predicted → happened):');
+const wm = calTable('matches, true', calib.match, 0); calTable('matches, bookmaker', calib.match, 1);
+const wp = calTable('predictions, true', calib.pred, 0); calTable('predictions, market', calib.pred, 1);
+
+console.log('');
+const P = res;
+check('Research beats random on average', avg(P.research.profit) > avg(P.random.profit));
+check('Research edge is modest (mean under 40%)', avg(P.research.profit) < 0.4 * START_CASH, '£' + Math.round(avg(P.research.profit) / 100));
+check('Research is not a sure thing (loses in 10%+ of games)', P.research.profit.filter(v => v < 0).length / N >= 0.1, (P.research.profit.filter(v => v < 0).length / N * 100).toFixed(0) + '% losing');
+check('High risk does not beat research on average', avg(P.highrisk.profit) < avg(P.research.profit));
+check('Random loses on average (costs and margins)', avg(P.random.profit) < 0);
+check('Accounting: the log rebuilds cash exactly', acctErr === 0, 'max error ' + acctErr + 'p');
+check('Match probabilities calibrated (within 4 points)', wm < 0.04, (wm * 100).toFixed(1));
+check('Prediction probabilities calibrated (within 6 points)', wp < 0.06, (wp * 100).toFixed(1));
+const ext = plaus.filter(x => x > 2 || x < 0.4).length / plaus.length;
+check('Prices plausible: under 2% of assets double or lose 60% in 30 days', ext < 0.02, (ext * 100).toFixed(2) + '%, range ' + Math.min(...plaus).toFixed(2) + '–' + Math.max(...plaus).toFixed(2));
+// determinism: same seed, different players, same world
+const a = play('DET', 'cash'), b = play('DET', 'random'), c = play('DET', 'research');
+const sig = G => JSON.stringify([Object.values(G.W.A).map(x => x.hist), G.W.played.map(m => m.g), G.W.preds.map(m => m.res), G.W.news.map(n => n.head)]);
+check('Same seed gives the same world, whatever the player does', sig(a) === sig(b) && sig(b) === sig(c));
+process.exit(ok ? 0 : 1);
