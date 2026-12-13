@@ -107,6 +107,8 @@ export function todaysActions(G) { return G.P.log.filter(x => x.d === G.W.day); 
 export function advance(G) {
   const W = G.W, P = G.P;
   if (W.done) return null;
+  const seen = {}; // the prices you saw today for what you hold overnight, to show tomorrow how each moved
+  for (const id in P.pos) seen[id] = W.A[id].px;
   const R = closeDay(W);
   const settled = [];
   for (const b of P.bets) {
@@ -156,7 +158,7 @@ export function advance(G) {
   P.holdCount.push(vals.length);
   P.maxHold = Math.max(P.maxHold, ...vals.map(v => v / nw), 0);
   P.avgHoldings = P.holdCount.reduce((a, b) => a + b, 0) / P.holdCount.length;
-  P.last = { day: R.day, bets: settled.map(b => b.uid), vents: vdone.map(x => x.uid), divs, change: nw - P.nw[P.nw.length - 2] };
+  P.last = { day: R.day, bets: settled.map(b => b.uid), vents: vdone.map(x => x.uid), divs, px: seen, change: nw - P.nw[P.nw.length - 2] };
   G.undo = [];
   if (W.done) G.report = report(G);
   return R;

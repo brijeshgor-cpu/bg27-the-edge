@@ -330,3 +330,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, tr:focus-visible, su
 .rows li.br > span > small, .rows li > span > small { display: block; margin-top: 3px; }
 .mbox .rows { margin: 8px 0 14px; }
 .daynet { font-size: 15px; margin: 4px 0 12px; }
+
+.rows li > b > small { display: block; font-weight: 500; font-size: 12px; text-align: right; margin-top: 2px; }
+.rows li.tot { font-weight: 600; }

@@ -75,9 +75,10 @@ export function todayView(G) {
   const results = news.filter(n => n.type === 'result'), other = news.filter(n => n.type !== 'result');
   const L = P.last;
   let mine = '';
-  if (L && L.day === W.day - 1 && (L.bets.length || L.divs.length || (L.vents || []).length)) {
+  const ov = overnightHTML(G, false);
+  if (L && L.day === W.day - 1 && (ov || L.bets.length || L.divs.length || (L.vents || []).length)) {
     const bs = P.closed.filter(b => L.bets.includes(b.uid)), vs = P.ventClosed.filter(x => (L.vents || []).includes(x.uid));
-    mine = `<div class="card"><h2>Your results from yesterday</h2><ul class="rows">${bs.map(betResult).join('')}
+    mine = `<div class="card"><h2>Your results from yesterday</h2>${ov ? `<h3>Shares, commodities and crypto</h3>${ov}` : ''}${bs.length || vs.length || L.divs.length ? (ov ? '<h3>Bets, payouts and dividends</h3>' : '') : ''}<ul class="rows">${bs.map(betResult).join('')}
       ${vs.map(x => `<li><span>${esc(x.label)} <small>${esc(x.res)}</small></span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}
       ${L.divs.map(x => `<li><span>Dividend from ${esc(W.A[x.id].name)}</span><b class="up">${signed(x.amt)}</b></li>`).join('')}</ul></div>`;
   }
@@ -256,6 +257,24 @@ function footballHTML(G) {
 export const wl = won => `<span class="wl ${won ? 'w' : 'l'}">${won ? 'WON' : 'LOST'}</span>`;
 export function betResult(b) {
   return `<li class="br"><span>${wl(b.won)} ${esc(b.label)}<small class="muted">${b.score ? esc(b.score) + ' · ' : ''}${money(b.stake)} at ${b.odds.toFixed(2)} · ${b.won ? `paid ${money(b.stake + b.pl)}` : 'stake lost'}</small></span><b class="${cls(b.pl)}">${signed(b.pl)}</b></li>`;
+}
+
+// How each share, commodity or coin you held overnight moved: yesterday's price → this morning's.
+export function overnight(G) {
+  const W = G.W, P = G.P, L = P.last;
+  if (!L || !L.px || L.day !== W.day - 1) return null;
+  const rows = Object.keys(L.px).filter(id => P.pos[id]).map(id => {
+    const a = W.A[id], q = P.pos[id].q, from = L.px[id], to = a.px;
+    return { a, q, from, to, r: to / from - 1, pl: Math.round(q * (to - from) * 100) };
+  }).sort((x, y) => Math.abs(y.pl) - Math.abs(x.pl));
+  return rows.length ? { rows, total: rows.reduce((s, x) => s + x.pl, 0) } : null;
+}
+export function overnightHTML(G, h3 = true) {
+  const o = overnight(G);
+  if (!o) return '';
+  const arrow = r => r > 0 ? '▲' : r < 0 ? '▼' : '•';
+  return `${h3 ? `<h3>Your holdings since yesterday</h3>` : ''}<ul class="rows">${o.rows.map(x => `<li><span><button class="tag" data-open="asset:${esc(x.a.id)}">${esc(x.a.name)}</button><small class="muted">${qty(x.q)} · ${price(x.from)} → ${price(x.to)}</small></span><b class="${cls(x.pl)}">${arrow(x.r)} ${pct(x.r, 1)}<small>${signed(x.pl)}</small></b></li>`).join('')}
+    ${o.rows.length > 1 ? `<li class="tot"><span>All holdings</span><b class="${cls(o.total)}">${signed(o.total)}</b></li>` : ''}</ul>`;
 }
 
 export function resultsList(W, list, bets = []) {
