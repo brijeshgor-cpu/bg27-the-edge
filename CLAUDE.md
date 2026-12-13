@@ -32,7 +32,7 @@ and update it first whenever a decision changes.
   the daily open and close · `src/stocks.js` · `src/football.js` · `src/predictions.js` · `src/ventures.js` property and start-up rounds · `src/news.js`
 - `src/ledger.js` account in pennies · `src/engine.js` the game API (newGame, buy, sell, bet, undo, advance, report,
   saves) · `src/quality.js` Decision Quality and profiles · `src/records.js` localStorage
-- `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|football|predictions}`, `#portfolio`, `#records`) and events · `src/ui/` views,
+- `src/ui/news.js` the News tab (categories, What it means, Today's leads) · `src/app.js` state, routing (`#today`, `#markets-{shares|commodities|crypto|property|startups|football|predictions}`, `#portfolio`, `#records`) and events · `src/ui/` views,
   detail sheets, charts, formatting · `css/app.css` · `test/sim.mjs` headless bots and checks
 - `window.BG27.game` exposes the running game in the browser console.
 

@@ -185,7 +185,7 @@ so old saves still load after updates.
 - The trade panel shows key information, history, research, an amount box with 10/25/50/100% of cash, the cash
   available, the potential return where it can be calculated, and the settlement conditions.
 
-Desktop and iPad: top tabs, Advance day in the header. iPhone: a 4-item bottom bar, and Advance day in each page heading (Today, Markets, Portfolio), not floating over the page (owner, after testing Phase 2).
+Five tabs: Today, Markets, News, Portfolio, Records. Desktop and iPad: top tabs, Advance day in the header. iPhone: a 4-item bottom bar, and Advance day in each page heading (Today, Markets, Portfolio), not floating over the page (owner, after testing Phase 2).
 No sideways scrolling of the page.
 
 ### Look (from the owner's mock-up, with fixes)
@@ -213,6 +213,27 @@ It must show:
 - the same seed gives the same world.
 
 Sensitivity tests on the main parameters, with the assumptions written down here once balanced.
+
+### News section (after Phase 2, owner's request)
+
+- A fifth tab, **News** (`src/ui/news.js`, `#news-{all|shares|commodities|crypto|ventures|football|economy}`), with each
+  area as a sub-tab, today's stories, the last 6 days folded under "Earlier this week", and **Today's leads**: stories
+  that point one way, most reliable source first (closed property and start-up rounds left out).
+- Every story has a **What it means** line, built from public information only: which way it points, its source's
+  track record, how far the price moved at the open, the prediction-market odds or the match odds, and whether a
+  round is still open. It never says whether the claim is true.
+- This changes the original principle that items are never labelled good or bad. The edge is now judging how
+  reliable a lead is and whether the price has already moved, not working out its direction. Tested over 150 worlds:
+
+  | Lead | How often it went the right way |
+  |---|---|
+  | Price stories: confirmed / analyst / rumour (open to close) | 64–74% / 65–68% / 53–57% |
+  | Analyst and rumour readings on results, approvals, launches and upgrades | 80–85% |
+  | Inflation / growth surveys vs the market's line | 74% / 65% |
+  | Rate rumours | No better than the market, which already prices them, so they're shown as weak and left out of the leads |
+
+- Restart: the gear menu is now "Start again from day 1", with a fresh world (counts towards records) or the same world
+  again (practice, doesn't count). There's also a Start again button at the bottom of Today.
 
 ### Phase 2 results (`node test/sim.mjs 200`)
 

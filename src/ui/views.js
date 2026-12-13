@@ -8,6 +8,7 @@ import { START_CASH, SOURCES } from '../data.js';
 import { esc, money, money0, signed, signed0, price, pct, pctPlain, cls, qty, ord, srcChip, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark, allocBar, bars } from './charts.js';
 import { runs, bestRuns, ghost } from '../records.js';
+import { newsCards } from './news.js';
 
 // change since the close one day before yesterday's close: yesterday's move plus this morning's open
 export const day1 = a => a.px / a.hist[a.hist.length - 2] - 1;
@@ -103,7 +104,8 @@ export function todayView(G) {
   <section class="two">
     <div class="card"><h2>Briefing</h2>
       ${results.length ? `<h3>Overnight</h3>${newsList(W, results)}<h3>This morning</h3>` : ''}
-      ${newsList(W, other, 'A quiet morning: no new stories.')}
+      ${newsCards(G, other.slice(0, 4), 'A quiet morning: no new stories.')}
+      <button class="btn ghostb more-news" data-go="news-all">${other.length > 4 ? `All ${news.length} stories in News` : 'Open News'} →</button>
     </div>
     <div class="col">
       <div class="card"><h2>Movers &amp; upcoming</h2>${moversHTML(G)}</div>
@@ -120,7 +122,8 @@ export function todayView(G) {
       <li>Every story has a source. Confirmed reports are right about 95% of the time, analysts about 70%, rumours about half. Prices react to news at the open, before you can trade, and rumours are often overdone.</li>
       <li>Buying and selling costs a small spread, and the odds include a margin, so trading for the sake of it loses money.</li>
       <li>Decision Quality (0 to 100) judges your decisions on what was knowable at the time. 50 is break-even judgement.</li>
-    </ul></details>`;
+    </ul></details>
+  <div class="restart-row"><button class="btn ghostb" data-act="menu">Start again from day 1</button></div>`;
 }
 
 function moversHTML(G) {
