@@ -131,7 +131,7 @@ const fillT = (th, s, name) => s.replace(/\{n\}/g, name).replace(/\{(client|regi
 
 export const P_SUP = { real: 0.75, fake: 0.3 }; // chance a follow-up supports the claim
 export const LR = { sup: Math.log(P_SUP.real / P_SUP.fake), doubt: Math.log((1 - P_SUP.real) / (1 - P_SUP.fake)) };
-const MKT_W = 0.4; // the market takes 40% the weight of each follow-up
+const MKT_W = 0.25; // the market takes a quarter of the weight of each follow-up
 const lg = p => Math.log(p / (1 - p)), sg = x => 1 / (1 + Math.exp(-x));
 
 // Per-game outlets: reliability within ±0.12 of the usual, and one slant (too keen on one area's good news).
