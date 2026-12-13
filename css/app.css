@@ -469,3 +469,36 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
   .nsec, .nfeed { padding-left: 14px; padding-right: 14px; }
   .ntabs button { min-width: 76px; }
 }
+
+/* Start-up investor profile (owner) */
+.suhero { display: flex; gap: 14px; align-items: center; margin: 4px 0 18px; }
+.suhero .mbadge { width: 54px; height: 54px; font-size: 18px; color: var(--c-su); background: color-mix(in srgb, var(--c-su) 14%, transparent); border: 0; }
+.sutag { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 0 0 4px; }
+.susec { margin: 0 0 18px; }
+.susec > h3 { margin: 0 0 10px; }
+.sudl { margin: 0; display: grid; gap: 0; background: var(--pan2); border-radius: 14px; padding: 4px 14px; }
+.sudl > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sudl > div:last-child { border-bottom: 0; }
+.sudl dt { color: var(--mut); font-size: 13px; }
+.sudl dd { margin: 0; font-size: 14px; line-height: 1.45; }
+.sutrac { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; }
+.surev { background: var(--pan2); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.surev b { font-size: 24px; } .surev small.up, .surev small.dn { font-weight: 600; }
+.subars { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin-top: 10px; }
+.subars span { flex: 1; background: color-mix(in srgb, var(--c-su) 35%, transparent); border-radius: 4px 4px 0 0; }
+.subars span.now { background: var(--c-su); }
+.sukpi { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sukpi > div { background: var(--pan2); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.sukpi small { color: var(--mut); font-size: 12px; } .sukpi b { font-size: 18px; }
+.sufound { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sufound li { display: flex; gap: 12px; align-items: center; background: var(--pan2); border-radius: 14px; padding: 12px; }
+.sufound .mbadge { width: 40px; height: 40px; font-size: 13px; border-radius: 50%; }
+.sufound b { display: block; } .sufound small { color: var(--mut); font-size: 13px; line-height: 1.4; }
+.sucase { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+.sucase > div { background: var(--pan2); border-radius: 14px; padding: 12px 14px; }
+.sucase h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .03em; text-transform: uppercase; }
+.sucase .pro h4 { color: var(--up); } .sucase .con h4 { color: var(--dn); }
+.sucase ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; } .sucase li { margin: 4px 0; }
+@media (max-width: 700px) { .sutrac, .sucase { grid-template-columns: minmax(0, 1fr); } .sudl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.vcard .vtrac { display: block; font-size: 13px; color: var(--mut); margin-top: 10px; } .vcard .vtrac i { font-style: normal; font-weight: 600; }
+.vcard .vmore { display: block; font-size: 13px; color: var(--brand); margin-top: 6px; }

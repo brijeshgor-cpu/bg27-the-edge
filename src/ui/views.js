@@ -241,6 +241,7 @@ function venturesHTML(G, kind) {
       <span class="vs ${st}">${esc(when)}</span>
       <b>${esc(v.name)}</b><small class="muted">${esc(v.kind === 'property' ? `${cap(v.type)} by ${v.dev.name}` : `${v.sector} · ${v.what}`)}</small>
       <span class="vf">${facts.map(([l, x]) => `<span><small>${esc(l)}</small>${esc(x)}</span>`).join('')}</span>
+      ${v.kind !== 'property' && v.revHist ? `<span class="vtrac">£${v.rev}k a month · <i class="${v.growth >= 0 ? 'up' : 'dn'}">${v.growth >= 0 ? '+' : '−'}${Math.abs(v.growth)}% a month</i> · ${v.runway} months of cash</span><span class="vmore">See the full profile ›</span>` : ''}
       ${mine.length ? `<span class="mine">Yours: ${mine.map(x => money0(x.amt) + (x.res ? ` → ${signed0(x.pl)}` : '')).join(', ')}</span>` : ''}
     </button>`;
   };

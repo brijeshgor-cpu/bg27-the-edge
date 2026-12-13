@@ -47,7 +47,8 @@ export function helpView() {
     <li>Clues: the developer's track record, construction risk, interest-rate exposure (surprise rate rises hurt), and site reports in the news.</li></ul>`)}
   ${sec('startups', `<p>Young companies raising money. Each round is open for 4 days, minimum £250. At its milestone your stake is revalued and paid out.</p>
     <ul class="howl"><li>Possible outcomes: <b>×3</b> (a big success), <b>×1.4</b>, <b>×1</b> (money back), <b>×0.4</b>, or <b>nothing</b> if it shuts down.</li>
-    <li>Most start-ups disappoint and a few pay well. Clues: the team, the competition, investor briefings and industry gossip in the news.</li></ul>`)}
+    <li>Most start-ups disappoint and a few pay well. Each has a full profile: its niche and edge, revenue and growth, customers, how many renew, months of cash left, founders, backers and the price (valuation against revenue), with the case for and against.</li>
+    <li>Clues to how it's really doing: the team, the competition, customers renewing, cash runway, and investor briefings and gossip in the news.</li></ul>`)}
   ${sec('sports', `<p>Back an outcome at decimal odds. A £10 bet at 3.50 returns £35 if it wins (£25 profit) and nothing if it loses. Bets settle at the close of the day they're played.</p>
     <ul class="howl"><li><b>Football:</b> a 10-team league, a round most days. Back home, draw or away. Look at form, the table, expected goals (xG, the quality of chances) and team news.</li>
     <li><b>F1:</b> a Grand Prix every 5 days (10 drivers). Back a driver to win. Clues: car and driver form, the championship, practice times, upgrades, grid penalties and the weather. Rain makes races less predictable.</li>

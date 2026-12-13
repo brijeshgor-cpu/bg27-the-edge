@@ -77,16 +77,33 @@ export const PLACES = ['Manchester', 'Leeds', 'Bristol', 'Glasgow', 'Birmingham'
 export const SCHEMES = ['Riverside Quarter', 'Canal Wharf', 'Station Yard', 'The Ropeworks', 'Mill Lane', 'Harbour Point', 'Foundry Court', 'Park Gate', 'The Old Dairy', 'Kingsway Exchange'];
 export const PROP_TYPES = ['apartments', 'student housing', 'offices', 'a logistics warehouse', 'a retail park', 'later-living homes'];
 
-// Fictional start-ups.
+// Fictional start-ups. tag: the one-line pitch. who: the niche (customers). problem, model (how it makes money),
+// edge (what's different), mkt: UK market size (£bn), rivals: fictional competitors, use: what the money is for.
 export const STARTUPS = [
-  { name: 'Fernway', sector: 'Climate tech', what: 'Software that cuts energy use in office buildings.' },
-  { name: 'Quillo', sector: 'Fintech', what: 'An app that automates bookkeeping for sole traders.' },
-  { name: 'Brightpath Robotics', sector: 'Robotics', what: 'Warehouse robots that pick and pack orders.' },
-  { name: 'Tandem Health', sector: 'Health tech', what: 'Remote monitoring for patients after surgery.' },
-  { name: 'Loopcart', sector: 'Retail tech', what: 'Reusable packaging for online grocery deliveries.' },
-  { name: 'Mossbank Energy', sector: 'Energy', what: 'Home batteries leased to households.' },
-  { name: 'Parlay Learning', sector: 'Education', what: 'AI tutoring for secondary-school maths.' },
-  { name: 'Sablefin', sector: 'AI', what: 'Tools that check AI models for errors before release.' },
+  { name: 'Fernway', sector: 'Climate tech', city: 'Bristol', what: 'Software that cuts energy use in office buildings.', tag: 'Smart controls that tune heating, cooling and lighting room by room.',
+    who: 'Owners and managers of mid-sized office blocks', problem: 'Offices heat and light empty rooms; energy is often the biggest bill after rent.', model: 'Monthly subscription per building, priced by floor area.',
+    edge: 'Fits existing building systems without new hardware, so set-up takes days, not months.', mkt: 3.2, rivals: ['Ambient Grid', 'Thermalogic'], use: 'Sales team and a first office in Germany.' },
+  { name: 'Quillo', sector: 'Fintech', city: 'Leeds', what: 'An app that automates bookkeeping for sole traders.', tag: 'Snap a receipt and your tax return writes itself.',
+    who: 'Sole traders: plumbers, hairdressers, freelancers', problem: 'Bookkeeping eats evenings and mistakes on tax returns cost fines.', model: 'Monthly subscription, plus a fee for filing tax returns.',
+    edge: 'Links to bank accounts and sorts spending automatically; approved for digital tax filing.', mkt: 1.4, rivals: ['Ledgerly', 'TaxTidy', 'Booksy'], use: 'Marketing and a payroll feature.' },
+  { name: 'Brightpath Robotics', sector: 'Robotics', city: 'Cambridge', what: 'Warehouse robots that pick and pack orders.', tag: 'Robot arms that pick mixed items from shelves at human speed.',
+    who: 'Online retailers and third-party warehouses', problem: 'Warehouses struggle to hire pickers, especially at peak times.', model: 'Robots leased per month, with a fee per item picked.',
+    edge: 'Its grippers handle soft and odd-shaped items that most robots drop.', mkt: 5.8, rivals: ['Pickwell', 'Ostra Automation'], use: 'Building 40 more robots for customer pilots.' },
+  { name: 'Tandem Health', sector: 'Health tech', city: 'Manchester', what: 'Remote monitoring for patients after surgery.', tag: 'Wearable patches that let patients recover at home, watched by nurses.',
+    who: 'NHS trusts and private hospitals', problem: 'Patients stay in hospital for checks they could do at home, blocking beds.', model: 'Contracts with hospitals, paid per patient monitored.',
+    edge: 'Already approved as a medical device, which takes rivals years.', mkt: 2.1, rivals: ['Vitalink', 'WardWatch'], use: 'Clinical evidence and NHS sales.' },
+  { name: 'Loopcart', sector: 'Retail tech', city: 'London', what: 'Reusable packaging for online grocery deliveries.', tag: 'Crates and bags that come back with the next delivery.',
+    who: 'Online grocers and meal-kit companies', problem: 'Single-use packaging is costly and new rules charge firms for waste.', model: 'Fee per delivery for the packaging, cleaning and tracking.',
+    edge: 'Tracks every crate, so fewer go missing; one grocer already uses it in two cities.', mkt: 0.9, rivals: ['ReBox', 'Circuli'], use: 'Washing centres in three more cities.' },
+  { name: 'Mossbank Energy', sector: 'Energy', city: 'Glasgow', what: 'Home batteries leased to households.', tag: 'No upfront cost: store cheap night-time power and use it at peak.',
+    who: 'Homeowners with solar panels or electric cars', problem: 'Home batteries cost thousands upfront, so few households buy them.', model: 'Monthly lease, plus a share of savings from selling power back to the grid.',
+    edge: 'Runs the batteries together as a virtual power plant and earns from the grid.', mkt: 4.5, rivals: ['Voltshare', 'HomeCell', 'Brightwatt'], use: 'Batteries for 2,000 more homes.' },
+  { name: 'Parlay Learning', sector: 'Education', city: 'Edinburgh', what: 'AI tutoring for secondary-school maths.', tag: 'A tutor in every pocket that spots exactly where a pupil is stuck.',
+    who: 'Secondary schools, and parents paying directly', problem: 'Private tutoring is expensive and teachers can\'t give every pupil one-to-one time.', model: 'Licences sold to schools per pupil, and a family subscription.',
+    edge: 'Built with maths teachers; matched to the exam boards\' syllabuses.', mkt: 1.1, rivals: ['Mathsy', 'TutorLoop'], use: 'Science subjects and school sales.' },
+  { name: 'Sablefin', sector: 'AI', city: 'London', what: 'Tools that check AI models for errors before release.', tag: 'Crash tests for AI: find the failures before customers do.',
+    who: 'Banks, insurers and software firms using AI', problem: 'New rules make firms prove their AI is safe and fair, and most can\'t yet.', model: 'Annual software licences, priced by the number of models checked.',
+    edge: 'Founders built testing tools at a big AI lab; its reports match regulators\' checklists.', mkt: 2.6, rivals: ['Veritas AI', 'ModelGuard', 'Clearbench'], use: 'Engineers and a US sales office.' },
 ];
 
 export const TEAMS = [

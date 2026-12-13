@@ -93,6 +93,52 @@ export function assetSheet(G, id, S) {
   </div>`;
 }
 
+// A start-up's investor profile (owner: "more on the company, its niche and what makes it investable").
+// The case for and against is built only from the facts shown, never from its hidden health.
+function suProfile(v) {
+  const I = v.info || {}, arr = v.rev * 12 / 1000, mult = arr > 0 ? v.val / arr : null, exp = v.team.startsWith('Experienced');
+  const good = /well-known|successes/.test(v.backers[0]);
+  const pro = [], con = [];
+  (exp ? pro : con).push(exp ? 'The founders have built a company before' : 'First-time founders: no track record yet');
+  if (v.comp === 'Few rivals') pro.push('Few direct rivals so far');
+  if (v.comp === 'Crowded') con.push(`A crowded market: ${I.rivals ? I.rivals.join(', ') + ' and others' : 'many rivals'}`);
+  if (v.growth >= 12) pro.push(`Revenue growing ${v.growth}% a month`);
+  else if (v.growth < 4) con.push(v.growth < 0 ? `Revenue shrinking ${-v.growth}% a month` : `Slow growth: ${v.growth}% a month`);
+  if (v.retn >= 85) pro.push(`Customers stay: ${v.retn}% renew each year`);
+  else if (v.retn < 72) con.push(`Customers drift away: only ${v.retn}% renew`);
+  if (v.runway >= 15) pro.push(`${v.runway} months of cash: no rush to raise again`);
+  else if (v.runway <= 6) con.push(`Only ${v.runway} months of cash before it must raise again`);
+  if (good) pro.push(`Backed by ${v.backers[0].replace(/ \(.*/, '')}`);
+  if (mult !== null && mult < 40) pro.push(`Valued at ${Math.round(mult)}× annual revenue: modest for a start-up`);
+  else if (mult === null || mult > 90) con.push(mult === null ? 'No revenue yet: the price is all about the future' : `Valued at ${Math.round(mult)}× annual revenue: priced for a lot of growth`);
+  if (I.mkt >= 3) pro.push(`A large market: about £${I.mkt}bn a year in the UK`);
+  else if (I.mkt && I.mkt < 1.5) con.push(`A smaller market: about £${I.mkt}bn a year in the UK`);
+  con.push(`Most start-ups disappoint, and your money is locked until day ${v.day}`);
+  const hi = Math.max(...v.revHist, 1);
+  const bars = v.revHist.map((x, i) => `<span style="height:${Math.max(4, Math.round(x / hi * 100))}%" title="£${x}k"${i === v.revHist.length - 1 ? ' class="now"' : ''}></span>`).join('');
+  const kv = (l, x) => `<div><dt>${esc(l)}</dt><dd>${x}</dd></div>`;
+  return `<div class="suhero"><span class="mbadge">${esc(v.name.split(/\s+/).slice(0, 2).map(w => w[0]).join(''))}</span><div>
+      <p class="sutag">${esc(I.tag || v.what)}</p>
+      <p class="muted small">${esc(v.sector)} · ${esc(I.city || 'UK')} · founded ${v.founded} · ${v.staff} staff · ${esc(v.stage)}</p></div></div>
+    <div class="susec"><h3>The niche</h3><dl class="sudl">
+      ${kv('What it does', esc(v.what))}${I.who ? kv('Customers', esc(I.who)) : ''}${I.problem ? kv('The problem', esc(I.problem)) : ''}
+      ${I.model ? kv('How it makes money', esc(I.model)) : ''}${I.edge ? kv('Its edge', esc(I.edge)) : ''}
+      ${I.mkt ? kv('Market size', `About £${I.mkt}bn a year in the UK`) : ''}
+      ${kv('Competition', esc(v.comp) + (I.rivals ? ` · ${esc(I.rivals.join(', '))}` : ''))}</dl></div>
+    <div class="susec"><h3>Traction</h3>
+      <div class="sutrac"><div class="surev"><small class="muted">Monthly revenue, last 6 months</small><b>£${v.rev}k</b><small class="${v.growth >= 0 ? 'up' : 'dn'}">${v.growth >= 0 ? '+' : '−'}${Math.abs(v.growth)}% a month</small><div class="subars">${bars}</div></div>
+      <div class="sukpi">${[['Customers', v.cust.toLocaleString('en-GB')], ['Renew each year', v.retn + '%'], ['Cash runway', v.runway + ' months'], ['Annual revenue', '£' + (arr >= 1 ? arr.toFixed(1) + 'm' : Math.round(arr * 1000) + 'k')]].map(([l, x]) => `<div><small>${l}</small><b>${x}</b></div>`).join('')}</div></div></div>
+    <div class="susec"><h3>Founders</h3><ul class="sufound">${v.founders.map(([n, role, past]) => `<li><span class="mbadge">${esc(n.split(' ').map(w => w[0]).join(''))}</span><div><b>${esc(n)}</b><small>${esc(role)} · ${esc(past.charAt(0).toUpperCase() + past.slice(1))}</small></div></li>`).join('')}</ul></div>
+    <div class="susec"><h3>The deal</h3><dl class="sudl">
+      ${kv('Raising', `£${v.raise.toFixed(1)}m at a £${v.val.toFixed(1)}m valuation${mult !== null ? ` (${Math.round(mult)}× annual revenue)` : ''}`)}
+      ${kv('Minimum', money0(v.min))}${kv('Existing backers', esc(v.backers.join(', ')))}${I.use ? kv('The money is for', esc(I.use)) : ''}
+      ${kv('Round open', `Days ${v.open} to ${v.close}`)}${kv('Paid out at', `${esc(v.milestone)}, day ${v.day}: your stake is revalued`)}</dl></div>
+    <div class="susec"><h3>The investment case</h3><div class="sucase">
+      <div class="pro"><h4>The case for</h4><ul>${pro.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing stands out yet</li>'}</ul></div>
+      <div class="con"><h4>What could go wrong</h4><ul>${con.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <p class="muted small">Built from the facts on this page. How the company is really doing is hidden: investor briefings and gossip in the news give clues.</p></div>`;
+}
+
 export function ventureSheet(G, id) {
   const W = G.W, P = G.P, v = W.ventures.find(x => x.id === id), st = vStatus(W, v);
   const mine = P.vent.filter(x => x.ref === id), done = P.ventClosed.filter(x => x.ref === id);
@@ -106,22 +152,13 @@ export function ventureSheet(G, id) {
     fact('Raising', `£${v.raise.toFixed(1)}m`, `Minimum ${money0(v.min)}`),
     fact('Funding round', `Days ${v.open} to ${v.close}`),
     fact('Completion', `Day ${v.day}`),
-  ] : [
-    fact('What it does', '', esc(v.what)),
-    fact('Sector', esc(v.sector)),
-    fact('Founding team', '', esc(v.team)),
-    fact('Revenue', `£${v.rev}k a month`, `${v.growth >= 0 ? '+' : ''}${v.growth}% a month`),
-    fact('Raising', `£${v.raise.toFixed(1)}m`, `At a £${v.val.toFixed(1)}m valuation · minimum ${money0(v.min)}`),
-    fact('Competition', esc(v.comp)),
-    fact('Funding round', `Days ${v.open} to ${v.close}`),
-    fact('Milestone', esc(v.milestone), `Day ${v.day}`),
-  ];
+  ] : [];
   const outs = outcomes(v).map(o => `<li><span>${esc(o.label)}</span><b>${Math.round(o.mult(v) * 100)}% back</b></li>`).join('');
   const total = mine.reduce((s, x) => s + x.amt, 0);
   return `${head(esc(v.name), `${prop ? 'Property' : 'Start-up'} · ${st === 'open' ? `round open until day ${v.close}` : st === 'soon' ? `round opens day ${v.open}` : st === 'running' ? `${prop ? 'completes' : 'milestone'} day ${v.day}` : 'finished'}`)}
   <div class="sbody">
     ${v.res ? `<div class="card inset"><h3>Outcome</h3><p><b>${esc(v.res.label)}</b>: investors got ${Math.round(v.res.mult * 100)}% of their money back.</p></div>` : ''}
-    <div class="facts">${facts.join('')}</div>
+    ${prop ? `<div class="facts">${facts.join('')}</div>` : suProfile(v)}
     <h3>Possible outcomes</h3><ul class="rows tight">${outs}</ul>
     <p class="muted small" style="margin-top:10px">${prop ? 'Progress reports in the news hint at how the build is going. A late or over-budget project pays less.' : 'Most start-ups disappoint; a few pay several times over. Investor briefings and gossip in the news hint at how it\'s going.'} Your money is locked until day ${v.day} and counts at cost until then.</p>
     ${mine.length || done.length ? `<div class="card inset"><h3>Your investment</h3><ul class="rows">${mine.map(x => `<li><span>Invested day ${x.day}</span><b>${money(x.amt)}</b></li>`).join('')}${done.map(x => `<li><span>${esc(x.res)}</span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}</ul></div>` : ''}

@@ -2,7 +2,7 @@
 // funding window, can't sell, and get paid on a stated day (always by day 30). Each has a hidden health
 // (a latent state in W.lat, shared with the prediction markets) that drifts daily and decides the outcome.
 // Progress reports in the news are noisy readings of it.
-import { rng, normal, shuffle, Phi } from './rng.js';
+import { rng, normal, shuffle, pick, Phi } from './rng.js';
 import { DEVELOPERS, PLACES, SCHEMES, PROP_TYPES, STARTUPS } from './data.js';
 import { LAT_STEP, LAT_NOISE } from './predictions.js';
 
@@ -60,16 +60,41 @@ export function initVentures(W) {
     const Q = -0.5 + (exp ? 0.3 : -0.15) + COMP_ADJ[comp] + 0.75 * normal(r);
     const rev = Math.max(0, Math.round(Math.exp(3.2 + 0.5 * Q + 0.6 * normal(r))));
     const v = {
-      id: 'su' + (i + 1), kind: 'startups', name: su.name, sector: su.sector, what: su.what,
+      id: 'su' + (i + 1), kind: 'startups', name: su.name, sector: su.sector, what: su.what, info: su,
       team: exp ? 'Experienced founders who have built a company before' : 'First-time founders',
       comp, rev, growth: Math.round((6 + 8 * Q + 6 * normal(r))), raise: Math.round((1 + 6 * r()) * 10) / 10,
       val: 0, milestone: MILESTONES[Math.floor(r() * MILESTONES.length)], min: 25000,
       open, close: open + WINDOW - 1, day, rateW: 0,
     };
     v.val = Math.round(v.raise * (4 + 4 * r()) * 10) / 10;
+    profile(W, v, exp, Q);
     W.ventures.push(v);
     addLat(W, v, Q);
   });
+}
+
+// The start-up's public profile: founders, staff, customers, retention, cash runway, backers and six months of
+// revenue. Its own random key, so the rest of the world doesn't change. Retention and runway are noisy
+// readings of its health (public facts any investor would see); the rest is background.
+const FIRST = ['Priya', 'Tom', 'Aisha', 'Callum', 'Mei', 'Owen', 'Sofia', 'Daniel', 'Grace', 'Ravi', 'Hannah', 'Kwame', 'Lucy', 'Marek', 'Zara', 'Ellis'];
+const LAST = ['Shah', 'Hughes', 'Okafor', 'Reid', 'Chen', 'Price', 'Moretti', 'Byrne', 'Adeyemi', 'Walsh', 'Kaur', 'Novak', 'Fraser', 'Lindqvist', 'Bennett', 'Rahman'];
+const PAST_EXP = ['sold a payments company in 2021', 'built and sold a logistics app', 'was an early engineer at a well-known tech firm, then founded a start-up that was bought', 'ran a business that grew to 200 staff'];
+const PAST_NEW = ['joined straight from a PhD', 'spent six years as a management consultant', 'was a product manager at a large bank', 'worked in the industry it now sells to'];
+const FUNDS = { good: ['Northgate Ventures (a well-known fund)', 'Halcyon Capital (backed several big successes)'], mid: ['Angel investors from the industry', 'A regional growth fund', 'A university spin-out fund'] };
+function profile(W, v, exp, Q) {
+  const r = rng(W.seed, 'suinfo:' + v.id);
+  const n1 = pick(r, FIRST), n2 = pick(r, FIRST.filter(x => x !== n1));
+  v.founders = [[`${n1} ${pick(r, LAST)}`, 'Chief executive', exp ? pick(r, PAST_EXP) : pick(r, PAST_NEW)], [`${n2} ${pick(r, LAST)}`, 'Chief technology officer', pick(r, PAST_NEW)]];
+  v.founded = 2026 - 1 - Math.floor(r() * 4);
+  v.staff = Math.max(4, Math.round(8 + v.raise * 4 + 6 * r()));
+  v.cust = Math.max(3, Math.round(v.rev * (0.6 + 1.6 * r()) / (['Health tech', 'Robotics', 'AI', 'Climate tech'].includes(v.sector) ? 8 : 0.4)));
+  v.retn = Math.round(Math.min(98, Math.max(55, 76 + 4 * Q + 8 * normal(r))));
+  v.runway = Math.round(Math.min(24, Math.max(3, 9 + 1.6 * Q + 4 * normal(r))));
+  v.backers = [r() < 0.35 + (exp ? 0.25 : 0) ? pick(r, FUNDS.good) : pick(r, FUNDS.mid)];
+  v.stage = v.raise < 3 ? 'Seed' : 'Series A';
+  const g = v.growth / 100, hist = [v.rev];
+  for (let i = 0; i < 5; i++) hist.unshift(Math.max(0, Math.round(hist[0] / Math.max(0.6, 1 + g + 0.05 * normal(r)))));
+  v.revHist = hist;
 }
 
 function addLat(W, v, Q) {
