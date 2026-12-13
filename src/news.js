@@ -1,5 +1,6 @@
 // News and intelligence. Every item comes from the world: a confirmed fact, a noisy reading of the hidden
-// state, or a claim that is true with its source's known reliability. Items are never labelled good or bad.
+// state, or a claim that is true with its source's known reliability. Each item records which way it points (dir)
+// and what it's about, so the News page can say what it means; it never says whether the claim is true.
 import { normal, pick } from './rng.js';
 import { SOURCES } from './data.js';
 
@@ -63,7 +64,7 @@ export function makeShocks(W, r) {
     const [h, desc, src] = pick(r, up ? UP : DOWN);
     const m = (up ? 1 : -1) * (0.03 + 0.07 * r());
     const real = r() < SOURCES[src].rel;
-    const it = item(W, { type: 'company', head: h.replace('{n}', co.name), desc, src, rel: [co.id] });
+    const it = item(W, { type: 'company', head: h.replace('{n}', co.name), desc, src, rel: [co.id], dir: up ? 1 : -1 });
     news.push(it);
     out.push({ targets: [{ id: co.id, w: 1 }], m, src, real, news: it.id });
   }
@@ -71,7 +72,7 @@ export function makeShocks(W, r) {
     const up = r() < 0.5, [h, desc] = pick(r, up ? OIL_UP : OIL_DOWN);
     const src = pick(r, ['confirmed', 'analyst', 'rumour']);
     const m = (up ? 1 : -1) * (0.03 + 0.05 * r());
-    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['OIL'] });
+    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['OIL'], dir: up ? 1 : -1 });
     news.push(it);
     out.push({ targets: [{ id: 'OIL', w: 1 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
   }
@@ -79,7 +80,7 @@ export function makeShocks(W, r) {
     const up = r() < 0.5, [h, desc] = pick(r, up ? GAS_UP : GAS_DOWN);
     const src = pick(r, ['confirmed', 'analyst', 'rumour']);
     const m = (up ? 1 : -1) * (0.05 + 0.08 * r());
-    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['GAS'] });
+    const it = item(W, { type: 'commodity', head: h, desc, src, rel: ['GAS'], dir: up ? 1 : -1 });
     news.push(it);
     out.push({ targets: [{ id: 'GAS', w: 1 }, { id: 'NSE', w: 0.15 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
   }
@@ -87,7 +88,7 @@ export function makeShocks(W, r) {
     const co = pick(r, W.coins), up = r() < 0.5;
     const [h, desc, src] = pick(r, up ? COIN_UP : COIN_DOWN);
     const m = (up ? 1 : -1) * (0.05 + 0.12 * r());
-    const it = item(W, { type: 'crypto', head: h.replace('{n}', co.name), desc, src, rel: [co.id] });
+    const it = item(W, { type: 'crypto', head: h.replace('{n}', co.name), desc, src, rel: [co.id], dir: up ? 1 : -1 });
     news.push(it);
     out.push({ targets: [{ id: co.id, w: 1 }], m, src, real: r() < SOURCES[src].rel, news: it.id });
   }
@@ -97,7 +98,7 @@ export function makeShocks(W, r) {
     const m = (up ? 1 : -1) * (0.02 + 0.03 * r());
     const pool = [...W.cos, ...W.coins].filter(c => g.sectors.includes(c.sector));
     const targets = pool.map(c => ({ id: c.id, w: c.kind === 'crypto' ? 1.5 * c.reg : Math.max(0.3, Math.abs(c.s.reg)) }));
-    const it = item(W, { type: 'regulation', head: up ? g.up : g.down, desc: g.desc, src, rel: targets.map(t => t.id) });
+    const it = item(W, { type: 'regulation', head: up ? g.up : g.down, desc: g.desc, src, rel: targets.map(t => t.id), dir: up ? 1 : -1 });
     news.push(it);
     out.push({ targets, m, src, real: r() < SOURCES[src].rel, news: it.id, reg: true });
   }
@@ -110,7 +111,7 @@ const fmt1 = x => x.toFixed(1);
 export function readingNews(W, reads) {
   return reads.map(({ L, v, src }) => {
     const co = W.A[L.co];
-    const strong = Math.abs(v) > 1.1;
+    const strong = Math.abs(v) > 1.1, dir = v > 0.3 ? 1 : v < -0.3 ? -1 : 0, lk = L.kind;
     let head;
     if (L.kind === 'earn') {
       head = v > 0.3 ? `${co.name} expected to ${strong ? 'comfortably ' : ''}beat profit forecasts`
@@ -124,17 +125,17 @@ export function readingNews(W, reads) {
       const vv = W.ventures.find(x => x.id === L.venture);
       head = v > 0.3 ? `${vv.name}: ${strong ? 'ahead of schedule' : 'on schedule'}, site report says` : v < -0.3 ? `${vv.name}: ${strong ? 'serious ' : ''}delays reported on site` : `${vv.name}: mixed progress on site`;
       const desc = src === 'analyst' ? 'From an independent monitoring surveyor.' : 'From local contractors, unconfirmed.';
-      return item(W, { type: 'property', head, desc, src, rel: [vv.id] });
+      return item(W, { type: 'property', head, desc, src, rel: [vv.id], dir, lk });
     } else if (L.kind === 'startup') {
       const vv = W.ventures.find(x => x.id === L.venture);
       head = v > 0.3 ? `${vv.name} ${strong ? 'signs a major customer' : 'reports strong early demand'}` : v < -0.3 ? `${vv.name} ${strong ? 'said to be losing key staff' : 'said to be missing its sales targets'}` : `${vv.name}: little news from investors`;
       const desc = src === 'analyst' ? 'From an investor briefing.' : 'From industry gossip, unconfirmed.';
-      return item(W, { type: 'startup', head, desc, src, rel: [vv.id] });
+      return item(W, { type: 'startup', head, desc, src, rel: [vv.id], dir, lk });
     } else {
       head = v > 0.3 ? `${co.name}'s product launch said to be on track` : v < -0.3 ? `${co.name}'s product launch said to be slipping` : `Mixed signals on ${co.name}'s product launch`;
     }
     const desc = src === 'analyst' ? 'From an analyst survey ahead of the announcement.' : 'From an unconfirmed report.';
-    return item(W, { type: 'intel', head, desc, src, rel: [co.id, marketFor(W, L)].filter(Boolean) });
+    return item(W, { type: 'intel', head, desc, src, rel: [co.id, marketFor(W, L)].filter(Boolean), dir, lk });
   });
 }
 
@@ -149,16 +150,16 @@ export function econNews(W, r) {
   const nextRate = W.preds.find(m => m.type === 'rate' && m.status === 'open');
   if (r() < 0.22) {
     const v = W.e.I + 0.08 * normal(r);
-    out.push(item(W, { type: 'economy', head: `Economists' survey puts inflation at ${fmt1(v)}%`, desc: 'A survey of forecasters ahead of the next official figure.', src: 'analyst', rel: openOf(W, 'infl') }));
+    out.push(item(W, { type: 'economy', head: `Economists' survey puts inflation at ${fmt1(v)}%`, desc: 'A survey of forecasters ahead of the next official figure.', src: 'analyst', rel: openOf(W, 'infl'), ek: 'infl', val: v }));
   }
   if (r() < 0.18) {
     const v = W.e.G + 0.12 * normal(r);
-    out.push(item(W, { type: 'economy', head: `Business survey points to growth of ${fmt1(v)}%`, desc: 'Purchasing managers report on orders and output.', src: 'analyst', rel: openOf(W, 'gdp') }));
+    out.push(item(W, { type: 'economy', head: `Business survey points to growth of ${fmt1(v)}%`, desc: 'Purchasing managers report on orders and output.', src: 'analyst', rel: openOf(W, 'gdp'), ek: 'gdp', val: v }));
   }
   if (nextRate && r() < 0.3) {
     const z = W.e.I - 2.6 + 0.8 * (W.e.G - 1.2) + 0.7 * normal(r);
     const head = z > 0.35 ? 'Central bank said to be leaning towards a rise' : z < -0.35 ? 'Central bank said to be open to a cut' : 'Central bank expected to hold, sources say';
-    out.push(item(W, { type: 'economy', head, desc: `Ahead of the decision on day ${nextRate.day}.`, src: 'rumour', rel: [nextRate.id] }));
+    out.push(item(W, { type: 'economy', head, desc: `Ahead of the decision on day ${nextRate.day}.`, src: 'rumour', rel: [nextRate.id], ek: 'rate', dir: z > 0.35 ? 1 : z < -0.35 ? -1 : 0 }));
   }
   return out;
 }
@@ -170,7 +171,7 @@ export function injuryNews(W) {
     const t = W.teams[j.team], opp = W.teams[j.team === m.h ? m.a : m.h];
     const who = j.kind === 'att' ? 'top scorer' : 'first-choice centre-back';
     const head = j.src === 'confirmed' ? `${t.name} confirm their ${who} will miss the ${opp.name} match` : `${t.name}'s ${who} a doubt for the ${opp.name} match`;
-    out.push(item(W, { type: 'football', head, desc: j.src === 'confirmed' ? 'Confirmed by the club.' : 'Reported after training.', src: j.src, rel: [m.id] }));
+    out.push(item(W, { type: 'football', head, desc: j.src === 'confirmed' ? 'Confirmed by the club.' : 'Reported after training.', src: j.src, rel: [m.id], team: j.team, ik: j.kind }));
   }
   return out;
 }
