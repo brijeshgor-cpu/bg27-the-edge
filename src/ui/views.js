@@ -181,11 +181,11 @@ const initials = a => a.kind === 'crypto' ? a.id : a.kind === 'commodity' ? ({ G
   : a.name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 // A sparkline with a soft fill under the line (gradients defined once per list).
-function sparkFill(v, up) {
+function sparkFill(v, dir) { // dir: 'up', 'dn' or '' (flat today), from today's change (owner)
   const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
   const pts = v.map((x, i) => [(i / (v.length - 1)) * 100, 8 + (1 - (x - lo) / r) * 84]);
   const d = pts.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join('');
-  return `<svg class="sfill" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L100 100L0 100Z" fill="url(#${up ? 'gfu' : 'gfd'})"/><path d="${d}" class="ln ${up ? 'up' : 'dn'}" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg class="sfill" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L100 100L0 100Z" fill="url(#${dir === 'up' ? 'gfu' : dir === 'dn' ? 'gfd' : 'gff'})"/><path d="${d}" class="ln ${dir || 'flat'}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 function assetList(G, all, S, kind) {
@@ -206,14 +206,15 @@ function assetList(G, all, S, kind) {
     ${note}
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <linearGradient id="gfu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".28"/><stop offset="1" stop-color="var(--up)" stop-opacity="0"/></linearGradient>
-      <linearGradient id="gfd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dn)" stop-opacity="0"/></linearGradient></defs></svg>
+      <linearGradient id="gfd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dn)" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mut)" stop-opacity=".2"/><stop offset="1" stop-color="var(--mut)" stop-opacity="0"/></linearGradient></defs></svg>
     <ul class="mlist">${list.map(a => {
       const t = day1(a), v = [...a.hist.slice(-7), a.px], p = P.pos[a.id];
       const sub = a.kind === 'share' ? a.sector : a.kind === 'crypto' ? `${a.id} · ${(a.spread * 100).toFixed(1)}% spread` : `per ${a.unit}`;
       return `<li data-q="${esc((a.name + ' ' + a.id + ' ' + (a.sector || '')).toLowerCase())}"><button data-open="asset:${a.id}">
         <span class="mbadge ${a.kind}">${esc(initials(a))}</span>
         <span class="mname"><b>${esc(a.name)}</b><small>${esc(sub)}${p ? ` · <em>you hold ${money0(p.q * a.px * 100)}</em>` : ''}</small></span>
-        <span class="mspark">${sparkFill(v, v[v.length - 1] >= v[0])}</span>
+        <span class="mspark">${sparkFill(v, cls(t))}</span>
         <span class="mpx"><b>${price(a.px)}</b><small class="${cls(t)}">${pct(t)}</small></span></button></li>`;
     }).join('')}</ul>
     <p class="muted small center" id="mnone" hidden>No matches.</p>`;

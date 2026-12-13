@@ -411,7 +411,7 @@ details.earlier summary { cursor: pointer; font-weight: 600; color: var(--mut); 
 .mspark { height: 40px; }
 .sfill { width: 100%; height: 100%; display: block; overflow: visible; }
 .sfill .ln { fill: none; stroke-width: 2; }
-.sfill .ln.up { stroke: var(--up); } .sfill .ln.dn { stroke: var(--dn); }
+.sfill .ln.up { stroke: var(--up); } .sfill .ln.dn { stroke: var(--dn); } .sfill .ln.flat { stroke: var(--mut); }
 .mpx { text-align: right; }
 .mpx b { display: block; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .mpx small { display: block; font-size: 15px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }

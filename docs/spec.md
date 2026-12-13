@@ -178,7 +178,7 @@ so old saves still load after updates.
 - **Today:** day X of 30, net worth with today's change, cash, invested, profit %, best-run tile, the net worth chart
   with the ghost line, the briefing, "Movers & upcoming" (biggest moves and the soonest events, ordered by a neutral
   rule) and the allocation bar.
-- **Markets (owner's mock-up):** icon tabs (Shares, Commodities, Crypto, Property, Start-ups, Sports; the selected one boxed), a search box (filters rows as you type) and, for shares, a sector menu; a count line with Sort (name, today, 5 days, price, your holding, P/E for shares); clean rows with an initials badge, name and sector, a sparkline with a gradient fill (green or red by its own trend), and price with today's change. Each row opens its page with research and the trade panel. Prediction markets were removed (owner); an old save's open prediction bets still settle.
+- **Markets (owner's mock-up):** icon tabs (Shares, Commodities, Crypto, Property, Start-ups, Sports; the selected one boxed), a search box (filters rows as you type) and, for shares, a sector menu; a count line with Sort (name, today, 5 days, price, your holding, P/E for shares); clean rows with an initials badge, name and sector, a sparkline with a gradient fill (green or red by today's move, grey when flat; owner), and price with today's change. Each row opens its page with research and the trade panel. Prediction markets were removed (owner); an old save's open prediction bets still settle.
 - **Portfolio:** holdings (category, buy price, current price, invested, value, unrealised and realised profit,
   settlement day), allocation, exposure by market and sector, and transaction history.
 - **Records:** personal bests, history, profile, replay.
