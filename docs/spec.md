@@ -448,3 +448,14 @@ headless tests run the same code as the game.
   reload stays ended). Borrowing can't rescue it: with nothing to sell, any loan is over the 75% warning at once.
 - An "Out of money" pop-up shows the night's results, start, final net worth and profit, with Main menu first. The end
   screen reads "Out of money on day N"; the run counts towards that mode's records; the main menu labels it.
+
+## Decision Quality counts stake size (owner)
+- Bets and property/start-up investments are judged by average log growth per £ staked (`sizedEdge()` in quality.js):
+  outcomes × the stake's share of net worth before it (`f`). Small stakes score on value as before; the score falls as the
+  share grows, is negative past about twice the Kelly size, and an all-in that can lose everything scores at the floor.
+  Shares, commodities and crypto trades are unchanged. Entries store `g` (sized edge), `f` and `label`; older saves without
+  `g` score as before.
+- Examples (one bet): a 25% shot at 4.42 scores 81 at 1% of your money, 58 at 5%, 29 at 10%, 2 all-in. A 60% favourite at
+  1.85 scores 84 at 2%, 51 at 25%, 2 all-in.
+- The end report adds the biggest stake (share of your money) and the points stake sizes cost; "Best decision that lost"
+  only picks bets that were good at their stake. Simulation (100 games): reckless all-in bot 28 → 2; careful bots ±3.

@@ -2,8 +2,8 @@
 import { createWorld, closeDay } from './world.js';
 import { START_CASH, DAYS, MODES } from './data.js';
 import { newAccount, value, buy as lbuy, sell as lsell, placeBet, invest as linvest, marketOf, loanInfo, borrow as lborrow, repay as lrepay, loanBlock } from './ledger.js';
-import { status as vStatus, outlook } from './ventures.js';
-import { expectedReturn, spreadOf, dqScore, maxDrawdown, profile } from './quality.js';
+import { status as vStatus, outlook, outcomes } from './ventures.js';
+import { expectedReturn, spreadOf, dqScore, maxDrawdown, profile, sizedEdge } from './quality.js';
 import { predById } from './predictions.js';
 
 export const SAVE_VERSION = 4; // 2: Phase 2 markets; 3: 16 commodities; 4: storylines, outlets and themes (the loan adds optional fields to P, so older v4 saves still load) (the world from a seed changed, so older games can't be rebuilt)
@@ -102,9 +102,12 @@ export function bet(G, kind, ref, out, stake) {
   const lb = loanBlock(W, G.P, Math.floor(stake));
   if (lb) return { ok: false, msg: lb };
   snap(G);
+  const nw0 = value(W, G.P); // net worth before the stake, for its size
   const r = placeBet(W, G.P, { kind, ref, out, odds, label, pF: pFair, settles: m.day, stake });
   if (!r.ok) { G.undo.pop(); return r; }
-  G.P.dq.push({ k: 'bet', d: W.day, w: r.bet.stake, e: pFair * odds - 1, ref, out });
+  const f = r.bet.stake / Math.max(nw0, r.bet.stake);
+  r.bet.f = f; // stake as a share of net worth, for the report
+  G.P.dq.push({ k: 'bet', d: W.day, w: r.bet.stake, e: pFair * odds - 1, g: sizedEdge([[pFair, odds], [1 - pFair, 0]], f), f, label, ref, out });
   return r;
 }
 
@@ -116,9 +119,11 @@ export function invest(G, id, pennies) {
   const lb = loanBlock(W, G.P, Math.floor(pennies));
   if (lb) return { ok: false, msg: lb };
   snap(G);
+  const nw0 = value(W, G.P);
   const r = linvest(W, G.P, v, pennies);
   if (!r.ok) { G.undo.pop(); return r; }
-  G.P.dq.push({ k: 'venture', d: W.day, w: r.inv.amt, e: outlook(W, v).E - 1, ref: id, spec: v.kind === 'startups' });
+  const ol = outlook(W, v), f = r.inv.amt / Math.max(nw0, r.inv.amt);
+  G.P.dq.push({ k: 'venture', d: W.day, w: r.inv.amt, e: ol.E - 1, g: sizedEdge(outcomes(v).map((o, i) => [ol.p[i], o.mult(v)]), f), f, label: v.name, ref: id, spec: v.kind === 'startups' });
   return r;
 }
 
@@ -225,6 +230,15 @@ export function endEarly(G) {
   G.report = report(G);
 }
 
+// What stake sizes cost in Decision Quality: the score judged on value alone minus the real one, and the biggest stake.
+function stakeCost(list) {
+  const sized = list.filter(x => x.f != null);
+  if (!sized.length) return null;
+  const big = sized.reduce((a, b) => (b.f > a.f ? b : a));
+  const plain = dqScore(list.map(x => ({ ...x, g: undefined })));
+  return { pts: Math.max(0, plain - dqScore(list)), f: big.f, w: big.w, label: big.label || '' };
+}
+
 // End-of-game report.
 export function report(G) {
   const W = G.W, P = G.P;
@@ -246,7 +260,8 @@ export function report(G) {
   const evBets = bets.reduce((s, b) => s + b.stake * (b.pF * b.odds - 1), 0);
   const plBets = bets.reduce((s, b) => s + b.pl, 0);
   const lucky = bets.filter(b => b.won && b.pF * b.odds - 1 < 0).sort((a, b) => (a.pF * a.odds) - (b.pF * b.odds))[0];
-  const unlucky = bets.filter(b => !b.won && b.pF * b.odds - 1 > 0).sort((a, b) => (b.pF * b.odds) - (a.pF * a.odds))[0];
+  const sizedOk = b => b.f == null || sizedEdge([[b.pF, b.odds], [1 - b.pF, 0]], b.f) > 0; // good value at a sensible stake
+  const unlucky = bets.filter(b => !b.won && b.pF * b.odds - 1 > 0 && sizedOk(b)).sort((a, b) => (b.pF * b.odds) - (a.pF * a.odds))[0];
   const S0 = P.start || START_CASH;
   return {
     seed: G.seed, mode: G.mode || 'all', replay: G.replay, date: Date.now(), start: S0, over: P.over ? P.over.day : 0, final, profit: final - S0,
@@ -257,6 +272,6 @@ export function report(G) {
     evBets: Math.round(evBets), plBets, lucky: lucky && { label: lucky.label, odds: lucky.odds, p: lucky.pF, pl: lucky.pl },
     unlucky: unlucky && { label: unlucky.label, odds: unlucky.odds, p: unlucky.pF, pl: unlucky.pl },
     debt: P.debt || 0, interest: P.intPaid || 0, borrowed: P.borrowed || 0,
-    dq: dqScore(P.dq), profile: profile(P, P.nw), nw: P.nw.slice(), trades: P.log.filter(x => ['buy', 'sell', 'bet', 'invest'].includes(x.t)).length,
+    dq: dqScore(P.dq), dqSize: stakeCost(P.dq), profile: profile(P, P.nw), nw: P.nw.slice(), trades: P.log.filter(x => ['buy', 'sell', 'bet', 'invest'].includes(x.t)).length,
   };
 }

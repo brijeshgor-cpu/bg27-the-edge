@@ -616,7 +616,8 @@ export function endView(G) {
     <div class="card"><h2>Profit by market</h2>${bars(mk)}
       ${r.best ? `<h3>Best and worst</h3><ul class="rows"><li><span>${esc(r.best.label)}</span><b class="${cls(r.best.pl)}">${signed(r.best.pl)}</b></li>${r.worst ? `<li><span>${esc(r.worst.label)}</span><b class="${cls(r.worst.pl)}">${signed(r.worst.pl)}</b></li>` : ''}</ul>` : ''}</div>
     <div class="card"><h2>Skill or luck?</h2>
-      <p>Decision Quality judges each decision on what was knowable when you made it: the true chances behind the odds, and each story weighted by how reliable its source is. 50 is break-even judgement.</p>
+      <p>Decision Quality judges each decision on what was knowable when you made it: the true chances behind the odds, and each story weighted by how reliable its source is. Stake size counts too: the bigger the share of your money on one bet or investment, the more it's marked down, and all-in scores near zero. 50 is break-even judgement.</p>
+      ${r.dqSize && r.dqSize.f >= 0.05 ? `<p class="muted small">Your biggest stake was ${money(r.dqSize.w)}${r.dqSize.label ? ` on ${esc(r.dqSize.label)}` : ''}, ${pctPlain(r.dqSize.f, 0)} of your money at the time. ${r.dqSize.pts ? `Stake sizes cost you ${r.dqSize.pts} point${r.dqSize.pts === 1 ? '' : 's'} of Decision Quality.` : 'Your stake sizes didn\'t cost you any points.'}</p>` : ''}
       ${r.bets ? `<ul class="rows">
         <li><span>Your bets were worth, on average</span><b class="${cls(r.evBets)}">${signed(r.evBets)}</b></li>
         <li><span>They actually made</span><b class="${cls(r.plBets)}">${signed(r.plBets)}</b></li>

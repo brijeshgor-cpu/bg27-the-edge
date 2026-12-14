@@ -32,12 +32,29 @@ export function expectedReturn(W, a) {
 
 export const spreadOf = a => (a.kind === 'crypto' ? a.spread : SPREAD[a.kind === 'share' ? 'share' : 'commodity']);
 
+// Stake size (owner): a bet or locked investment is judged by the average log growth it gives your money per £
+// staked, not just its value at the price. outs: [[chance, multiple of stake returned], …]; f: stake as a share of
+// net worth before it. For a small stake this equals the plain edge (chance × multiple − 1); it falls as the stake
+// grows, goes negative past twice the best (Kelly) size, and is −Infinity when a loss would wipe you out.
+export function sizedEdge(outs, f) {
+  f = Math.min(1, Math.max(1e-6, f));
+  let g = 0;
+  for (const [p, m] of outs) {
+    if (p <= 0) continue;
+    const r = 1 + f * (m - 1);
+    if (r <= 0) return -Infinity;
+    g += p * Math.log(r);
+  }
+  return g / f;
+}
+
 // 0 to 100. 50 is break-even judgement. Asset edges are scaled by 1%, bet edges by 6%, then averaged by
 // money committed.
 export function dqScore(list) {
   let w = 0, s = 0;
   for (const x of list) {
-    const n = x.k === 'bet' || x.k === 'venture' ? x.e / 0.06 : x.e / 0.01;
+    const e = x.g ?? x.e; // sized edge when recorded (from the stake-size change); older saves use the plain edge
+    const n = x.k === 'bet' || x.k === 'venture' ? e / 0.06 : e / 0.01;
     s += x.w * Math.max(-4, Math.min(4, n));
     w += x.w;
   }
