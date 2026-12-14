@@ -3,7 +3,12 @@
 import { SOURCES, START_CASH, SPREAD, MARGIN, LOAN, MODES, modeOf, startOf } from '../data.js';
 import { MORE } from '../sports.js';
 import { money0, esc } from './fmt.js';
+import { SHOTS } from './helpshots.js';
 
+// Real screenshots (owner), light and dark; CSS shows the one for the current theme. Made by tools/help_shots.cjs.
+const img = (id, t, cap) => { const [w, h] = SHOTS[`${id}-${t}`] || [360, 300]; return `<img class="${t === 'light' ? 'lt' : 'dk'}" src="img/help/${id}-${t}.webp" width="${w}" height="${h}" alt="${esc(cap)}" loading="lazy" decoding="async">`; };
+const shot = (id, cap) => `<figure class="hshot">${img(id, 'light', cap)}${img(id, 'dark', cap)}<figcaption>${esc(cap)}</figcaption></figure>`;
+const shots = (...xs) => `<div class="hshots">${xs.map(([id, cap]) => shot(id, cap)).join('')}</div>`;
 const pc = x => `${+(x * 100).toFixed(2)}%`;
 const SECTIONS = [
   ['start', 'The aim'], ['modes', 'Game modes'], ['day', 'A day in the game'], ['scoring', 'Scoring and records'], ['shares', 'Shares'],
@@ -23,22 +28,26 @@ export function helpView(G) {
   ${sec('start', `<p>This game is <b>${esc(MD.name)}</b>: you have <b>${MD.days} days</b> and <b>${money0(S0)}</b> of play money. Make as much profit as you can ${MD.invest ? (MD.sports ? 'by investing, trading and betting' : 'by investing and trading') : 'by betting on sport'} in a fictional world. Every company, coin, team, player, driver, fighter and horse is made up.</p>
     <p>Each game is a new <b>world</b>, named by a six-letter code. The world doesn't react to you: prices, results and news would be the same whatever you did. Your only edge is judgement.</p>`)}
   ${sec('modes', `<ul class="howl">${Object.values(MODES).map(m => `<li><b>${esc(m.name)}:</b> ${esc(m.tag)}. ${m.days} days, ${money0(m.cash)}${m.loan ? ', borrowing allowed' : ', no borrowing'}.</li>`).join('')}</ul>
-    <p>Each mode shows only its own markets and news, and keeps its own records and best run. Pick a mode when you start a new game (the ☰ main menu, top right).</p>`)}
+    <p>Each mode shows only its own markets and news, and keeps its own records and best run. Pick a mode when you start a new game (the ☰ main menu, top right).</p>
+    ${shots(['modes', 'The ☰ main menu: carry on with your game, or start a new one in any mode.'])}`)}
   ${sec('day', `<ol class="howl">
     <li><b>Morning.</b> Prices open, overnight results arrive and the day's news is published. Prices have already reacted to the news before you can trade.</li>
     <li><b>Your turn.</b> Read the News, research anything in Markets, then buy, sell, bet, invest or simply hold cash. Doing nothing is allowed and often wise.</li>
     <li><b>Advance day.</b> A short review lists your orders. Undo is available until you confirm.</li>
     <li><b>Close.</b> Prices close, matches and races are run, markets settle and payouts are made. A results pop-up shows how you did, then the next morning opens.</li></ol>
-    <p>On day ${MD.days}, <b>Finish game</b> ${MD.invest ? `values everything you hold at the day-${MD.days} close` : 'settles the last bets and ends the game'}.</p>`)}
+    <p>On day ${MD.days}, <b>Finish game</b> ${MD.invest ? `values everything you hold at the day-${MD.days} close` : 'settles the last bets and ends the game'}.</p>
+    ${shots(['day', 'Today: your net worth so far, and Advance day (top right) to close the day.'])}`)}
   ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(S0)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
     <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
-    <p><b>Start a new game</b> (the ☰ main menu, top right): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>`)}
+    <p><b>Start a new game</b> (the ☰ main menu, top right): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>
+    ${MD.invest ? shots(['scoring', 'Portfolio: net worth, what you own and owe, and profit so far.']) : ''}`)}
   ${sec('shares', `<p>15 fictional companies across sectors such as banking, technology, energy and travel. Buy and sell any day, in any amount from £1 (fractions of a share are fine).</p>
     <ul class="howl"><li>Prices move with the market mood, the economy (rates, growth, confidence, commodity prices), company news and results.</li>
     <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>
     <li>Some companies pay a <b>dividend</b> on a set day: a cash payment to holders at the close the day before.</li>
     <li>On results day, the price jumps or drops depending on how results compare with what the market expected.</li>
-    <li>Each company has a full profile: the business, its customers, edge and competitors, financials, <b>what moves the shares</b> (interest rates, consumer confidence, oil, regulation and growth, as the game really prices them), what's coming up, the analysts' target and the case for and against.</li></ul>`)}
+    <li>Each company has a full profile: the business, its customers, edge and competitors, financials, <b>what moves the shares</b> (interest rates, consumer confidence, oil, regulation and growth, as the game really prices them), what's coming up, the analysts' target and the case for and against.</li></ul>
+    ${shots(['shares-list', 'Markets → Shares: tap a company to open its page.'], ['shares-buy', 'Buying: the preview shows what you get after the spread. Undo works until you advance the day.'])}`)}
   ${sec('commodities', `<p>16 commodities in four groups. Buy and sell any day (${pc(SPREAD.commodity)} spread).</p>
     <ul class="howl"><li><b>Precious metals</b> (gold, silver, platinum, palladium): gold tends to hold up when markets are nervous and slips when rates rise unexpectedly. Silver follows gold; platinum and palladium are partly industrial.</li>
     <li><b>Energy</b> (Brent crude oil, natural gas, uranium): supply news, weather and politics. Oil feeds into shares: energy companies rise with it; airlines, travel and carmakers suffer.</li>
@@ -54,7 +63,8 @@ export function helpView(G) {
     <ul class="howl"><li>Your money is locked until completion (always by day 30) and counts at cost until then. You can't sell.</li>
     <li>At completion: <b>on time</b> pays your stake plus the target return; <b>late</b> pays the stake plus 30% of the return; a <b>cost overrun</b> pays back 85%; if the <b>developer goes into administration</b> you get 45% back.</li>
     <li>Each project has a full profile: the scheme and who it's for, how investors get paid back, the local market, the developer's track record, the build (stage, contract, contingency) and the deal (loan-to-value, security, rate exposure), with the case for and against.</li>
-    <li>Clues to how it will go: the track record, how much is pre-sold or pre-let, a fixed-price contract, the contingency, construction risk, interest-rate exposure, and site reports in the news.</li></ul>`)}
+    <li>Clues to how it will go: the track record, how much is pre-sold or pre-let, a fixed-price contract, the contingency, construction risk, interest-rate exposure, and site reports in the news.</li></ul>
+    ${shots(['property', 'An open funding round: the target return, completion day, minimum and construction risk.'])}`)}
   ${sec('startups', `<p>Young companies raising money. Each round is open for 4 days, minimum £250. At its milestone your stake is revalued and paid out.</p>
     <ul class="howl"><li>Possible outcomes: <b>×3</b> (a big success), <b>×1.4</b>, <b>×1</b> (money back), <b>×0.4</b>, or <b>nothing</b> if it shuts down.</li>
     <li>Most start-ups disappoint and a few pay well. Each has a full profile: its niche and edge, revenue and growth, customers, how many renew, months of cash left, founders, backers and the price (valuation against revenue), with the case for and against.</li>
@@ -66,12 +76,14 @@ export function helpView(G) {
     <li><b>Horse racing:</b> a feature race every other day (8 runners). Back a horse to win. Clues: form figures (recent finishing positions, oldest first), the trainer, ground preference against the day's going, and late money.</li>
     ${Object.values(MORE).map(m => `<li><b>${esc(m.name)}:</b> ${esc(m.how)} ${esc(m.tip)}</li>`).join('')}
     <li>${MD.days <= 7 ? 'In the 7-day Sports Challenge the calendar is packed: something is on in most sports every day or two.' : 'Each sport has its own calendar; Markets shows what\'s on today and what\'s coming up.'}</li>
-    <li>Odds include the bookmaker's margin, so the implied chances add up to more than 100% (about ${pc(MARGIN)} extra in football and boxing, more in races with big fields). Bookmakers are good but not perfect.</li></ul>`)}
+    <li>Odds include the bookmaker's margin, so the implied chances add up to more than 100% (about ${pc(MARGIN)} extra in football and boxing, more in races with big fields). Bookmakers are good but not perfect.</li></ul>
+    ${shots(['sports-card', 'A match: the two teams, their form and the odds. Tap an outcome to bet.'], ['sports-bet', 'The bet slip: pick a stake and see what it returns if it wins.'])}`)}
   ${sec('economy', `<p>Interest-rate decisions, inflation and growth figures, and company results are announced on stated days. They aren't bets: they move prices.</p>
     <ul class="howl"><li>Surveys, trackers and analyst readings in the news hint at what's coming, and they get more accurate as the day gets closer.</li>
     <li>A surprise moves prices; an expected result is usually already in the price.</li>
     <li>Higher rates tend to hurt property and growth companies. Strong growth helps copper and most shares.</li></ul>`)}
   ${sec('news', `<p>Around 20 to 30 stories are published every morning. Some matter, many don't: working out which is the game. Nothing tells you whether a story is good, bad or already in the price.</p>
+    ${shots(['news', 'News by market: each story shows its source, and the company it\'s about with today\'s move.'])}
     <table class="tbl"><thead><tr><th>Source</th><th class="r">How often it's right</th></tr></thead><tbody>
       <tr><td>Official data</td><td class="r">Always: it's a fact</td></tr>
       <tr><td>Confirmed (company statements, announcements)</td><td class="r">About ${r('confirmed')}%</td></tr>
@@ -100,7 +112,8 @@ export function helpView(G) {
     <li>A rate rise by the central bank makes your loan dearer from the next day.</li>
     <li>Borrowed money can go anywhere: shares, commodities, crypto, bets, property and start-ups.</li>
     <li><b>Loan warning:</b> if what you owe goes above ${Math.round(LOAN.warn * 100)}% of what you could sell (cash plus shares, commodities and coins), new buys, bets and investments stop until you're back under. Nothing is sold for you. Only repaying lowers the figure (selling just turns holdings into cash), so you decide what to sell to raise the cash, then repay. Bets and venture stakes don't count as sellable, so spending borrowed money on them gets you there faster.</li>
-    <li>Anything still owed at the end comes off your final net worth, and your score is that net worth less £10,000. Your net worth can fall below zero.</li></ul>`)}
+    <li>Anything still owed at the end comes off your final net worth, and your score is that net worth less £10,000. Your net worth can fall below zero.</li></ul>
+    ${shots(['loan', 'The Loan card on Portfolio: what you owe, today\'s rate and how much more you can borrow.'])}`)}
   ${sec('costs', `<ul class="howl"><li>Shares: ${pc(SPREAD.share)} spread on each buy and sell.</li><li>Commodities: ${pc(SPREAD.commodity)}.</li><li>Crypto: 0.4% to 1.2% depending on the coin.</li>
     <li>Bets: the bookmaker's margin is built into the odds.</li><li>Loan: about 0.13% a day on what you owe.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
     <p>You can't short-sell or go below £0 cash; you can borrow up to £10,000 (see Borrowing). Trading for the sake of it loses money to costs.</p>`)}

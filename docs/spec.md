@@ -423,3 +423,12 @@ headless tests run the same code as the game.
 - Compact layout: one-row mode cards, small logo, Appearance on one line; it fits a phone screen without scrolling (checked down to iPhone SE 1st gen; very short screens drop the descriptions). Cards show cash and days only (owner removed "no loan").
 - The main menu opens once per visit (once per browser tab, so the automatic reload after an update doesn't reopen it).
 - Today: "Your portfolio" now sits above "Your briefing".
+
+## Help screenshots (owner)
+- The Help guide shows real screenshots of the game (10, each in light and dark; the current theme's is shown, the other
+  never loads): main menu, Today, Portfolio summary, shares list and a buy, a property round, a match card and a bet slip,
+  a news band and the Loan card. Sections a mode doesn't have are skipped with their pictures.
+- Framed and not tappable, with a one-line caption. WebP, ~25 KB each, lazy-loaded, sized so the page doesn't jump.
+- They're generated, not hand-made: `node tools/help_shots.cjs` (site served on :8765) plays a short game in a phone-sized
+  browser and captures them; `python3 tools/help_shots.py` converts to WebP and writes `src/ui/helpshots.js` (sizes).
+  Re-run both whenever a captured screen changes, then stamp and commit `img/help/`.

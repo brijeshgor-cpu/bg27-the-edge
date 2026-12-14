@@ -776,3 +776,15 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
 @media (max-width: 360px) { .modecard .mtxt b { white-space: nowrap; } .modecard { gap: 10px; } }
 @media (max-height: 620px) { .curgame small.muted { display: none; } }
 .mappear h3 { line-height: 1; }
+
+/* Help screenshots (owner): real screens, light and dark, the current theme's shown. */
+.hshots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 360px)); gap: 14px; margin: 14px 0 4px; }
+.hshot { margin: 0; }
+.hshot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.hshot figcaption { color: var(--mut); font-size: 13px; line-height: 1.4; margin-top: 6px; }
+.hshot .lt { display: none; }
+:root[data-theme="light"] .hshot .lt { display: block; }
+:root[data-theme="light"] .hshot .dk { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hshot .lt { display: block; } :root:not([data-theme="dark"]) .hshot .dk { display: none; } }
+.hshot img { padding: 6px; background: var(--pan2); border-radius: 14px; box-sizing: border-box; pointer-events: none; user-select: none; }
+@media (max-width: 700px) { .hshots { grid-template-columns: 1fr; justify-items: center; } .hshot { width: 88%; max-width: 320px; } }
