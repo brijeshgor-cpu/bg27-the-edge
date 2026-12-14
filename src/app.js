@@ -163,7 +163,7 @@ const MODE_ICON = { all: '<path d="M3 20h18M5 20v-5M9 20v-8M13 20v-6M17 20v-10M4
 function modeCards() {
   return `<div class="modes">${Object.values(MODES).map(m => `<button class="modecard" data-act="newmode:${m.id}"><span class="mico"><svg viewBox="0 0 24 24" aria-hidden="true">${MODE_ICON[m.id]}</svg></span>
       <span class="mtxt"><b>${esc(m.name)}</b><small>${esc(m.short)}</small></span>
-      <span class="mfoot"><b>${money0(m.cash)}</b><small>${m.days} days${m.loan ? '' : '<span class="nl"> · no loan</span>'}</small></span></button>`).join('')}</div>`;
+      <span class="mfoot"><b>${money0(m.cash)}</b><small>${m.days} days</small></span></button>`).join('')}</div>`;
 }
 const LOGO = '<span class="logo" role="img" aria-label="BG27 The Edge"><i class="lb"></i><i class="li"></i></span>';
 function inProgress() { return !G.W.done && (G.P.log.length > 0 || G.W.day > 1); }

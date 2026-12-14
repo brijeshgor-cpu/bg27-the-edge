@@ -773,6 +773,6 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
   .modecard .mtxt small { display: none; } .modecard { padding: 10px 12px; }
   .mbox h3 { margin: 10px 0 6px; } .mappear { margin-top: 10px; }
 }
-@media (max-width: 360px) { .modecard .nl { display: none; } .modecard .mtxt b { white-space: nowrap; } .modecard { gap: 10px; } }
+@media (max-width: 360px) { .modecard .mtxt b { white-space: nowrap; } .modecard { gap: 10px; } }
 @media (max-height: 620px) { .curgame small.muted { display: none; } }
 .mappear h3 { line-height: 1; }
