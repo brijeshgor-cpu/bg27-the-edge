@@ -729,3 +729,8 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
 .rmodes button small { margin-left: 6px; color: var(--mut); }
 .nc-football, .nc-f1, .nc-boxing, .nc-racing, .nc-tennis, .nc-cricket, .nc-golf, .nc-basketball, .nc-rugby, .nc-snooker, .nc-darts { --nc: var(--c-fb); }
 .sptabs .live { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
+/* Logo (owner's artwork): two masks, so the blue part takes the brand colour and THE EDGE the text colour in both themes */
+.logo { display: block; position: relative; width: min(300px, 82%); aspect-ratio: 880 / 149; margin: 2px 0 18px; }
+.logo i { position: absolute; inset: 0; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.logo .lb { background: var(--brand); -webkit-mask-image: url(../img/logo-blue.png); mask-image: url(../img/logo-blue.png); }
+.logo .li { background: var(--ink); -webkit-mask-image: url(../img/logo-ink.png); mask-image: url(../img/logo-ink.png); }

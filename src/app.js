@@ -162,7 +162,7 @@ const MODE_ICON = { all: '<path d="M3 20h18M5 20v-5M9 20v-8M13 20v-6M17 20v-10M4
   invest: '<path d="M4 4v16h16M8 9v6M8 7v2M8 15v2M12 6v8M12 4v2M12 14v2M16 10v5M16 8v2M16 15v2"/>' };
 function newGameModal(first = false) {
   const going = !first && !G.W.done && (G.P.log.length || G.W.day > 1);
-  showModal(`<div class="modehead"><span class="brand"><b>BG27</b> THE EDGE</span><h2>${first ? 'Choose a game' : 'Start a new game'}</h2><p class="muted">${going ? 'Your current game will end and won\'t be recorded.' : 'Every game is a new, made-up world.'}</p></div>
+  showModal(`<div class="modehead"><span class="logo" role="img" aria-label="BG27 The Edge"><i class="lb"></i><i class="li"></i></span><h2>${first ? 'Choose a game' : 'Start a new game'}</h2><p class="muted">${going ? 'Your current game will end and won\'t be recorded.' : 'Every game is a new, made-up world.'}</p></div>
     <div class="modes">${Object.values(MODES).map(m => `<button class="modecard" data-act="newmode:${m.id}"><span class="mico"><svg viewBox="0 0 24 24" aria-hidden="true">${MODE_ICON[m.id]}</svg></span><b>${esc(m.name)}</b><small>${esc(m.tag)}</small>
       <span class="mfoot"><span>${m.days} days${m.loan ? '' : ' · no loan'}</span><b>${money0(m.cash)}</b></span></button>`).join('')}</div>
     ${first ? '' : '<div class="btns"><button class="btn ghostb" data-act="modal-close">Cancel</button></div>'}`);
