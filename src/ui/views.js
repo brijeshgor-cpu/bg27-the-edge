@@ -42,7 +42,7 @@ export const allocMode = () => { try { return localStorage.getItem('bg27-alloc')
 export function allocation(G) {
   const { parts, total, cash } = allocParts(G), inv = total ? 1 - cash / total : 0;
   if (allocMode() === 'bar') return allocBar(parts);
-  return `<div class="pie">${donut(parts, pctPlain(inv, 0), 'invested')}${allocLegend(parts, total)}</div>`;
+  return `<div class="pie">${donut(parts, pctPlain(inv, 0), modeOf(G).invest ? 'invested' : 'staked')}${allocLegend(parts, total)}</div>`;
 }
 // One plain fact about concentration (owner: facts, never advice).
 function concFact(G) {
@@ -139,7 +139,8 @@ export function todayView(G) {
 // (plus funding rounds closing tonight and economic figures, which can matter to anyone), then this morning's
 // stories that mention something you hold, have bet on or invested in. Never padded with general stories.
 function briefingHTML(G, news) {
-  const W = G.W, P = G.P;
+  const W = G.W, P = G.P, inv = modeOf(G).invest; // Sports Challenge: bets only, no rounds or economy figures
+
   const held = Object.keys(P.pos), betRefs = P.bets.map(b => b.ref), ventRefs = P.vent.map(x => x.ref);
   const mineIds = new Set([...held, ...betRefs, ...ventRefs]);
   const due = []; // [open, label, when, kind]
@@ -158,14 +159,14 @@ function briefingHTML(G, news) {
     const v = W.ventures.find(y => y.id === x.ref);
     if (v && !v.res && v.day - W.day <= 1) due.push(['venture:' + v.id, `${v.name}: ${v.kind === 'property' ? 'completion' : v.milestone.toLowerCase()}`, v.day === W.day ? 'Pays out tonight' : 'Pays out tomorrow', 'vent']);
   }
-  for (const v of W.ventures) if (vStatus(W, v) === 'open' && v.close === W.day && !ventRefs.includes(v.id)) due.push(['venture:' + v.id, `Last day to invest in ${v.name}`, 'Round closes tonight', 'all']);
-  for (const m of W.preds.filter(p => ['rate', 'infl', 'gdp'].includes(p.type) && p.status !== 'settled' && p.day === W.day)) due.push(['go:news-economy', { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], 'Today, at the close', 'all']);
+  if (inv) for (const v of W.ventures) if (vStatus(W, v) === 'open' && v.close === W.day && !ventRefs.includes(v.id)) due.push(['venture:' + v.id, `Last day to invest in ${v.name}`, 'Round closes tonight', 'all']);
+  if (inv) for (const m of W.preds.filter(p => ['rate', 'infl', 'gdp'].includes(p.type) && p.status !== 'settled' && p.day === W.day)) due.push(['go:news-economy', { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], 'Today, at the close', 'all']);
   const mine = news.filter(n => n.type !== 'result' && (n.rel || []).some(id => mineIds.has(id))).sort((a, b) => !!a.bg - !!b.bg).slice(0, 6); // main stories first
   const nothing = !held.length && !P.bets.length && !P.vent.length;
   const dueHTML = due.length ? `<ul class="bdue">${due.map(([o, l, w, k]) => `<li><button data-open="${esc(o)}"><span class="bk bk-${k}"></span><span class="bl">${esc(l)}</span><small>${esc(w)}</small></button></li>`).join('')}</ul>` : '';
   return `${due.length ? `<h3>Today</h3>${dueHTML}` : ''}
-    ${nothing ? `<p class="muted">You don't hold anything yet, so there's nothing personal to report. Your briefing will follow your shares, bets and investments once you have some.</p>`
-      : `<h3>About your holdings and bets</h3>${newsList(W, mine, 'No stories about your holdings or bets this morning.')}`}`;
+    ${nothing ? `<p class="muted">${inv ? `You don't hold anything yet, so there's nothing personal to report. Your briefing will follow your ${modeOf(G).sports ? 'shares, bets and investments' : 'shares and investments'} once you have some.` : `You haven't placed a bet yet, so there's nothing personal to report. Your briefing will follow your bets once you have some.`}</p>`
+      : `<h3>${inv ? (modeOf(G).sports ? 'About your holdings and bets' : 'About your holdings') : 'About your bets'}</h3>${newsList(W, mine, inv ? (modeOf(G).sports ? 'No stories about your holdings or bets this morning.' : 'No stories about your holdings this morning.') : 'No stories about your bets this morning.')}`}`;
 }
 
 function moversHTML(G) {
@@ -460,7 +461,7 @@ function todayPortfolio(G) {
   const W = G.W, P = G.P, big = Object.keys(P.pos).map(id => ({ n: W.A[id].name, v: Math.round(P.pos[id].q * W.A[id].px * 100) }))
     .concat(P.vent.map(x => ({ n: x.label, v: x.amt })), P.bets.map(b => ({ n: b.label, v: b.stake }))).sort((a, b) => b.v - a.v)[0];
   return `<section class="card tpf"><div class="lhead"><h2>Your portfolio</h2><button class="linkb" data-go="portfolio">Open ›</button></div>
-    <div class="pie sm">${donut(parts, pctPlain(1 - cash / total, 0), 'invested', 96)}${allocLegend(parts, total, 4).replace('aleg2', 'aleg2 tight')}</div>
+    <div class="pie sm">${donut(parts, pctPlain(1 - cash / total, 0), modeOf(G).invest ? 'invested' : 'staked', 96)}${allocLegend(parts, total, 4).replace('aleg2', 'aleg2 tight')}</div>
     <p class="muted small tpfb">Biggest holding: ${esc(big.n)} ${money0(big.v)}</p></section>`;
 }
 
@@ -510,12 +511,12 @@ export function portfolioView(G) {
       <div class="r"><b class="${cls(prof)}">${signed0(prof)} · ${pct(nw / S0 - 1, 1)}</b><small class="muted">today <b class="${cls(nw - lastClose)}">${signed0(nw - lastClose)}</b></small></div></div>
     ${P.nw.length >= 3 ? nwChart(G, 150) : ''}
     <div class="pftiles">${tiles}</div>
-    <p class="muted small">Unrealised <b class="${cls(unreal)}">${signed(unreal)}</b> · Realised <b class="${cls(realised)}">${signed(realised)}</b> (sales, settled bets and ${money0(P.div)} dividends)</p>
+    <p class="muted small">${MD.invest ? `Unrealised <b class="${cls(unreal)}">${signed(unreal)}</b> · Realised <b class="${cls(realised)}">${signed(realised)}</b> (${MD.sports ? 'sales, settled bets' : 'sales'} and ${money0(P.div)} dividends)` : `Settled bets so far <b class="${cls(realised)}">${signed(realised)}</b>`}</p>
   </section>
   ${debt ? loanCardHTML(G) : ''}
   ${held.length ? `<section class="card"><div class="lhead"><h2>Allocation</h2><div class="seg mini">${['pie', 'bar'].map(m => `<button data-act="alloc:${m}" aria-pressed="${mode === m}">${m === 'pie' ? 'Pie' : 'Bar'}</button>`).join('')}</div></div>
     ${allocation(G)}${fact ? `<p class="fact">${fact}</p>` : ''}</section>`
-    : `<section class="card tpf"><h2>Allocation</h2><div class="pie">${donut(allocParts(G).parts, money0(P.cash), 'all cash', 132)}<div><p class="muted">Everything is in cash. Pick a market to start.</p><div class="btns"><button class="btn white sm" data-nav="markets">${MD.invest ? 'Browse Markets' : 'See today\'s sport'}</button></div></div></div></section>`}
+    : `<section class="card tpf"><h2>Allocation</h2><div class="pie">${donut(allocParts(G).parts, money0(P.cash), 'all cash', 132)}<div><p class="muted">Everything is in cash. ${MD.invest ? 'Pick a market to start.' : 'Pick a sport to start.'}</p><div class="btns"><button class="btn white sm" data-nav="markets">${MD.invest ? 'Browse Markets' : 'See today\'s sport'}</button></div></div></div></section>`}
   ${groups ? `<section class="card"><h2>Holdings</h2><div class="hlist">${groups}</div>
     ${notIn.length ? `<p class="notin">Not in yet:${notIn.map(([k, l]) => `<button class="linkb" data-go="markets-${k}">${l}</button>`).join('')}</p>` : ''}</section>` : ''}
   ${debt || !MD.loan ? '' : loanCardHTML(G)}

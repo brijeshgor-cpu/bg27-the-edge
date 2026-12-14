@@ -23,6 +23,8 @@ export function helpView(G) {
   const sec = (id, body) => skip.has(id) ? '' : `<section class="card helpsec" id="h-${id}"><h2>${SECTIONS.find(s => s[0] === id)[1]}</h2>${body}</section>`;
   const TOC = SECTIONS.filter(([k]) => !skip.has(k));
   const r = k => Math.round(SOURCES[k].rel * 100);
+  const I = MD.invest, B = MD.sports; // what this mode has: investing, betting
+  const only = (on, html) => on ? html : '';
   return `<div class="pagehead"><div><h1>Help guide</h1><p class="muted">The rules, every market, and how the world works</p></div></div>
   <nav class="card toc"><h2>Contents</h2><div class="chips">${TOC.map(([k, l]) => `<button class="chip" data-go="help-${k}">${l}</button>`).join('')}</div></nav>
   ${sec('start', `<p>This game is <b>${esc(MD.name)}</b>: you have <b>${MD.days} days</b> and <b>${money0(S0)}</b> of play money. Make as much profit as you can ${MD.invest ? (MD.sports ? 'by investing, trading and betting' : 'by investing and trading') : 'by betting on sport'} in a fictional world. Every company, coin, team, player, driver, fighter and horse is made up.</p>
@@ -32,12 +34,12 @@ export function helpView(G) {
     ${shots(['modes', 'The ☰ main menu: carry on with your game, or start a new one in any mode.'])}`)}
   ${sec('day', `<ol class="howl">
     <li><b>Morning.</b> Prices open, overnight results arrive and the day's news is published. Prices have already reacted to the news before you can trade.</li>
-    <li><b>Your turn.</b> Read the News, research anything in Markets, then buy, sell, bet, invest or simply hold cash. Doing nothing is allowed and often wise.</li>
+    <li><b>Your turn.</b> Read the News, research anything in Markets, then ${I ? (B ? 'buy, sell, bet, invest' : 'buy, sell, invest') : 'place bets'} or simply hold cash. Doing nothing is allowed and often wise.</li>
     <li><b>Advance day.</b> A short review lists your orders. Undo is available until you confirm.</li>
     <li><b>Close.</b> Prices close, matches and races are run, markets settle and payouts are made. A results pop-up shows how you did, then the next morning opens.</li></ol>
     <p>On day ${MD.days}, <b>Finish game</b> ${MD.invest ? `values everything you hold at the day-${MD.days} close` : 'settles the last bets and ends the game'}.</p>
     ${shots(['day', 'Today: your net worth so far, and Advance day (top right) to close the day.'])}`)}
-  ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(S0)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
+  ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(S0)}. Net worth is ${I ? `cash, plus holdings at today's prices, plus ${B ? 'open bets and ' : ''}locked investments at what you paid` : 'cash plus your open bets at what you staked'}.</p>
     <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
     <p><b>Start a new game</b> (the ☰ main menu, top right): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>
     ${MD.invest ? shots(['scoring', 'Portfolio: net worth, what you own and owe, and profit so far.']) : ''}`)}
@@ -83,13 +85,13 @@ export function helpView(G) {
     <li>A surprise moves prices; an expected result is usually already in the price.</li>
     <li>Higher rates tend to hurt property and growth companies. Strong growth helps copper and most shares.</li></ul>`)}
   ${sec('news', `<p>Around 20 to 30 stories are published every morning. Some matter, many don't: working out which is the game. Nothing tells you whether a story is good, bad or already in the price.</p>
-    ${shots(['news', 'News by market: each story shows its source, and the company it\'s about with today\'s move.'])}
+    ${only(I, shots(['news', 'News by market: each story shows its source, and the company it\'s about with today\'s move.']))}
     <table class="tbl"><thead><tr><th>Source</th><th class="r">How often it's right</th></tr></thead><tbody>
       <tr><td>Official data</td><td class="r">Always: it's a fact</td></tr>
-      <tr><td>Confirmed (company statements, announcements)</td><td class="r">About ${r('confirmed')}%</td></tr>
+      <tr><td>Confirmed (${I ? 'company statements, announcements' : 'official statements: teams, organisers, stewards'})</td><td class="r">About ${r('confirmed')}%</td></tr>
       <tr><td>Analyst outlets</td><td class="r">Usually about ${r('analyst')}%</td></tr>
       <tr><td>Rumour outlets</td><td class="r">Usually about ${r('rumour')}%</td></tr></tbody></table>
-    <h3>Outlets</h3>
+    ${only(I, `<h3>Outlets</h3>
     <ul class="howl"><li>Analyst and rumour stories come from six named outlets: The Daily Ledger, Northgate Research, Sector Insider, City Wire, Market Chatter and Chainside.</li>
     <li>Each outlet's reliability is fixed for the game but hidden, and can be well above or below its type's usual rate. Some are too keen on good news in one area.</li>
     <li>The Source record at the bottom of News shows how each outlet's storylines have ended so far. The market trusts each outlet at its type's usual rate, so learning which ones to believe is an edge.</li></ul>
@@ -105,21 +107,24 @@ export function helpView(G) {
     <li>Some stories move rivals in the same sector too: a profit warning can hit its peers, and a takeover can lift them.</li>
     <li>Results are measured against what's expected: as readings come in, prices move ahead of the day. A company can beat forecasts and still fall if it beat by less than hoped.</li>
     <li>Readings on results, site progress and launches are noisy: several pointing the same way are worth more than one.</li>
-    <li>Each week has a talking point (shown at the top of News) that brings more stories about its sectors.</li>
-    <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>`)}
+    <li>Each week has a talking point (shown at the top of News) that brings more stories about its sectors.</li></ul>`)}
+    ${only(B, `<h3>Sports news</h3><ul class="howl"><li>Team news, injuries, form, practice times, the weather and the going are published before each event, from the same kinds of source.</li>
+    <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>`)}`)}
   ${sec('loan', `<p>You can borrow up to ${money0(LOAN.max)} from the Loan card on Portfolio, and repay any amount, any day, with no fee.</p>
     <ul class="howl"><li>Interest is charged every night at the close and added to what you owe: ${(LOAN.daily * 100).toFixed(2)}% a day plus the base rate's daily share, about 0.13% a day in all. On ${money0(LOAN.max)} that's roughly £400 over a 30-day game, so borrowing only pays if your edge beats it.</li>
     <li>A rate rise by the central bank makes your loan dearer from the next day.</li>
-    <li>Borrowed money can go anywhere: shares, commodities, crypto, bets, property and start-ups.</li>
-    <li><b>Loan warning:</b> if what you owe goes above ${Math.round(LOAN.warn * 100)}% of what you could sell (cash plus shares, commodities and coins), new buys, bets and investments stop until you're back under. Nothing is sold for you. Only repaying lowers the figure (selling just turns holdings into cash), so you decide what to sell to raise the cash, then repay. Bets and venture stakes don't count as sellable, so spending borrowed money on them gets you there faster.</li>
+    <li>Borrowed money can go anywhere: shares, commodities, crypto, ${B ? 'bets, ' : ''}property and start-ups.</li>
+    <li><b>Loan warning:</b> if what you owe goes above ${Math.round(LOAN.warn * 100)}% of what you could sell (cash plus shares, commodities and coins), new buys, ${B ? 'bets ' : ''}and investments stop until you're back under. Nothing is sold for you. Only repaying lowers the figure (selling just turns holdings into cash), so you decide what to sell to raise the cash, then repay. ${B ? 'Bets and venture stakes' : 'Property and start-up stakes'} don't count as sellable, so spending borrowed money on them gets you there faster.</li>
     <li>Anything still owed at the end comes off your final net worth, and your score is that net worth less £10,000. Your net worth can fall below zero.</li></ul>
     ${shots(['loan', 'The Loan card on Portfolio: what you owe, today\'s rate and how much more you can borrow.'])}`)}
-  ${sec('costs', `<ul class="howl"><li>Shares: ${pc(SPREAD.share)} spread on each buy and sell.</li><li>Commodities: ${pc(SPREAD.commodity)}.</li><li>Crypto: 0.4% to 1.2% depending on the coin.</li>
-    <li>Bets: the bookmaker's margin is built into the odds.</li><li>Loan: about 0.13% a day on what you owe.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
-    <p>You can't short-sell or go below £0 cash; you can borrow up to £10,000 (see Borrowing). Trading for the sake of it loses money to costs.</p>`)}
-  ${sec('quality', `<p>At the end, Decision Quality (0 to 100) judges each decision on what was knowable at the time, not on luck: a good bet that lost still scores well. 50 is break-even judgement. It's a guide while the game is in development.</p>
+  ${sec('costs', I ? `<ul class="howl"><li>Shares: ${pc(SPREAD.share)} spread on each buy and sell.</li><li>Commodities: ${pc(SPREAD.commodity)}.</li><li>Crypto: 0.4% to 1.2% depending on the coin.</li>
+    ${only(B, '<li>Bets: the bookmaker\'s margin is built into the odds.</li>')}<li>Loan: about 0.13% a day on what you owe.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
+    <p>You can't short-sell or go below £0 cash; you can borrow up to ${money0(LOAN.max)} (see Borrowing). Trading for the sake of it loses money to costs.</p>`
+    : `<ul class="howl"><li>The bookmaker's margin is built into the odds, so backing every outcome loses money.</li><li>There are no other fees.</li></ul>
+    <p>You can't stake more than your cash, and there's no borrowing in this mode. Betting for the sake of it loses money to the margin.</p>`)}
+  ${sec('quality', `<p>At the end, Decision Quality (0 to 100) judges each decision on what was knowable at the time, not on luck: a good call that didn't come off still scores well. 50 is break-even judgement. It's a guide while the game is in development.</p>
     <p>The end screen also shows your best and worst decisions, your biggest drawdown and a style profile.</p>`)}
-  ${sec('tips', `<ul class="howl"><li>Check the source before acting on a story, and how far the price has already moved.</li>
-    <li>Spread your money: one bad day shouldn't end your game.</li><li>Small edges add up over 30 days; big all-in bets usually don't.</li>
-    <li>Look for odds that seem out of line with the evidence, not for the most likely winner.</li><li>Locked money can't be used for later chances, so watch the payout days.</li></ul>`)}`;
+  ${sec('tips', `<ul class="howl"><li>Check the source before acting on a story, and ${I ? 'how far the price has already moved' : 'whether the odds have already moved'}.</li>
+    <li>Spread your money: one bad day shouldn't end your game.</li><li>Small edges add up over ${MD.days} days; big all-in ${I ? 'positions' : 'bets'} usually don't.</li>
+    ${only(B, '<li>Look for odds that seem out of line with the evidence, not for the most likely winner.</li>')}${only(I, '<li>Locked money can\'t be used for later chances, so watch the payout days.</li>')}</ul>`)}`;
 }

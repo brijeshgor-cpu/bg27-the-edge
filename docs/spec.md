@@ -432,3 +432,12 @@ headless tests run the same code as the game.
 - They're generated, not hand-made: `node tools/help_shots.cjs` (site served on :8765) plays a short game in a phone-sized
   browser and captures them; `python3 tools/help_shots.py` converts to WebP and writes `src/ui/helpshots.js` (sizes).
   Re-run both whenever a captured screen changes, then stamp and commit `img/help/`.
+
+## Single-mode wording (owner, fix)
+- Sports Challenge showed investing items: the briefing listed start-up funding rounds closing and economy figures, and its
+  empty text mentioned shares; Portfolio and Today's ring said "invested" and "sales … dividends". Investor Challenge showed
+  bets and odds wording. Now mode-aware: the briefing (rounds and economy figures only with investing), the ring ("staked"
+  with sports only), Portfolio's realised line ("Settled bets so far" in Sports Challenge), and Help (A day in the game,
+  Scoring, How news works: outlets, storylines and price reactions only with investing, a Sports news part only with
+  betting; Borrowing, Costs, Decision Quality, Tips). Checked by playing a full Sports Challenge and an Investor
+  Challenge and scanning every screen for the other mode's words.
