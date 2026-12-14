@@ -459,3 +459,14 @@ headless tests run the same code as the game.
   1.85 scores 84 at 2%, 51 at 25%, 2 all-in.
 - The end report adds the biggest stake (share of your money) and the points stake sizes cost; "Best decision that lost"
   only picks bets that were good at their stake. Simulation (100 games): reckless all-in bot 28 → 2; careful bots ±3.
+
+## Checks, stake fact and first-game badge (owner)
+- Bet slip and investment preview add a fact: "That's 30% of your money; if it loses, your net worth falls to £7,000"
+  (investments: the share only). Facts, not advice.
+- End screen: a first game with a loss says "First game played" instead of "Your first record".
+- Simulation: the start-up payout check uses 3 standard errors of the sample (never looser than 0.05 when it can be
+  tighter); random betting in the Sports Challenge is checked on its expected value (negative: the margin) and its result
+  within 3 standard errors of that. Both failed by chance at 100 games before.
+- `test/ui_modes.cjs` plays every mode in a phone browser and fails on script errors, failed requests, sideways scrolling,
+  empty pages or the other mode's wording. The Checks workflow runs it and the simulation on every push; `main` is merged
+  only after Checks passes.

@@ -206,16 +206,24 @@ function confirmNew(id) {
 
 function amountInput() { return sheetEl.querySelector('#amt, #stake'); }
 
+// Stake size as a fact (owner): its share of your net worth, and where a loss leaves you. Not advice.
+function stakeFact(v, bet = false) {
+  const nw = netWorth(G), st = Math.round(v * 100);
+  if (nw <= 0) return '';
+  const sh = st / nw;
+  return `That's ${sh >= 0.995 ? 'all' : sh < 0.01 ? 'under 1%' : Math.round(sh * 100) + '%'} of your money${bet ? `; if it loses, your net worth falls to ${money(Math.max(0, nw - st))}` : ''}.`;
+}
+
 function preview() {
   const inp = amountInput(), pv = $('#pv');
   if (!inp || !pv) return;
   const v = parseFloat(inp.value) || 0;
   if (inp.dataset.kind === 'borrow') { pv.textContent = v > 0 ? `Interest on it about ${money(Math.round(v * 100 * +inp.dataset.rate))} a night at today's rate.` : `You can borrow ${money(+inp.dataset.max)} more`; return; }
   if (inp.dataset.kind === 'repay') { pv.textContent = v > 0 ? `You'll owe ${money(Math.max(0, +inp.dataset.debt - Math.round(v * 100)))} after this.` : `You owe ${money(+inp.dataset.debt)} · cash ${money(G.P.cash)}`; return; }
-  if (inp.dataset.kind === 'invest') { pv.textContent = v > 0 ? `${money(Math.round(v * 100))} locked until the payout day.` : `Available cash ${money(G.P.cash)}`; return; }
+  if (inp.dataset.kind === 'invest') { pv.textContent = v > 0 ? `${money(Math.round(v * 100))} locked until the payout day. ${stakeFact(v)}` : `Available cash ${money(G.P.cash)}`; return; }
   if (inp.id === 'stake') {
     const o = parseFloat(inp.dataset.odds);
-    pv.textContent = !o ? 'Pick an outcome above.' : v > 0 ? `Returns ${money(Math.round(v * 100 * o))} if it wins (profit ${money(Math.round(v * 100 * (o - 1)))}).` : `Available cash ${money(G.P.cash)}`;
+    pv.textContent = !o ? 'Pick an outcome above.' : v > 0 ? `Returns ${money(Math.round(v * 100 * o))} if it wins (profit ${money(Math.round(v * 100 * (o - 1)))}). ${stakeFact(v, true)}` : `Available cash ${money(G.P.cash)}`;
   } else {
     const px = +inp.dataset.px, sp = +inp.dataset.sp;
     if (!(v > 0)) { pv.textContent = inp.dataset.kind === 'buy' ? `Available cash ${money(G.P.cash)}` : `You hold ${money(+inp.dataset.max)}`; return; }

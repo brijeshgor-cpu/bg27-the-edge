@@ -600,7 +600,7 @@ export function endView(G) {
     <div class="card nwcard">
       <div class="lbl">Profit</div>
       <div class="bigrow"><span class="big ${cls(r.profit)}">${signed(r.profit)}</span><span class="chg ${cls(r.ret)}">${pct(r.ret, 2)}</span></div>
-      <div class="subrow"><span>Final net worth <b>${money(r.final)}</b></span>${isBest ? `<span class="pb">${first ? 'Your first record' : 'New personal best'}</span>` : best && !G.replay ? `<span>Personal best <b>${signed0(best.profit)}</b></span>` : ''}</div>
+      <div class="subrow"><span>Final net worth <b>${money(r.final)}</b></span>${isBest ? `<span class="pb">${first ? (r.profit > 0 ? 'Your first record' : 'First game played') : 'New personal best'}</span>` : best && !G.replay ? `<span>Personal best <b>${signed0(best.profit)}</b></span>` : ''}</div>
       ${nwChart(G)}
     </div>
     <div class="card stats">
@@ -616,7 +616,7 @@ export function endView(G) {
     <div class="card"><h2>Profit by market</h2>${bars(mk)}
       ${r.best ? `<h3>Best and worst</h3><ul class="rows"><li><span>${esc(r.best.label)}</span><b class="${cls(r.best.pl)}">${signed(r.best.pl)}</b></li>${r.worst ? `<li><span>${esc(r.worst.label)}</span><b class="${cls(r.worst.pl)}">${signed(r.worst.pl)}</b></li>` : ''}</ul>` : ''}</div>
     <div class="card"><h2>Skill or luck?</h2>
-      <p>Decision Quality judges each decision on what was knowable when you made it: the true chances behind the odds, and each story weighted by how reliable its source is. Stake size counts too: the bigger the share of your money on one bet or investment, the more it's marked down, and all-in scores near zero. 50 is break-even judgement.</p>
+      <p>Decision Quality judges each decision on what was knowable when you made it: the true chances behind the odds, and each story weighted by how reliable its source is. Stake size counts too: the bigger the share of your money on one ${MD.invest ? (MD.sports ? 'bet or investment' : 'investment') : 'bet'}, the more it's marked down, and all-in scores near zero. 50 is break-even judgement.</p>
       ${r.dqSize && r.dqSize.f >= 0.05 ? `<p class="muted small">Your biggest stake was ${money(r.dqSize.w)}${r.dqSize.label ? ` on ${esc(r.dqSize.label)}` : ''}, ${pctPlain(r.dqSize.f, 0)} of your money at the time. ${r.dqSize.pts ? `Stake sizes cost you ${r.dqSize.pts} point${r.dqSize.pts === 1 ? '' : 's'} of Decision Quality.` : 'Your stake sizes didn\'t cost you any points.'}</p>` : ''}
       ${r.bets ? `<ul class="rows">
         <li><span>Your bets were worth, on average</span><b class="${cls(r.evBets)}">${signed(r.evBets)}</b></li>

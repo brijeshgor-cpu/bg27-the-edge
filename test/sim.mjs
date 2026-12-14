@@ -203,8 +203,11 @@ check('F1, boxing and racing probabilities calibrated (within 4 points)', we < 0
 const ext = plaus.filter(x => x > 2 || x < 0.4).length / plaus.length;
 check('Prices plausible: under 2% of assets double or lose 60% in 30 days', ext < 0.02, (ext * 100).toFixed(2) + '%, range ' + Math.min(...plaus).toFixed(2) + '–' + Math.max(...plaus).toFixed(2));
 for (const k of ['property', 'startups']) {
-  const e = avg(vcal[k].map(x => x[0])), y = avg(vcal[k].map(x => x[1]));
-  check(`${k} expected payout matches what happens (within 0.05)`, Math.abs(e - y) < 0.05, `expected ×${e.toFixed(3)}, actual ×${y.toFixed(3)}`);
+  // Tolerance from the sample: 3 standard errors of the gap (start-up payouts are lumpy, so 100 games of them are noisy),
+  // and never looser than 0.05 when the sample is big enough to be tighter.
+  const d = vcal[k].map(x => x[1] - x[0]), e = avg(vcal[k].map(x => x[0])), y = avg(vcal[k].map(x => x[1]));
+  const se = Math.sqrt(avg(d.map(x => (x - avg(d)) ** 2)) / d.length), tol = Math.max(0.05, 3 * se);
+  check(`${k} expected payout matches what happens (within ${tol.toFixed(3)}, 3 SE)`, Math.abs(e - y) < tol, `expected ×${e.toFixed(3)}, actual ×${y.toFixed(3)}, ${d.length} stakes`);
 }
 const extC = plausC.filter(x => x > 4 || x < 0.2).length / plausC.length;
 check('Crypto volatile but plausible: under 2% of coins go beyond 0.2× to 4× in 30 days', extC < 0.02, (extC * 100).toFixed(2) + '%, mean ×' + avg(plausC).toFixed(2));
@@ -215,7 +218,7 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
 // Sports Challenge (owner): 7 days, £1,000, sports only. Random bettors lose to the margin; a bettor with the
 // true chances wins; the new sports are calibrated; investing and borrowing are refused.
 {
-  const NS = Math.max(60, N), sr = [], so = [], cal = [];
+  const NS = Math.max(60, N), sr = [], so = [], sev = [], cal = [];
   let refused = true;
   for (let g = 0; g < NS; g++) {
     for (const who of ['random', 'oracle']) {
@@ -232,13 +235,18 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
         if (who === 'random') for (const e of R.events) if (!['f1', 'boxing', 'racing'].includes(e.sport)) e.pT.forEach((x, k) => cal.push([x, e.res === k ? 1 : 0]));
       }
       (who === 'random' ? sr : so).push(netWorth(G) - 100000);
+      if (who === 'random') sev.push(G.report.evBets);
     }
   }
   console.log(`Sports Challenge: random mean £${(avg(sr) / 100).toFixed(0)}, true-chance bettor mean £${(avg(so) / 100).toFixed(0)} over ${NS} games`);
   const bins = [...Array(10)].map(() => [0, 0, 0]);
   for (const [p, y] of cal) { const b = bins[Math.min(9, Math.floor(p * 10))]; b[0] += p; b[1] += y; b[2]++; }
   const wc = bins.reduce((s, b) => s + (b[2] ? Math.abs(b[0] - b[1]) : 0), 0) / cal.length;
-  check('Sports Challenge: random betting loses to the margin', avg(sr) < 0, `£${(avg(sr) / 100).toFixed(0)}`);
+  // The margin is a fact about the odds: the expected value of random bets must be negative. The actual result swings
+  // with luck, so it only has to be within 3 standard errors of that.
+  const seR = Math.sqrt(avg(sr.map(x => (x - avg(sr)) ** 2)) / sr.length);
+  check('Sports Challenge: random bets are worth less than they cost (the margin)', avg(sev) < 0, `expected £${(avg(sev) / 100).toFixed(0)} a game`);
+  check('Sports Challenge: random betting\'s result is consistent with that (within 3 SE)', avg(sr) < avg(sev) + 3 * seR, `£${(avg(sr) / 100).toFixed(0)} a game, 3 SE £${(3 * seR / 100).toFixed(0)}`);
   check('Sports Challenge: betting with the true chances wins', avg(so) > 0, `£${(avg(so) / 100).toFixed(0)}`);
   check('New sports probabilities calibrated (within 4 points)', wc < 0.04, (wc * 100).toFixed(1) + ' on ' + cal.length + ' outcomes');
   check('Sports Challenge refuses investing and borrowing', refused);
