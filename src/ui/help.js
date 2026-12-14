@@ -40,6 +40,7 @@ export function helpView(G) {
     <p>On day ${MD.days}, <b>Finish game</b> ${MD.invest ? `values everything you hold at the day-${MD.days} close` : 'settles the last bets and ends the game'}.</p>
     ${shots(['day', 'Today: your net worth so far, and Advance day (top right) to close the day.'])}`)}
   ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(S0)}. Net worth is ${I ? `cash, plus holdings at today's prices, plus ${B ? 'open bets and ' : ''}locked investments at what you paid` : 'cash plus your open bets at what you staked'}.</p>
+    <p><b>Out of money:</b> if you have under £1 in cash and nothing that can still pay out (${I ? (B ? 'no holdings, open bets or locked investments' : 'no holdings or locked investments') : 'no open bets'}), the game ends there and counts towards your records.</p>
     <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
     <p><b>Start a new game</b> (the ☰ main menu, top right): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>
     ${MD.invest ? shots(['scoring', 'Portfolio: net worth, what you own and owe, and profit so far.']) : ''}`)}

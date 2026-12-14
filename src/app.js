@@ -1,5 +1,5 @@
 // The app: state, routing and event wiring. Game logic lives in engine.js; this file only calls it.
-import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth, borrow, repay } from './engine.js';
+import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth, borrow, repay, isBust, endEarly } from './engine.js';
 import { saveGame, loadGame, addRun, runs } from './records.js';
 import { newSeed } from './rng.js';
 import { newsView, catsFor, shownNews } from './ui/news.js';
@@ -19,6 +19,8 @@ const main = $('#main'), sheetEl = $('#sheet'), scrim = $('#scrim'), modal = $('
 const saved = loadGame();
 let G = saved || newGame(newSeed());
 const firstLaunch = !saved;
+let bustOnLoad = false;
+if (isBust(G)) { endEarly(G); saveGame(G); bustOnLoad = true; } // a save left with no money (from before this rule)
 if (G.W.done) addRun(G);
 
 const VIEWS = ['today', 'markets', 'news', 'portfolio', 'records', 'history', 'help'];
@@ -122,6 +124,7 @@ function doAdvance() {
   const before = netWorth(G);
   advance(G);
   closeModal(); closeSheet();
+  if (isBust(G)) { endEarly(G); addRun(G); saveGame(G); location.hash = 'today'; route(); return bustModal(); }
   if (G.W.done) {
     const pb = addRun(G);
     saveGame(G);
@@ -145,6 +148,16 @@ function doAdvance() {
       <p class="daynet">Net worth over the day: <b class="${cls(ch)}">${signed(ch)}</b></p>
       <div class="btns"><button class="btn white" data-act="modal-close">Continue to day ${G.W.day}</button></div>`);
   } else toast(`Day ${G.W.day - 1} closed: ${signed(ch)}`, ch < 0);
+}
+
+// Out of money (owner): the game ends early and the menu is one tap away.
+function bustModal() {
+  const r = G.report, md = modeOf(G);
+  showModal(`<div class="modehead">${LOGO}<h2>Out of money</h2><p class="muted">You've no cash left and nothing that can still pay out, so this ${esc(md.name)} game ends on day ${G.W.day} of ${G.W.days}.</p></div>
+    ${(() => { const L = G.P.last, bs = L ? G.P.closed.filter(b => L.bets.includes(b.uid)) : []; return bs.length ? `<h3>Day ${L.day} results</h3><ul class="rows">${bs.map(betResult).join('')}</ul><h3>The game</h3>` : ''; })()}
+    <ul class="rows"><li><span>Started with</span><b>${money0(r.start)}</b></li><li><span>Final net worth</span><b>${money(r.final)}</b></li><li><span>Profit</span><b class="${r.profit < 0 ? 'dn' : ''}">${signed(r.profit)}</b></li></ul>
+    <p class="muted small">It counts towards your ${esc(md.name)} records.</p>
+    <div class="btns col"><button class="btn white" data-act="menu">Main menu</button><button class="btn ghostb" data-act="modal-close">See how you did</button></div>`);
 }
 
 function startGame(seed, replay, mode = 'all') {
@@ -176,7 +189,7 @@ function newGameModal(first = false) {
 function menuModal() {
   const md = modeOf(G), done = G.W.done;
   showModal(`<div class="modehead">${LOGO}</div>
-    <div class="curgame"><div><small class="muted">${done ? 'Finished game' : 'Game in progress'}</small><b>${esc(md.name)}</b>
+    <div class="curgame"><div><small class="muted">${G.P.over ? 'Out of money' : done ? 'Finished game' : 'Game in progress'}</small><b>${esc(md.name)}</b>
       <span class="muted">Day ${Math.min(G.W.day, G.W.days)} of ${G.W.days} · world ${esc(G.seed)}${G.replay ? ' · replay' : ''}</span></div>
       <button class="btn white" data-act="modal-close">${done ? 'Back' : 'Continue'}</button></div>
     <h3>Start a new game</h3>${inProgress() ? '<p class="muted small mwarn">Ends your current game; it won\'t count towards records.</p>' : ''}
@@ -301,6 +314,7 @@ route();
 let menuSeen = false;
 try { menuSeen = sessionStorage.getItem('bg27-menu') === '1'; sessionStorage.setItem('bg27-menu', '1'); } catch { /* private mode */ }
 if (firstLaunch) newGameModal(true);
+else if (bustOnLoad) bustModal();
 else if (!menuSeen) menuModal();
 
 // For tests and debugging in the browser console.

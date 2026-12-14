@@ -594,7 +594,7 @@ export function endView(G) {
   const MD = modeOf(G), mk = Object.entries(r.by).filter(([k, v]) => v || (k === 'football' ? MD.sports : MD.invest && k !== 'predictions')).map(([k, v]) => ({ label: MKT[k], v, txt: signed0(v) }));
   const luck = r.plBets - r.evBets;
   const dq = r.dq ?? 50;
-  return `<div class="pagehead"><div><h1>Day ${W.days}: final bell</h1><p class="muted">${esc(modeOf(G).name)} · world ${esc(G.seed)}${G.replay ? ' · replay, not counted' : ''}</p></div>
+  return `<div class="pagehead"><div><h1>${r.over ? `Out of money on day ${r.over}` : `Day ${W.days}: final bell`}</h1><p class="muted">${esc(modeOf(G).name)} · world ${esc(G.seed)}${G.replay ? ' · replay, not counted' : ''}</p></div>
     <div class="btns"><button class="btn" data-act="newgame">New game</button></div></div>
   <section class="hero">
     <div class="card nwcard">

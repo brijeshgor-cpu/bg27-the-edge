@@ -27,6 +27,7 @@ export function fromSave(s) {
   const W = createWorld(s.seed, s.days || DAYS);
   W.mode = mode;
   while (!W.done && W.day < s.day) closeDay(W);
+  if (s.P.over) W.done = true; // ended early: out of money
   const G = { v: SAVE_VERSION, seed: s.seed, mode, replay: !!s.replay, started: s.started, W, P: s.P, undo: [] };
   if (W.done) G.report = report(G);
   return G;
@@ -211,6 +212,19 @@ export function advance(G) {
   return R;
 }
 
+// Out of money (owner): under £1 in cash and nothing that can still pay out (no holdings, open bets or locked
+// investments). Borrowing can't help then: with nothing to sell, any loan is over the 75% warning line at once.
+export function isBust(G) {
+  const P = G.P;
+  return !G.W.done && P.cash < 100 && !Object.keys(P.pos).length && !P.bets.length && !P.vent.length;
+}
+export function endEarly(G) {
+  G.W.done = true;
+  G.P.over = { day: G.W.day, why: 'cash' };
+  G.undo = [];
+  G.report = report(G);
+}
+
 // End-of-game report.
 export function report(G) {
   const W = G.W, P = G.P;
@@ -235,7 +249,7 @@ export function report(G) {
   const unlucky = bets.filter(b => !b.won && b.pF * b.odds - 1 > 0).sort((a, b) => (b.pF * b.odds) - (a.pF * a.odds))[0];
   const S0 = P.start || START_CASH;
   return {
-    seed: G.seed, mode: G.mode || 'all', replay: G.replay, date: Date.now(), start: S0, final, profit: final - S0,
+    seed: G.seed, mode: G.mode || 'all', replay: G.replay, date: Date.now(), start: S0, over: P.over ? P.over.day : 0, final, profit: final - S0,
     ret: final / S0 - 1, by, best: items[0] || null, worst: items.length > 1 ? items[items.length - 1] : null,
     maxDD: maxDrawdown(P.nw), upDays: rets.filter(x => x > 0).length, days: rets.length,
     riskAdj: sd > 0 ? (final / S0 - 1) / (sd * Math.sqrt(rets.length)) : null,

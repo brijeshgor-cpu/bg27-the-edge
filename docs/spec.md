@@ -441,3 +441,10 @@ headless tests run the same code as the game.
   Scoring, How news works: outlets, storylines and price reactions only with investing, a Sports news part only with
   betting; Borrowing, Costs, Decision Quality, Tips). Checked by playing a full Sports Challenge and an Investor
   Challenge and scanning every screen for the other mode's words.
+
+## Out of money (owner)
+- After each close (and on loading an older save), if cash is under £1 and nothing can still pay out (no holdings, open
+  bets or locked investments), the game ends: `isBust()`/`endEarly()` in engine.js set `W.done` and `P.over` (saved, so a
+  reload stays ended). Borrowing can't rescue it: with nothing to sell, any loan is over the 75% warning at once.
+- An "Out of money" pop-up shows the night's results, start, final net worth and profit, with Main menu first. The end
+  screen reads "Out of money on day N"; the run counts towards that mode's records; the main menu labels it.
