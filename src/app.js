@@ -154,18 +154,12 @@ function newGameModal() {
     <div class="btns"><button class="btn ghostb" data-act="modal-close">Cancel</button><button class="btn white" data-act="confirm-new">New game</button></div>`);
 }
 
-function restartModal() {
-  showModal(`<h2>Restart this world?</h2><p>Back to day 1 of world ${esc(G.seed)} with £10,000. Your current game ends and isn't recorded, and the replay won't count towards records.</p>
-    <div class="btns"><button class="btn ghostb" data-act="menu">Back</button><button class="btn white" data-act="confirm-restart">Restart from day 1</button></div>`);
-}
-
 function menuModal() {
-  showModal(`<h2>Start again from day 1</h2><p class="muted">World ${esc(G.seed)} · day ${Math.min(G.W.day, G.W.days)} of ${G.W.days}${G.replay ? ' · replay' : ''}</p>
+  showModal(`<h2>Game menu</h2><p class="muted">World ${esc(G.seed)} · day ${Math.min(G.W.day, G.W.days)} of ${G.W.days}${G.replay ? ' · replay' : ''}</p>
     <div class="btns col"><button class="btn white" data-act="newgame">Fresh start: new world, £10,000</button>
-    <button class="btn ghostb" data-act="restart">Same world from day 1 (practice)</button>
     <button class="btn ghostb" data-act="modal-close">Close</button></div>
     <h3>Appearance</h3><div class="seg sm appear">${['auto', 'light', 'dark'].map(m => `<button data-act="theme-set:${m}" aria-pressed="${themeMode() === m}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[m]}</button>`).join('')}</div>
-    <p class="muted small">A fresh start counts towards your records. Playing the same world again doesn't, because you'd know what happens.</p>`);
+    <p class="muted small">A fresh start ends this game and begins a new world. Every finished game counts towards your records.</p>`);
 }
 
 function amountInput() { return sheetEl.querySelector('#amt, #stake'); }
@@ -195,13 +189,10 @@ function act(a) {
   if (k === 'undo' || k === 'undo-modal') { if (undo(G)) { toast('Last order undone.'); render(); if (k === 'undo-modal') reviewDay(); } return; }
   if (k === 'newgame') return newGameModal();
   if (k === 'confirm-new') return startGame(newSeed(), false);
-  if (k === 'replay') return startGame(x, true);
   if (k === 'menu') return menuModal();
   if (k === 'watch') { const on = toggleWatch(x); toast(on ? `${G.W.A[x].name} added to your watchlist.` : `${G.W.A[x].name} removed from your watchlist.`); return render(); }
   if (k === 'theme-set') { setTheme(x, true); return menuModal(); }
   if (k === 'theme') return setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[themeMode()], true);
-  if (k === 'restart') return restartModal();
-  if (k === 'confirm-restart') return startGame(G.seed, true);
   const inp = amountInput(), v = Math.round((parseFloat(inp?.value) || 0) * 100);
   if (k === 'buy') {
     const r = buy(G, x, v);

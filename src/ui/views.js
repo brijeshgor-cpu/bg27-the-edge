@@ -110,7 +110,7 @@ export function todayView(G) {
   </section>
   <section class="card"><h2>Portfolio</h2>${allocation(G)}</section>
   <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, every market and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
-  <div class="restart-row"><button class="btn ghostb" data-act="menu">Start again from day 1</button></div>`;
+  <div class="restart-row"><button class="btn ghostb" data-act="menu">Start a new game</button></div>`;
 }
 
 // Your briefing (owner): only what concerns you today. Today's deadlines for your holdings, bets and investments
@@ -462,12 +462,11 @@ export function recordsView(G) {
     <div class="card tile"><span>Your best market</span><b>${bestMk ? esc(MKT[bestMk[0]]) : '—'}</b>${bestMk ? `<small>${signed0(bestMk[1])} in total</small>` : ''}</div>
   </section>
   ${prof ? `<section class="card profile"><span class="lbl">Your investor profile</span><b>${esc(prof[0])}</b><small class="muted">Your most common style over your last ${Math.min(10, real.length)} games.</small></section>` : ''}
-  <section class="card flush"><h2 class="pad">Personal bests</h2>${best.length ? `<table class="tbl big"><thead><tr><th>#</th><th class="r">Profit</th><th class="r">Return</th><th class="r hm">Decision Quality</th><th class="hm">Style</th><th class="r">Date</th><th></th></tr></thead><tbody>
-    ${best.map((r, i) => `<tr><td>${i + 1}</td><td class="r ${cls(r.profit)}"><b>${signed0(r.profit)}</b></td><td class="r ${cls(r.ret)}">${pct(r.ret)}</td><td class="r hm">${r.dq ?? '—'}</td><td class="hm">${esc(r.profile)}</td><td class="r">${fmtDate(r.date)}</td>
-      <td class="r"><button class="btn sm ghostb" data-act="replay:${esc(r.seed)}">Replay</button></td></tr>`).join('')}</tbody></table>` : '<p class="pad muted">Finish a game to set your first record.</p>'}</section>
-  ${all.length ? `<section class="card flush"><h2 class="pad">All games</h2><div class="scroll"><table class="tbl stack"><thead><tr><th>Date</th><th>World</th><th class="r">Profit</th><th class="r">Decision Quality</th><th>Style</th><th></th></tr></thead><tbody>
-    ${all.slice().reverse().slice(0, 50).map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.seed)}${r.replay ? ' <small class="muted">replay</small>' : ''}</td><td class="r ${cls(r.profit)}">${signed0(r.profit)}</td><td class="r">${r.dq ?? '—'}</td><td>${esc(r.profile)}</td><td class="r"><button class="btn sm ghostb" data-act="replay:${esc(r.seed)}">Replay</button></td></tr>`).join('')}</tbody></table></div></section>` : ''}
-  <p class="muted small">Replays use the same world, so the future is known: they're labelled and never count towards personal bests. Current world: ${esc(G.seed)}.</p>`;
+  <section class="card flush"><h2 class="pad">Personal bests</h2>${best.length ? `<table class="tbl big"><thead><tr><th>#</th><th class="r">Profit</th><th class="r">Return</th><th class="r hm">Decision Quality</th><th class="hm">Style</th><th class="r">Date</th></tr></thead><tbody>
+    ${best.map((r, i) => `<tr><td>${i + 1}</td><td class="r ${cls(r.profit)}"><b>${signed0(r.profit)}</b></td><td class="r ${cls(r.ret)}">${pct(r.ret)}</td><td class="r hm">${r.dq ?? '—'}</td><td class="hm">${esc(r.profile)}</td><td class="r">${fmtDate(r.date)}</td></tr>`).join('')}</tbody></table>` : '<p class="pad muted">Finish a game to set your first record.</p>'}</section>
+  ${all.length ? `<section class="card flush"><h2 class="pad">All games</h2><div class="scroll"><table class="tbl stack"><thead><tr><th>Date</th><th>World</th><th class="r">Profit</th><th class="r">Decision Quality</th><th>Style</th></tr></thead><tbody>
+    ${all.slice().reverse().slice(0, 50).map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.seed)}${r.replay ? ' <small class="muted">replay</small>' : ''}</td><td class="r ${cls(r.profit)}">${signed0(r.profit)}</td><td class="r">${r.dq ?? '—'}</td><td>${esc(r.profile)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+  <p class="muted small">Current world: ${esc(G.seed)}. Older replays stay labelled and never count towards personal bests.</p>`;
 }
 
 // ---------- End of game ----------
@@ -480,7 +479,7 @@ export function endView(G) {
   const luck = r.plBets - r.evBets;
   const dq = r.dq ?? 50;
   return `<div class="pagehead"><div><h1>Day ${W.days}: final bell</h1><p class="muted">World ${esc(G.seed)}${G.replay ? ' · replay, not counted' : ''}</p></div>
-    <div class="btns"><button class="btn" data-act="newgame">New game</button><button class="btn ghostb" data-act="replay:${esc(G.seed)}">Replay this world</button></div></div>
+    <div class="btns"><button class="btn" data-act="newgame">New game</button></div></div>
   <section class="hero">
     <div class="card nwcard">
       <div class="lbl">Profit</div>

@@ -26,7 +26,7 @@ export function helpView() {
     <p>On day 30, <b>Finish game</b> values everything you hold at the day-30 close.</p>`)}
   ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(START_CASH)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
     <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
-    <p><b>Start again from day 1</b> (the gear menu): a fresh world counts towards records. Playing the same world again is practice and doesn't count, because you'd know what happens.</p>`)}
+    <p><b>Start a new game</b> (the gear menu): a fresh world with £10,000. Each finished game counts towards your records.</p>`)}
   ${sec('shares', `<p>15 fictional companies across sectors such as banking, technology, energy and travel. Buy and sell any day, in any amount from £1 (fractions of a share are fine).</p>
     <ul class="howl"><li>Prices move with the market mood, the economy (rates, growth, confidence, commodity prices), company news and results.</li>
     <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>
