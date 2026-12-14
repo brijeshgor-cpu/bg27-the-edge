@@ -2,6 +2,7 @@
 import { watchList } from './prefs.js';
 import { netWorth, loan } from '../engine.js';
 import { todayNews } from '../world.js';
+import { byStoryTime } from '../news.js';
 import { table, fixturesFor } from '../football.js';
 import { pe } from '../stocks.js';
 import { status as vStatus } from '../ventures.js';
@@ -161,7 +162,7 @@ function briefingHTML(G, news) {
   }
   if (inv) for (const v of W.ventures) if (vStatus(W, v) === 'open' && v.close === W.day && !ventRefs.includes(v.id)) due.push(['venture:' + v.id, `Last day to invest in ${v.name}`, 'Round closes tonight', 'all']);
   if (inv) for (const m of W.preds.filter(p => ['rate', 'infl', 'gdp'].includes(p.type) && p.status !== 'settled' && p.day === W.day)) due.push(['go:news-economy', { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], 'Today, at the close', 'all']);
-  const mine = news.filter(n => n.type !== 'result' && (n.rel || []).some(id => mineIds.has(id))).sort((a, b) => !!a.bg - !!b.bg).slice(0, 6); // main stories first
+  const mine = news.filter(n => n.type !== 'result' && (n.rel || []).some(id => mineIds.has(id))).sort(byStoryTime).slice(0, 6); // newest first, like the News tab: never by kind, so the order gives nothing away
   const nothing = !held.length && !P.bets.length && !P.vent.length;
   const dueHTML = due.length ? `<ul class="bdue">${due.map(([o, l, w, k]) => `<li><button data-open="${esc(o)}"><span class="bk bk-${k}"></span><span class="bl">${esc(l)}</span><small>${esc(w)}</small></button></li>`).join('')}</ul>` : '';
   return `${due.length ? `<h3>Today</h3>${dueHTML}` : ''}

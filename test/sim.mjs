@@ -7,6 +7,7 @@ import { latView } from '../src/predictions.js';
 import { expectedReturn } from '../src/quality.js';
 import { START_CASH, SOURCES } from '../src/data.js';
 import { outletRecord, LR } from '../src/threads.js';
+import { byStoryTime } from '../src/news.js';
 
 const N = +process.argv[2] || 300;
 let ok = true;
@@ -250,5 +251,63 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   check('Sports Challenge: betting with the true chances wins', avg(so) > 0, `£${(avg(so) / 100).toFixed(0)}`);
   check('New sports probabilities calibrated (within 4 points)', wc < 0.04, (wc * 100).toFixed(1) + ' on ' + cal.length + ' outcomes');
   check('Sports Challenge refuses investing and borrowing', refused);
+}
+// News giveaways: nothing but a story's words and its source may say whether it matters, which way it points or
+// whether it's true. The lists sort with byStoryTime (the briefing, the News tab, a market's news), so its order must not
+// predict a background story, a direction or a real claim; nor may headline or description length; and each wording must be
+// true as often as its sources' reliability says (template mix doesn't tilt with the hidden truth).
+{
+  // AUC with ties counted half; 0.5 means the feature tells you nothing. Tolerance: 4 standard errors, never under 0.03.
+  const auc = (a, b) => {
+    const all = [...a.map(v => [v, 1]), ...b.map(v => [v, 0])].sort((x, y) => x[0] - y[0]);
+    let rk = 0, sa = 0;
+    for (let i = 0; i < all.length;) { let j = i; while (j < all.length && all[j][0] === all[i][0]) j++; const r = (i + j + 1) / 2; for (let k = i; k < j; k++) if (all[k][1]) sa += r; i = j; }
+    return (sa - a.length * (a.length + 1) / 2) / (a.length * b.length);
+  };
+  const tolOf = (a, b) => Math.max(0.03, 4 * Math.sqrt((a.length + b.length + 1) / (12 * a.length * b.length)));
+  const fair = (name, a, b) => { const x = auc(a, b), t = tolOf(a, b); check(`News giveaway: ${name}`, Math.abs(x - 0.5) < t, `AUC ${x.toFixed(3)}, allowed 0.5 ± ${t.toFixed(3)}, ${a.length}/${b.length} stories`); };
+  const NG = Math.max(40, Math.min(N, 150));
+  const posBg = [], posMain = [], idxBg = [], idxMain = [], posUp = [], posDown = [], truth = [];
+  for (let g = 0; g < NG; g++) {
+    const G = newGame('GA' + g), W = G.W, hidden = new Map();
+    while (!W.done) {
+      for (const s of W.shocks || []) if (s.news) hidden.set(s.news, [s.real, s.pReal]);
+      const day = W.news.filter(n => n.day === W.day && n.type !== 'result');
+      const shown = day.slice().sort(byStoryTime), L = Math.max(1, shown.length - 1);
+      shown.forEach((n, i) => {
+        const p = i / L, raw = day.indexOf(n) / Math.max(1, day.length - 1);
+        (n.bg ? posBg : posMain).push(p); (n.bg ? idxBg : idxMain).push(raw);
+        if (!n.bg && n.dir) (n.dir > 0 ? posUp : posDown).push(p);
+        if (hidden.has(n.id)) truth.push({ n, p, nm: W.A[n.rel[0]]?.name, real: hidden.get(n.id)[0], pr: hidden.get(n.id)[1] });
+      });
+      advance(G);
+    }
+    // storyline openings: true with the outlet's hidden reliability
+    for (const th of W.threads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.A[th.id]?.name, real: th.real, pr: th.pReal }); }
+  }
+  // The test can see a leak: the order the world makes stories in (background last) gives background stories away.
+  check('News giveaway test has power: the raw creation order does reveal background stories', Math.abs(auc(idxBg, idxMain) - 0.5) > 0.3, `AUC ${auc(idxBg, idxMain).toFixed(3)}`);
+  fair('list order vs background or market-moving', posBg, posMain);
+  fair('list order vs direction (up or down)', posUp, posDown);
+  // Truth beyond the source: real − its chance from the source's reliability has mean 0 whatever the feature, if nothing leaks.
+  // z = Σ (feature − mean) × (real − p) / √Σ (feature − mean)² p(1 − p); |z| under 4.
+  const resid = (name, rows, f) => {
+    const xs = rows.map(f), m = avg(xs); let num = 0, den = 0;
+    rows.forEach((x, i) => { num += (xs[i] - m) * ((x.real ? 1 : 0) - x.pr); den += (xs[i] - m) ** 2 * x.pr * (1 - x.pr); });
+    const z = num / Math.sqrt(den);
+    check(`News giveaway: ${name} vs a claim being true, beyond its source (|z| under 4)`, Math.abs(z) < 4, `z ${z.toFixed(2)}, ${rows.length} claims, ${rows.filter(x => x.real).length} true`);
+  };
+  resid('list order', truth.filter(x => x.p != null), x => x.p);
+  resid('headline length', truth, x => x.n.head.length);
+  resid('description length', truth, x => x.n.desc.length);
+  // Wording: within each headline (the company's name taken out), real claims match what the sources' reliability predicts.
+  const grp = new Map();
+  for (const x of truth) {
+    const key = x.nm ? x.n.head.split(x.nm).join('{n}') : x.n.head;
+    const gv = grp.get(key) || { n: 0, real: 0, exp: 0, v: 0 }; gv.n++; gv.real += x.real ? 1 : 0; gv.exp += x.pr; gv.v += x.pr * (1 - x.pr); grp.set(key, gv);
+  }
+  const zs = [...grp.entries()].filter(([, g]) => g.n >= 40).map(([k, g]) => [k, (g.real - g.exp) / Math.sqrt(g.v), g.n]);
+  const worst = zs.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || ['-', 0, 0];
+  check('News giveaway: no wording is true more or less often than its sources predict (|z| under 4)', Math.abs(worst[1]) < 4, `${zs.length} wordings with 40+ stories, worst "${worst[0]}" z ${worst[1].toFixed(2)} on ${worst[2]}`);
 }
 process.exit(ok ? 0 : 1);

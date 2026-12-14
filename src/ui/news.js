@@ -8,6 +8,7 @@ import { SPORTS } from '../sports.js';
 import { SPORT_ICONS } from './sporticons.js';
 import { outletOf, threadById, themeFor, outletRecord } from '../threads.js';
 import { seen } from './prefs.js';
+import { storyTime, byStoryTime } from '../news.js';
 
 export const NEWS_CATS = [
   ['all', 'All'], ['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'],
@@ -58,14 +59,7 @@ function newsCats0(W, n) {
 const label = k => (NEWS_CATS.find(c => c[0] === k) || [k, k === 'football' ? 'Football' : SPORTS[k] || k])[1];
 const sportOf = n => n.type === 'football' ? 'Football' : n.type === 'sport' ? SPORTS[n.sport] : '';
 
-// A publication time for each story (05:30 to 08:59), fixed by its id: the morning's stories read as a feed.
-function nTime(n) {
-  let h = 2166136261; for (const ch of n.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; // spread similar ids apart
-  const m = 330 + ((h >>> 0) % 210);
-  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-}
-const byTime = (a, b) => nTime(b).localeCompare(nTime(a));
+const nTime = storyTime, byTime = byStoryTime;
 
 // The markets a story mentions, with today's move for shares, commodities and coins (a fact, also on Markets).
 function pills(W, n) {

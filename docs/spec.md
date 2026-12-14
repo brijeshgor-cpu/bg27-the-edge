@@ -470,3 +470,13 @@ headless tests run the same code as the game.
 - `test/ui_modes.cjs` plays every mode in a phone browser and fails on script errors, failed requests, sideways scrolling,
   empty pages or the other mode's wording. The Checks workflow runs it and the simulation on every push; `main` is merged
   only after Checks passes.
+
+## News order gives nothing away (owner, news engine review)
+- Every list of stories sorts with `byStoryTime` (`src/news.js`): newest day first, then a publication time fixed by a hash
+  of the story's id. That covers the News tab, Today's briefing ("About your holdings") and a market's news on its sheet.
+- Fixed: the briefing listed market-moving stories before background ones, and a market's sheet listed background stories
+  first (the world makes them last). Both gave away which stories matter.
+- `test/sim.mjs` checks it over 150 worlds ("News giveaway"): list order must not predict a background story, a direction
+  or a true claim; headline and description length must not predict a true claim beyond its source's reliability; and every
+  wording with 40+ stories is true as often as its sources predict (|z| under 4). A power check confirms the raw creation
+  order *would* be caught (AUC 0.99). Run it after any change to the news engine.

@@ -9,14 +9,15 @@ import { newsList, day1, runnerSub, loanWarnHTML } from './views.js';
 import { loan } from '../engine.js';
 import { LOAN } from '../data.js';
 import { COIN_INFO, CO_INFO, COM_INFO } from '../data.js';
-import { COM_NEWS } from '../news.js';
+import { COM_NEWS, byStoryTime } from '../news.js';
 import { SPORTS, MORE, runnerOf } from '../sports.js';
 import { threadById, outletRecord } from '../threads.js';
 import { isWatched } from './prefs.js';
 
 const head = (title, sub, extra = '') => `<div class="shead"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="sbtns">${extra}<button class="x" data-act="close" aria-label="Close">×</button></div></div>`;
 const fact = (l, v, s = '') => `<div class="fact"><span>${esc(l)}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
-const relNews = (W, ids) => W.news.filter(n => (n.rel || []).some(x => ids.includes(x))).slice().reverse().slice(0, 12);
+// Newest day first, then by publication time: never in the order the world made them (background stories come last there).
+const relNews = (W, ids) => W.news.filter(n => (n.rel || []).some(x => ids.includes(x))).sort(byStoryTime).slice(0, 12);
 const volLabel = v => (v < 0.015 ? 'Low' : v < 0.028 ? 'Medium' : 'High');
 const MOVES = {
   GOLD: 'Tends to hold up when shares fall and to slip when interest rates rise unexpectedly.',

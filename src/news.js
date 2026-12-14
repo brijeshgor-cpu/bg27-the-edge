@@ -85,6 +85,17 @@ const REG = [
   { sectors: ['Banking'], up: 'Banks may face lighter capital rules', down: 'Banks face a windfall tax proposal', desc: 'Ministers are consulting on the plans.' },
 ];
 
+// A publication time for each story (05:30 to 08:59), fixed by a hash of its id, so the order a list shows stories in
+// says nothing about their kind, size or truth (ids are issued in the order the world makes stories, background last).
+// Every list of stories sorts with byStoryTime; test/sim.mjs checks that the order gives nothing away.
+export function storyMin(n) {
+  let h = 2166136261; for (const ch of n.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; // spread similar ids apart
+  return 330 + ((h >>> 0) % 210);
+}
+export const storyTime = n => { const m = storyMin(n); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+export const byStoryTime = (a, b) => (b.day - a.day) || (storyMin(b) - storyMin(a)) || (a.id < b.id ? 1 : -1);
+
 let seq = 0;
 export const item = (W, o) => ({ id: `n${W.day}-${seq++}`, day: W.day, ...o });
 
