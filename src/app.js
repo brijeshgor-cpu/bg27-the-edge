@@ -295,7 +295,12 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', route);
 route();
+// The menu opens once per visit (owner): the mode picker on a first visit, the main menu after that.
+// Once per browser tab session, so the automatic reload after an update doesn't reopen it.
+let menuSeen = false;
+try { menuSeen = sessionStorage.getItem('bg27-menu') === '1'; sessionStorage.setItem('bg27-menu', '1'); } catch { /* private mode */ }
 if (firstLaunch) newGameModal(true);
+else if (!menuSeen) menuModal();
 
 // For tests and debugging in the browser console.
 window.BG27 = { get game() { return G; } };

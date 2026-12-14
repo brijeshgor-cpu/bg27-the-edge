@@ -420,4 +420,5 @@ headless tests run the same code as the game.
   with Continue, "Start a new game" with the three mode cards, and Appearance.
 - Picking a mode while a game is in progress asks first ("End this game?"); it won't count towards records.
 - Records' "New game" buttons open the same menu. The first-launch picker is unchanged.
+- The main menu opens once per visit (once per browser tab, so the automatic reload after an update doesn't reopen it).
 - Today: "Your portfolio" now sits above "Your briefing".
