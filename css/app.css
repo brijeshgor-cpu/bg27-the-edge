@@ -734,3 +734,7 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
 .logo i { position: absolute; inset: 0; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .logo .lb { background: var(--brand); -webkit-mask-image: url(../img/logo-blue.png); mask-image: url(../img/logo-blue.png); }
 .logo .li { background: var(--ink); -webkit-mask-image: url(../img/logo-ink.png); mask-image: url(../img/logo-ink.png); }
+
+.brand { display:flex; align-items:center; }
+.logo.sm { width:auto; height:28px; margin:0; }
+@media (max-width:700px){ .logo.sm { height:23px; } }
