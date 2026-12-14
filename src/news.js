@@ -180,28 +180,51 @@ export function readingNews(W, reads) {
     const co = W.A[L.co];
     const strong = Math.abs(v) > 1.1, dir = v > 0.3 ? 1 : v < -0.3 ? -1 : 0, lk = L.kind;
     let head;
-    if (L.kind === 'earn') {
-      head = v > 0.3 ? `${co.name} expected to ${strong ? 'comfortably ' : ''}beat profit forecasts`
-        : v < -0.3 ? `${co.name} expected to ${strong ? 'clearly ' : ''}miss profit forecasts` : `${co.name} results seen in line with forecasts`;
+    const pr0 = rng(W.seed, `rw:${W.day}:${L.co || L.venture}:${L.kind}`), N0 = co && co.name, P0 = co && poss(co.name);
+    if (L.kind === 'earn') { // same strength of wording in every phrasing: "comfortably"/"clearly" only for strong readings
+      head = pick(pr0, v > 0.3 ? (strong ? [`${N0} expected to comfortably beat profit forecasts`, `${N0} on course for a clear profit beat`, `${P0} profits seen well ahead of forecasts`]
+          : [`${N0} expected to beat profit forecasts`, `${N0} on course to edge past profit forecasts`, `${P0} profits seen a little ahead of forecasts`])
+        : v < -0.3 ? (strong ? [`${N0} expected to clearly miss profit forecasts`, `${N0} on course for a clear profit miss`, `${P0} profits seen well short of forecasts`]
+          : [`${N0} expected to miss profit forecasts`, `${N0} on course to fall a little short of profit forecasts`, `${P0} profits seen a little below forecasts`])
+        : [`${N0} results seen in line with forecasts`, `${N0} expected to match profit forecasts`, `No surprise expected in ${P0} results`]);
     } else if (L.kind === 'appr') {
-      head = v > 0.3 ? `Regulator said to be leaning towards approving ${poss(co.name)} treatment`
-        : v < -0.3 ? `Regulator said to have concerns about ${poss(co.name)} treatment` : `Regulator's view on ${poss(co.name)} treatment unclear`;
+      head = pick(pr0, v > 0.3 ? [`Regulator said to be leaning towards approving ${P0} treatment`, `${P0} treatment said to be heading for approval`, `Regulator said to be satisfied with ${P0} trial data`]
+        : v < -0.3 ? [`Regulator said to have concerns about ${P0} treatment`, `${P0} treatment said to face questions from the regulator`, `Regulator said to want more data on ${P0} treatment`]
+        : [`Regulator's view on ${P0} treatment unclear`, `No steer yet from the regulator on ${P0} treatment`, `${P0} approval decision still hard to call`]);
     } else if (L.kind === 'upgrade') {
-      head = v > 0.3 ? `${co.name} upgrade passes its final tests, developers say` : v < -0.3 ? `Bugs found in ${poss(co.name)} planned upgrade` : `${co.name} upgrade timetable unclear`;
+      head = pick(pr0, v > 0.3 ? [`${N0} upgrade passes its final tests, developers say`, `${N0} upgrade said to be ready to ship`, `Testers report a smooth ${N0} upgrade`]
+        : v < -0.3 ? [`Bugs found in ${P0} planned upgrade`, `${N0} upgrade said to have hit problems in testing`, `Testers report faults in the ${N0} upgrade`]
+        : [`${N0} upgrade timetable unclear`, `No firm date yet for the ${N0} upgrade`, `${N0} upgrade testing still under way`]);
     } else if (L.kind === 'prop') {
       const vv = W.ventures.find(x => x.id === L.venture);
-      head = v > 0.3 ? `${vv.name}: ${strong ? 'ahead of schedule' : 'on schedule'}, site report says` : v < -0.3 ? `${vv.name}: ${strong ? 'serious ' : ''}delays reported on site` : `${vv.name}: mixed progress on site`;
-      const desc = src === 'analyst' ? 'From an independent monitoring surveyor.' : 'From local contractors, unconfirmed.';
+      // phrasings by reading level, from their own stream: same strength of wording, different words
+      const pr = rng(W.seed, `rw:${W.day}:${vv.id}`), N = vv.name;
+      head = pick(pr, v > 0.3 ? (strong ? [`${N}: ahead of schedule, site report says`, `${N} running ahead of plan on site`, `${N}: building work ahead of the timetable`]
+          : [`${N}: on schedule, site report says`, `${N} on track, site visit finds`, `${N}: work progressing to plan`])
+        : v < -0.3 ? (strong ? [`${N}: serious delays reported on site`, `${N} badly behind schedule, report says`, `${N}: major hold-ups on site`]
+          : [`${N}: delays reported on site`, `${N} slipping behind schedule`, `${N}: some hold-ups on site`])
+        : [`${N}: mixed progress on site`, `${N}: some parts ahead, some behind`, `${N}: progress patchy, site report says`]);
+      const desc = pick(pr, src === 'analyst' ? ['From an independent monitoring surveyor.', 'From the lender\'s monitoring surveyor.', 'From a quarterly inspection by an independent surveyor.']
+        : ['From local contractors, unconfirmed.', 'From workers on site, unconfirmed.', 'From a local planning forum, unconfirmed.']);
       return item(W, { type: 'property', head, desc, src, rel: [vv.id], dir, lk });
     } else if (L.kind === 'startup') {
       const vv = W.ventures.find(x => x.id === L.venture);
-      head = v > 0.3 ? `${vv.name} ${strong ? 'signs a major customer' : 'reports strong early demand'}` : v < -0.3 ? `${vv.name} ${strong ? 'said to be losing key staff' : 'said to be missing its sales targets'}` : `${vv.name}: little news from investors`;
-      const desc = src === 'analyst' ? 'From an investor briefing.' : 'From industry gossip, unconfirmed.';
+      const pr = rng(W.seed, `rw:${W.day}:${vv.id}`), N = vv.name;
+      head = pick(pr, v > 0.3 ? (strong ? [`${N} signs a major customer`, `${N} lands its biggest deal yet`, `${N} said to have won a large contract`]
+          : [`${N} reports strong early demand`, `${N}: sales running ahead of plan`, `${N} adding customers quickly, investors told`])
+        : v < -0.3 ? (strong ? [`${N} said to be losing key staff`, `${N}: senior engineers said to be leaving`, `${N} said to be running short of cash`]
+          : [`${N} said to be missing its sales targets`, `${N}: customer sign-ups said to be slow`, `${N} said to be behind its growth plan`])
+        : [`${N}: little news from investors`, `${N}: quiet month, investors say`, `${N}: no change in its plans`]);
+      const desc = pick(pr, src === 'analyst' ? ['From an investor briefing.', 'From the company\'s monthly update to investors.', 'From a board pack seen by investors.']
+        : ['From industry gossip, unconfirmed.', 'From former staff, unconfirmed.', 'From a start-up newsletter, unconfirmed.']);
       return item(W, { type: 'startup', head, desc, src, rel: [vv.id], dir, lk });
     } else {
-      head = v > 0.3 ? `${poss(co.name)} product launch said to be on track` : v < -0.3 ? `${poss(co.name)} product launch said to be slipping` : `Mixed signals on ${poss(co.name)} product launch`;
+      head = pick(pr0, v > 0.3 ? [`${P0} product launch said to be on track`, `${P0} launch preparations said to be going well`, `Suppliers say ${P0} launch is on schedule`]
+        : v < -0.3 ? [`${P0} product launch said to be slipping`, `${P0} launch said to be running late`, `Suppliers say ${P0} launch is behind schedule`]
+        : [`Mixed signals on ${P0} product launch`, `${P0} launch timing hard to read`, `Conflicting reports on ${P0} launch`]);
     }
-    const desc = src === 'analyst' ? 'From an analyst survey ahead of the announcement.' : 'From an unconfirmed report.';
+    const desc = pick(pr0, src === 'analyst' ? ['From an analyst survey ahead of the announcement.', 'From analysts\' checks with suppliers and customers.', 'From a broker\'s survey ahead of the news.']
+      : ['From an unconfirmed report.', 'From a trade website, unconfirmed.', 'From people close to the company, unconfirmed.']);
     return item(W, { type: 'intel', head, desc, src, rel: [co.id, marketFor(W, L)].filter(Boolean), dir, lk });
   });
 }
@@ -217,15 +240,20 @@ export function econNews(W, r) {
   const nextRate = W.preds.find(m => m.type === 'rate' && m.status === 'open');
   if (r() < 0.22) {
     const v = W.e.I + 0.08 * normal(r);
-    out.push(item(W, { type: 'economy', head: `Economists' survey puts inflation at ${fmt1(v)}%`, desc: 'A survey of forecasters ahead of the next official figure.', src: 'analyst', rel: openOf(W, 'infl'), ek: 'infl', val: v }));
+    const [h, d] = pick(rng(W.seed, 'ew:i' + W.day), [[`Economists' survey puts inflation at ${fmt1(v)}%`, 'A survey of forecasters ahead of the next official figure.'], [`Forecasters see inflation at ${fmt1(v)}%`, 'The average of a poll of economists, ahead of the official figure.'], [`Inflation running at about ${fmt1(v)}%, survey suggests`, 'Economists\' estimate before the next official release.']]);
+    out.push(item(W, { type: 'economy', head: h, desc: d, src: 'analyst', rel: openOf(W, 'infl'), ek: 'infl', val: v }));
   }
   if (r() < 0.18) {
     const v = W.e.G + 0.12 * normal(r);
-    out.push(item(W, { type: 'economy', head: `Business survey points to growth of ${fmt1(v)}%`, desc: 'Purchasing managers report on orders and output.', src: 'analyst', rel: openOf(W, 'gdp'), ek: 'gdp', val: v }));
+    const [h, d] = pick(rng(W.seed, 'ew:g' + W.day), [[`Business survey points to growth of ${fmt1(v)}%`, 'Purchasing managers report on orders and output.'], [`Firms' survey suggests the economy is growing at ${fmt1(v)}%`, 'Based on orders, output and hiring plans.'], [`Growth tracking at ${fmt1(v)}%, business groups say`, 'A survey of companies ahead of the official figure.']]);
+    out.push(item(W, { type: 'economy', head: h, desc: d, src: 'analyst', rel: openOf(W, 'gdp'), ek: 'gdp', val: v }));
   }
   if (nextRate && r() < 0.3) {
     const z = W.e.I - 2.6 + 0.8 * (W.e.G - 1.2) + 0.7 * normal(r);
-    const head = z > 0.35 ? 'Central bank said to be leaning towards a rise' : z < -0.35 ? 'Central bank said to be open to a cut' : 'Central bank expected to hold, sources say';
+    const pr = rng(W.seed, 'ew:r' + W.day);
+    const head = pick(pr, z > 0.35 ? ['Central bank said to be leaning towards a rise', 'Rate-setters said to favour a rise', 'Sources: central bank minded to raise rates']
+      : z < -0.35 ? ['Central bank said to be open to a cut', 'Rate-setters said to be warming to a cut', 'Sources: central bank considering a cut']
+      : ['Central bank expected to hold, sources say', 'Rate-setters said to be in no hurry to move', 'Sources: central bank likely to leave rates alone']);
     out.push(item(W, { type: 'economy', head, desc: `Ahead of the decision on day ${nextRate.day}.`, src: 'rumour', rel: [nextRate.id], ek: 'rate', dir: z > 0.35 ? 1 : z < -0.35 ? -1 : 0 }));
   }
   return out;
@@ -237,8 +265,14 @@ export function injuryNews(W) {
   for (const m of W.matches) for (const j of m.inj.filter(x => !x.th)) { // storyline injuries have their own news
     const t = W.teams[j.team], opp = W.teams[j.team === m.h ? m.a : m.h];
     const who = j.kind === 'att' ? 'top scorer' : 'first-choice centre-back';
-    const head = j.src === 'confirmed' ? `${t.name} confirm their ${who} will miss the ${opp.name} match` : `${poss(t.name)} ${who} a doubt for the ${opp.name} match`;
-    out.push(item(W, { type: 'football', head, desc: j.src === 'confirmed' ? 'Confirmed by the club.' : 'Reported after training.', src: j.src, rel: [m.id], team: j.team, ik: j.kind }));
+    // phrasings from their own stream: the wording says nothing the source doesn't
+    const V = j.src === 'confirmed'
+      ? [[`${t.name} confirm their ${who} will miss the ${opp.name} match`, 'Confirmed by the club.'], [`${poss(t.name)} ${who} ruled out against ${opp.name}`, 'The club announced it this morning.'],
+        [`No ${who} for ${t.name} against ${opp.name}`, 'The manager confirmed it at his press conference.'], [`${t.name} without their ${who} for ${opp.name}`, 'The club says he will be out for at least a week.']]
+      : [[`${poss(t.name)} ${who} a doubt for the ${opp.name} match`, 'Reported after training.'], [`${poss(t.name)} ${who} said to be struggling with a knock`, `He sat out part of training before the ${opp.name} game.`],
+        [`Question mark over ${poss(t.name)} ${who}`, 'He was seen with ice on his calf, fans say.'], [`${poss(t.name)} ${who} rated 50-50 for ${opp.name}`, 'Local reporters say he trained apart from the group.']];
+    const [head, desc] = pick(rng(W.seed, `injw:${m.id}:${j.team}:${j.kind}`), V);
+    out.push(item(W, { type: 'football', head, desc, src: j.src, rel: [m.id], team: j.team, ik: j.kind }));
   }
   return out;
 }
@@ -284,6 +318,16 @@ const CORP = [
   ['{n} holds its annual meeting', 'Shareholders backed every resolution.'],
   ['{n} moves its head office to {c}', 'The move completes next year.'],
   ['{n} wins an industry award', 'Judges praised its customer service.'],
+  ['{n} publishes its sustainability report', 'It sets new targets for cutting emissions.'],
+  ['{n} opens a training centre in {c}', 'It will train about {k} staff a year.'],
+  ['{n} updates its website for investors', 'Past results and presentations are now in one place.'],
+  ['{n} joins an industry trade body', 'Membership gives it a say in common standards.'],
+  ['{n} renews its office lease in {c}', 'The new lease runs for ten years.'],
+  ['{n} hosts a site visit for analysts', 'About {k} visitors toured its main facility.'],
+  ['{n} appoints a new head of marketing', 'He joins from a consumer goods group.'],
+  ['{n} sponsors a charity run in {c}', 'Staff will take part on day {d}.'],
+  ['{n} launches a staff share scheme', 'Employees can buy shares at a small discount.'],
+  ['{n} changes its auditor', 'The switch follows a routine tender.'],
 ];
 const COM = [
   ['Platinum jewellery sales steady in Asia', 'Retailers report normal trading.', 'PLAT'],
@@ -310,14 +354,35 @@ const CRY = [
   ['Crypto trading volumes thin across exchanges', 'Weekend-style trading, desks say.'],
   ['{n} network fees ease', 'Transaction costs fell to a two-week low.'],
   ['Conference panel debates the future of {n}', 'Speakers were split.'],
+  ['{n} foundation publishes its quarterly report', 'It lists grants to developers and spending plans.'],
+  ['Hackathon in {c} features {n} projects', 'About {k} developers took part.'],
+  ['{n} wallet downloads steady, data firm says', 'Weekly installs were in line with the past month.'],
+  ['Crypto podcast interviews {n} co-founder', 'The talk covered the project\'s history and plans.'],
+  ['Exchange adds a new {n} trading pair', 'It can now be traded directly against the euro.'],
+  ['{n} community votes on a minor rule change', 'The proposal passed with a large majority.'],
+  ['Stablecoin supply little changed this week', 'Issuers report steady demand.'],
 ];
 const ECO = [
   ['Economists split on the path of rates', 'A poll of forecasters shows no clear majority.'],
   ['Retail footfall broadly flat, data firm says', 'Shoppers returned to town centres at the weekend.'],
   ['Mortgage approvals in line with last month', 'Lenders report steady demand.'],
   ['Business groups call for lower energy costs', 'Members say bills are squeezing margins.'],
+  ['Car sales little changed on the month', 'Dealers report steady showroom traffic.'],
+  ['Job adverts steady, recruitment firm says', 'Vacancies are close to last month\'s level.'],
+  ['Government publishes its borrowing figures', 'Borrowing was close to the forecast.'],
+  ['House prices edge sideways, lender says', 'Its monthly index barely moved.'],
+  ['Consumer credit growth holds steady', 'Card spending was in line with recent months.'],
+  ['Small firms survey shows mixed picture', 'Some sectors report more orders, others fewer.'],
+  ['Exports little changed, trade figures show', 'Shipments to Europe were flat on the month.'],
+  ['Restaurant bookings in line with last year', 'A booking platform says demand is steady.'],
+  ['Think tank calls for planning reform', 'It says faster approvals would help housebuilding.'],
+  ['Pay growth in line with forecasts', 'Average earnings rose at the expected pace.'],
 ];
-const QUOTES = ['"We respect them, but we go there to win."', '"The lads are in a good place."', '"We need to be better at both ends."', '"It\'s a big game for the club."', '"Every point matters now."'];
+const QUOTES = ['"We respect them, but we go there to win."', '"The lads are in a good place."', '"We need to be better at both ends."', '"It\'s a big game for the club."', '"Every point matters now."',
+  '"They\'re a good side, we know that."', '"We\'ve had a good week on the training ground."', '"The fans will be right behind us."', '"We have to be more clinical."', '"I\'m not worried about the table."',
+  '"We take it one game at a time."', '"Their manager has done a great job."', '"We owe the supporters a performance."', '"Nobody is safe in this league."', '"It will be a tough afternoon."',
+  '"We know what\'s at stake."', '"I trust this group."', '"We have to stay switched on for 90 minutes."'];
+const PRESSER = ['Speaking at the pre-match press conference.', 'Speaking to reporters at the training ground.', 'In his pre-match media briefing.', 'Talking to the club\'s own channel.'];
 
 export function flavourNews(W) {
   const r = rng(W.seed, 'flav:' + W.day), out = [];
@@ -330,7 +395,17 @@ export function flavourNews(W) {
     let k = 0; while (k < 6 && n - k - 2 >= 0 && Math.sign(h[n - k - 1] - h[n - k - 2]) === Math.sign(h[n - 1] - h[n - 2])) k++;
     if (k >= 4 && r() < 0.7) add('company', `${a.name} shares have ${h[n - 1] > h[n - 2] ? 'risen' : 'fallen'} ${k} days in a row`, `They closed at £${h[n - 1].toFixed(2)} yesterday.`, 'data', [a.id]);
   }
-  for (const c of shuffle(r, W.cos.filter(c => c.target).slice()).slice(0, r() < 0.6 ? 2 : 1)) add('company', `Analysts' average target for ${c.name} is £${c.target.toFixed(2)}`, `The shares are at £${c.px.toFixed(2)}. Targets are updated weekly.`, 'analyst', [c.id]);
+  // analysts' targets (owner: it ran every morning and drowned out the news): on the weekly refresh, three companies;
+  // on other days only when a share opens on the other side of its target from yesterday's close
+  const TV = [c => [`Analysts' average target for ${c.name} is £${c.target.toFixed(2)}`, `The shares are at £${c.px.toFixed(2)}.`],
+    c => [`${poss(c.name)} average price target now £${c.target.toFixed(2)}`, `The shares are at £${c.px.toFixed(2)}.`],
+    c => [`Analysts set a £${c.target.toFixed(2)} average target for ${c.name}`, `The shares are at £${c.px.toFixed(2)}.`]];
+  if (W.day % 7 === 1) for (const c of shuffle(r, W.cos.filter(c => c.target).slice()).slice(0, 3)) {
+    const [h, d] = pick(r, TV)(c);
+    add('company', h, c.tPrev ? `${d} Last week's average target was £${c.tPrev.toFixed(2)}. Targets are updated weekly.` : `${d} Targets are updated weekly.`, 'analyst', [c.id]);
+  } else for (const c of W.cos.filter(c => c.target && c.prev && (c.prev - c.target) * (c.px - c.target) < 0)) {
+    add('company', `${c.name} ${c.px > c.target ? 'opens above' : 'opens below'} analysts' £${c.target.toFixed(2)} average target`, `Yesterday's close was £${c.prev.toFixed(2)}. Targets are updated weekly.`, 'analyst', [c.id]);
+  }
   // commodities
   for (const [h, d, id] of shuffle(r, COM.slice()).slice(0, 2 + Math.floor(r() * 3))) add('commodity', fill(h, ''), d, 'confirmed', [id]);
   const g = W.A.GOLD; if (g && r() < 0.5) { const w = g.hist[g.hist.length - 1] / g.hist[Math.max(0, g.hist.length - 6)] - 1; add('commodity', `Gold ${w >= 0 ? 'up' : 'down'} ${Math.abs(w * 100).toFixed(1)}% over five days`, 'Measured on closing prices.', 'data', ['GOLD']); }
@@ -349,7 +424,7 @@ export function flavourNews(W) {
   add('economy', ...pick(r, ECO), 'confirmed', []);
   // football: quotes and form facts
   const qs = shuffle(r, QUOTES.slice());
-  for (const [i, m] of W.matches.slice(0, 2 + Math.floor(r() * 2)).entries()) { const t = W.teams[r() < 0.5 ? m.h : m.a], o = W.teams[t.id === m.h ? m.a : m.h]; add('football', `${t.name} manager on ${o.name}: ${qs[i % qs.length]}`, 'Speaking at the pre-match press conference.', 'confirmed', [m.id]); }
+  for (const [i, m] of W.matches.slice(0, 2 + Math.floor(r() * 2)).entries()) { const t = W.teams[r() < 0.5 ? m.h : m.a], o = W.teams[t.id === m.h ? m.a : m.h]; add('football', `${t.name} manager on ${o.name}: ${qs[i % qs.length]}`, pick(r, PRESSER), 'confirmed', [m.id]); }
   for (const t of W.teams) { const f = t.form.join(''); if (/WWWW$/.test(f) && r() < 0.6) add('football', `${t.name} have won four in a row`, 'Their best run of the season.', 'data', []); else if (/LLL$/.test(f) && r() < 0.5) add('football', `Pressure grows on ${t.name} after three straight defeats`, 'Fans voiced their frustration at the weekend.', 'confirmed', []); }
   return out;
 }

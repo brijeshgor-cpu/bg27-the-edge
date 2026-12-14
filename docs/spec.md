@@ -507,3 +507,23 @@ headless tests run the same code as the game.
 - Sim checks: claims true as often as the hidden reliability says; follow-ups informative (Brier 0.138 vs 0.233);
   knowable chances beat the bookmaker on those matches; reading a storyline fully moves a chance by 3.1 points on
   average (needs 2+; the margin is 6%); match calibration unchanged.
+
+## News variety (owner, after a measured review)
+- Measured over 20 games per mode (names, numbers and filler words stripped; official data left out): the smaller sports
+  had 2–5 wordings each (basketball 84% repeats in a 7-day game), economy 9, property and start-ups 5, and the analyst
+  target story ran ~49 times a game.
+- Smaller sports (`sports_more.js`): every note kind has 2–4 phrasings per source (`v: { src: [[head, desc], …] }`;
+  `{n}`, `{ns}`, `{e}`, `{t}`, `{g}`), and each sport gained new kinds with real effects (tennis jet lag and home crowd;
+  cricket spinner and top-order form; golf wrist and caddie; basketball defence, road trip and resting starters; rugby
+  goal-kicker and scrum; snooker break-building and table conditions; darts finishing and crowd). Tips mention them.
+  F1, boxing and racing notes have 3 phrasings each (`NOTE_V` in `sports.js`). Tennis wording is gender-neutral.
+- Football: 18 manager quotes and 4 press settings; one-off injury reports have 4 phrasings per source.
+- Analyst targets: three companies on the weekly refresh (with last week's target), otherwise only when a share opens on
+  the other side of its target from yesterday's close.
+- More background stories (companies 20, coins 12, economy 14) and phrasings for economy surveys and rate leaks, property
+  and start-up progress reports, and share readings (results, approvals, upgrades, launches), each keeping the same
+  strength of wording ("comfortably", "serious") as before.
+- Every phrasing is picked from its own random stream, never from the hidden truth. `test/sim.mjs`'s wording check now
+  includes the sports notes (164 wordings; each sports item carries its note's position `ni` for the test).
+- Result (repeat rate in a game): basketball 84% → 45%, tennis 73% → 34%, snooker 67% → 33%, football 52% → 27%,
+  economy 82% → 55%, property 79% → 54%, start-ups 74% → 45%, shares 71% → 56%; target story 49 → about 20 a game (12 on refresh days, the rest when a price crosses its target).

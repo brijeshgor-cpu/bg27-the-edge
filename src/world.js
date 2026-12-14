@@ -63,7 +63,7 @@ function openDay(W, R) {
   // analysts refresh target prices once a week (a noisy reading of hidden value)
   if (d % 7 === 1) {
     const tr = rng(W.seed, 'targets:' + d);
-    for (const c of W.cos) c.target = Math.round(Math.exp(c.lnV + 0.08 * normal(tr)) * 100) / 100;
+    for (const c of W.cos) { c.tPrev = c.target; c.target = Math.round(Math.exp(c.lnV + 0.08 * normal(tr)) * 100) / 100; }
   }
   for (const c of W.coins) c.confIdx.push(confReading(W, c));
   W.news.push(...stepFStories(W, item)); // football storylines, before the odds

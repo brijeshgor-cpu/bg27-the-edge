@@ -8,6 +8,7 @@ import { expectedReturn } from '../src/quality.js';
 import { START_CASH, SOURCES } from '../src/data.js';
 import { outletRecord, LR } from '../src/threads.js';
 import { byStoryTime } from '../src/news.js';
+import { runnerOf } from '../src/sports.js';
 
 const N = +process.argv[2] || 300;
 let ok = true;
@@ -290,6 +291,8 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
     }
     // storyline openings: true with the outlet's hidden reliability
     for (const th of W.threads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.A[th.id]?.name, real: th.real, pr: th.pReal, m: th.m }); }
+    // sports notes: true at their source's rate; key by sport so wordings group within a sport
+    for (const n of W.news.filter(x => x.type === 'sport' && x.ni != null)) { const ev = W.events.find(e => e.id === n.rel[0]), note = ev && ev.notes[n.ni]; if (note && SOURCES[note.src].rel < 1) truth.push({ n, p: null, nm: note.k >= 0 ? runnerOf(W, ev, note.k).name : null, ttl: ev.title, sp: true, real: note.real, pr: SOURCES[note.src].rel, m: 0.01 }); }
     for (const th of W.fthreads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.teams[th.team].name, real: th.real, pr: th.pReal, m: 0.01 }); }
     for (const th of W.fthreads) fcal.push([1 / (1 + Math.exp(-th.lk)), th.real ? 1 : 0, 1 / (1 + Math.exp(-th.li)), SOURCES[th.src].rel]);
   }
@@ -331,7 +334,9 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   // Wording: within each headline (the company's name taken out), real claims match what the sources' reliability predicts.
   const grp = new Map();
   for (const x of truth) {
-    const key = x.nm ? x.n.head.split(x.nm).join('{n}') : x.n.head;
+    let key = x.nm ? x.n.head.split(x.nm).join('{n}') : x.n.head;
+    if (x.ttl) key = key.split(x.ttl.split(':')[0]).join('{e}').replace(/[A-Z]\. [A-Z][a-z]+/g, '{tr}').replace(/\d+/g, '#');
+    if (x.sp) key = x.n.sport + ': ' + key;
     const gv = grp.get(key) || { n: 0, real: 0, exp: 0, v: 0 }; gv.n++; gv.real += x.real ? 1 : 0; gv.exp += x.pr; gv.v += x.pr * (1 - x.pr); grp.set(key, gv);
   }
   const zs = [...grp.entries()].filter(([, g]) => g.n >= 40).map(([k, g]) => [k, (g.real - g.exp) / Math.sqrt(g.v), g.n]);

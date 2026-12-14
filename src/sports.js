@@ -187,26 +187,42 @@ export function closeEvents(W) {
 
 export const f1Table = W => W.drivers.map((d, i) => ({ ...d, i })).sort((a, b) => b.pts - a.pts);
 
+// Phrasings for F1, boxing and racing notes, by kind and source. One is picked from its own random stream, so the wording
+// says nothing the source doesn't (never whether it's true). {n} runner, {ns} possessive, {tm} F1 team, {tr} trainer,
+// {trs} trainer's, {e} event title.
+const NOTE_V = {
+  penalty: { confirmed: [['{n} handed a five-place grid penalty', 'The team changed a gearbox overnight. The stewards confirmed it.'], ['Grid penalty for {n}', 'A new engine part takes the car over its allocation. Five places, the stewards say.'], ['{n} to start five places back', 'The stewards confirmed a penalty for an unscheduled gearbox change.']] },
+  upgrade: { analyst: [['{tm} said to bring a big upgrade for {n}', 'Paddock analysts point to a new floor and rear wing.'], ['Upgrade package for {n} at the {e}', 'Analysts expect the new parts to be worth a few tenths a lap.'], ['{tm} tipped to make a step forward', 'Wind-tunnel figures are said to look strong for the new floor.']],
+    rumour: [['{tm} said to bring a big upgrade for {n}', 'Word in the paddock, not confirmed by the team.'], ['Paddock whispers about a {tm} upgrade', 'New parts for {n} are said to be in the garage.'], ['{n} could have new parts this weekend', 'Unconfirmed talk among the team\'s rivals.']] },
+  rain: { analyst: [['Rain forecast for the {e}', 'Forecasters give showers a good chance during the race.'], ['Wet race expected at the {e}', 'Showers are forecast to arrive around the start.'], ['{e}: forecasters expect rain', 'A wet track tends to shuffle the order.']],
+    rumour: [['Rain possible for the {e}', 'Some locals expect a downpour; official forecasts are mixed.'], ['Could rain spoil the {e}?', 'Teams are said to be preparing wet-weather set-ups just in case.'], ['Talk of showers at the {e}', 'Forecasts disagree on whether rain will arrive in time.']] },
+  unwell: { rumour: [['{n} said to be feeling unwell', 'He skipped the media session. The team hasn\'t commented.'], ['{n} said to be under the weather', 'He was seen leaving the circuit early yesterday.'], ['Illness worry for {n}', 'He cancelled a sponsor appearance this morning.']] },
+  weight: { confirmed: [['{n} misses weight at the first attempt', 'He made it on the second try, two hours later.'], ['{n} needed two attempts to make weight', 'He came in over at the first weigh-in.'], ['Weigh-in drama for {n}', 'He was a few ounces over at the first attempt and had to strip off to make it.']],
+    rumour: [['{n} said to be struggling to make weight', 'Gym sources say the cut has been hard.'], ['Weight worry for {n}', 'He looked drawn at the final press conference, reporters say.'], ['{n} said to be "drained" by the weight cut', 'A member of his gym said so on social media.']] },
+  camp: { analyst: [['{ns} camp disrupted by a hand injury', 'His trainer says he missed a week of sparring.'], ['{n} lost a week of training to a hand injury', 'His trainer confirmed the gap in preparation.'], ['Interrupted camp for {n}', 'A hand problem meant no sparring for a week, his team says.']] },
+  sparring: { rumour: [['{n} "looked razor sharp" in sparring', 'A sparring partner told a podcast.'], ['{n} said to be in the best shape of his career', 'People at his gym say so.'], ['Good reports from {ns} camp', 'A former sparring partner says he has never looked faster.']] },
+  backed: { rumour: [['Money pouring in for {n}', 'Bookmakers report a flurry of bets this morning.'], ['{n} the morning\'s big mover in the betting', 'A run of bets has been reported on course.'], ['Punters piling in on {n}', 'Bookmakers say the money started early.']] },
+  trainer: { analyst: [['{trs} yard in strong form', 'Four winners in the past week. {n} runs for the stable today.'], ['{tr} saddling winners for fun', 'The yard has won with a third of its runners this month. {n} runs today.'], ['Hot yard: {tr}', 'Recent runners have run well above their ratings. {n} runs for them today.']] },
+  lame: { rumour: [['{n} reported to have pulled up on the gallops', 'Stable staff deny there is a problem.'], ['{n} said to have finished a gallop lame', 'Work riders reported it; the yard says all is well.'], ['Fitness question over {n}', 'Talk on course of a problem on the gallops this week.']] },
+  nonrunner: { confirmed: [['{n} lame this morning, trainer confirms', 'The horse is still declared but unlikely to be at its best.'], ['{tr} confirms {n} is lame', 'Still declared to run, but not right this morning.'], ['{n} found lame at the yard', 'The trainer confirmed it; the horse remains in the race.']] },
+};
+function noteLine(W, ev, n) {
+  const x = n.k >= 0 ? runnerOf(W, ev, n.k) : null, nm = x ? x.name : '', ps = v => v.endsWith('s') ? v + "'" : v + "'s";
+  const [h, d] = pick(rng(W.seed, `nv:${ev.id}:${n.kind}:${n.k}`), NOTE_V[n.kind][n.src]);
+  const f = t => t.replace(/\{ns\}/g, ps(nm)).replace(/\{n\}/g, nm).replace(/\{tm\}/g, x?.team || '').replace(/\{trs\}/g, ps(x?.trainer || '')).replace(/\{tr\}/g, x?.trainer || '').replace(/\{e\}/g, ev.title);
+  return { head: f(h), desc: f(d) };
+}
+
 // News on the morning of an event (and a preview the day before). Wording only: the effect lives in the notes.
 export function sportNews(W, item) {
   const out = [];
   for (const ev of W.events.filter(e => e.day === W.day)) {
     const nm = k => runnerOf(W, ev, k).name;
-    for (const n of ev.notes) {
+    for (const [ni, n] of ev.notes.entries()) {
       let head, desc;
       if (MORE[ev.sport]) ({ head, desc } = moreNoteNews(W, ev, n));
-      else if (n.kind === 'penalty') { head = `${nm(n.k)} handed a five-place grid penalty`; desc = 'The team changed a gearbox overnight. The stewards confirmed it.'; }
-      else if (n.kind === 'upgrade') { head = `${runnerOf(W, ev, n.k).team} said to bring a big upgrade for ${nm(n.k)}`; desc = n.src === 'analyst' ? 'Paddock analysts point to a new floor and rear wing.' : 'Word in the paddock, not confirmed by the team.'; }
-      else if (n.kind === 'rain') { head = `Rain ${n.src === 'analyst' ? 'forecast' : 'possible'} for the ${ev.title}`; desc = n.src === 'analyst' ? 'Forecasters give showers a good chance during the race.' : 'Some locals expect a downpour; official forecasts are mixed.'; }
-      else if (n.kind === 'unwell') { head = `${nm(n.k)} said to be feeling unwell`; desc = 'He skipped the media session. The team hasn\'t commented.'; }
-      else if (n.kind === 'weight') { head = n.src === 'confirmed' ? `${nm(n.k)} misses weight at the first attempt` : `${nm(n.k)} said to be struggling to make weight`; desc = n.src === 'confirmed' ? 'He made it on the second try, two hours later.' : 'Gym sources say the cut has been hard.'; }
-      else if (n.kind === 'camp') { head = `${nm(n.k)}${nm(n.k).endsWith('s') ? "'" : "'s"} camp disrupted by a hand injury`; desc = 'His trainer says he missed a week of sparring.'; }
-      else if (n.kind === 'sparring') { head = `${nm(n.k)} "looked razor sharp" in sparring`; desc = 'A sparring partner told a podcast.'; }
-      else if (n.kind === 'backed') { head = `Money pouring in for ${nm(n.k)}`; desc = 'Bookmakers report a flurry of bets this morning.'; }
-      else if (n.kind === 'trainer') { head = `${runnerOf(W, ev, n.k).trainer}${runnerOf(W, ev, n.k).trainer.endsWith('s') ? "'" : "'s"} yard in strong form`; desc = `Four winners in the past week. ${nm(n.k)} runs for the stable today.`; }
-      else if (n.kind === 'lame') { head = `${nm(n.k)} reported to have pulled up on the gallops`; desc = 'Stable staff deny there is a problem.'; }
-      else if (n.kind === 'nonrunner') { head = `${nm(n.k)} lame this morning, trainer confirms`; desc = 'The horse is still declared but unlikely to be at its best.'; }
-      out.push(item(W, { type: 'sport', sport: ev.sport, head, desc, src: n.src, rel: [ev.id] }));
+      else ({ head, desc } = noteLine(W, ev, n));
+      out.push(item(W, { type: 'sport', sport: ev.sport, head, desc, src: n.src, rel: [ev.id], ni })); // ni: the note's place (tests)
     }
     if (ev.sport === 'f1') out.push(item(W, { type: 'sport', sport: 'f1', head: `${nm(ev.practice[0])} quickest in final practice`, desc: `${nm(ev.practice[1])} and ${nm(ev.practice[2])} were next. Teams often hide their true pace in practice.`, src: 'analyst', rel: [ev.id] }));
     if (ev.sport === 'racing') out.push(item(W, { type: 'sport', sport: 'racing', head: `Going at ${ev.title.split(' ')[0]}: ${ev.going.toLowerCase()}`, desc: ev.going === 'Soft' || ev.going === 'Heavy' ? 'Rain overnight has softened the ground.' : 'A dry week has left the ground quick.', src: 'data', rel: [ev.id] }));
