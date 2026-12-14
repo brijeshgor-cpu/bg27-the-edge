@@ -1,11 +1,11 @@
 // The app: state, routing and event wiring. Game logic lives in engine.js; this file only calls it.
-import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth } from './engine.js';
+import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth, borrow, repay } from './engine.js';
 import { saveGame, loadGame, addRun, runs } from './records.js';
 import { newSeed } from './rng.js';
 import { newsView, NEWS_CATS } from './ui/news.js';
 import { helpView } from './ui/help.js';
 import { todayView, marketsView, portfolioView, recordsView, historyView, betResult, overnightHTML } from './ui/views.js';
-import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet, threadSheet } from './ui/sheet.js';
+import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet, threadSheet, loanSheet } from './ui/sheet.js';
 import { watchList, toggleWatch, seen, markTab, markThread } from './ui/prefs.js';
 import { threadById } from './threads.js';
 import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
@@ -60,7 +60,7 @@ function renderSheet(focus = true) {
   const keep = sheetEl.querySelector('#stake, #amt');
   const kept = keep ? keep.value : '';
   const top = sheetEl.scrollTop;
-  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : type === 'event' ? eventSheet(G, id, S) : type === 'thread' ? threadSheet(G, id) : predSheet(G, id, S);
+  sheetEl.innerHTML = type === 'asset' ? assetSheet(G, id, S) : type === 'match' ? matchSheet(G, id, S) : type === 'venture' ? ventureSheet(G, id) : type === 'event' ? eventSheet(G, id, S) : type === 'thread' ? threadSheet(G, id) : type === 'loan' ? loanSheet(G, S) : predSheet(G, id, S);
   sheetEl.hidden = false; scrim.hidden = false;
   document.body.classList.add('locked');
   if (!focus) {
@@ -73,7 +73,7 @@ function renderSheet(focus = true) {
 function openThing(spec) {
   if (spec.startsWith('go:')) { closeSheet(); location.hash = spec.slice(3); return; }
   const [type, id, k] = spec.split(':');
-  S.sheet = { type, id }; S.out = k != null ? +k : null; S.side = 'buy';
+  S.sheet = { type, id }; S.out = k != null ? +k : null; S.side = type === 'loan' ? 'borrow' : 'buy';
   if (type === 'thread') { const th = threadById(G.W, id); if (th) markThread(G.seed, id, th.steps.length); } // follow it: new steps get a dot
   renderSheet(true);
 }
@@ -168,6 +168,8 @@ function preview() {
   const inp = amountInput(), pv = $('#pv');
   if (!inp || !pv) return;
   const v = parseFloat(inp.value) || 0;
+  if (inp.dataset.kind === 'borrow') { pv.textContent = v > 0 ? `Interest on it about ${money(Math.round(v * 100 * +inp.dataset.rate))} a night at today's rate.` : `You can borrow ${money(+inp.dataset.max)} more`; return; }
+  if (inp.dataset.kind === 'repay') { pv.textContent = v > 0 ? `You'll owe ${money(Math.max(0, +inp.dataset.debt - Math.round(v * 100)))} after this.` : `You owe ${money(+inp.dataset.debt)} · cash ${money(G.P.cash)}`; return; }
   if (inp.dataset.kind === 'invest') { pv.textContent = v > 0 ? `${money(Math.round(v * 100))} locked until the payout day.` : `Available cash ${money(G.P.cash)}`; return; }
   if (inp.id === 'stake') {
     const o = parseFloat(inp.dataset.odds);
@@ -208,6 +210,15 @@ function act(a) {
     if (!r.ok) return toast(r.msg, true);
     toast(`Sold ${qty(r.q)} ${a.name} for ${money(r.proceeds)} (${signed(r.pl)}).`, r.pl < 0);
     if (!G.P.pos[x]) S.side = 'buy';
+  } else if (k === 'borrow') {
+    const r = borrow(G, v);
+    if (!r.ok) return toast(r.msg, true);
+    toast(`Borrowed ${money(r.amt)}. You owe ${money(G.P.debt)}.`);
+  } else if (k === 'repay') {
+    const r = repay(G, v);
+    if (!r.ok) return toast(r.msg, true);
+    toast(r.left ? `Repaid ${money(r.amt)}. You owe ${money(r.left)}.` : `Repaid ${money(r.amt)}. Your loan is paid off.`);
+    if (!r.left) S.side = 'borrow';
   } else if (k === 'invest') {
     const r = invest(G, x, v);
     if (!r.ok) return toast(r.msg, true);

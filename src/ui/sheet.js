@@ -5,7 +5,9 @@ import { status as vStatus, outcomes } from '../ventures.js';
 import { spreadOf } from '../quality.js';
 import { esc, money, money0, signed, price, pct, pctPlain, cls, qty, ord, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark } from './charts.js';
-import { newsList, day1, runnerSub } from './views.js';
+import { newsList, day1, runnerSub, loanWarnHTML } from './views.js';
+import { loan } from '../engine.js';
+import { LOAN } from '../data.js';
 import { COIN_INFO, CO_INFO, COM_INFO } from '../data.js';
 import { COM_NEWS } from '../news.js';
 import { SPORTS } from '../sports.js';
@@ -236,6 +238,7 @@ export function assetSheet(G, id, S) {
     ${posHTML}
     ${chart}
     ${facts ? `<div class="facts">${facts.join('')}</div>` : a.kind === 'share' ? shareProfile(W, a) : a.kind === 'crypto' ? coinProfile(W, a) : comProfile(W, a)}
+    ${side === 'buy' ? loanWarnHTML(G) : ''}
     ${W.done ? '' : `<div class="trade card inset">
       <div class="seg sm">${['buy', 'sell'].map(k => `<button data-side="${k}" aria-pressed="${side === k}" ${k === 'sell' && !pos ? 'disabled' : ''}>${k === 'buy' ? 'Buy' : 'Sell'}</button>`).join('')}</div>
       <label for="amt">Amount (£)</label>
@@ -362,7 +365,7 @@ export function ventureSheet(G, id) {
     <h3>Possible outcomes</h3><ul class="rows tight">${outs}</ul>
     <p class="muted small" style="margin-top:10px">${prop ? 'Progress reports in the news hint at how the build is going. A late or over-budget project pays less.' : 'Most start-ups disappoint; a few pay several times over. Investor briefings and gossip in the news hint at how it\'s going.'} Your money is locked until day ${v.day} and counts at cost until then.</p>
     ${mine.length || done.length ? `<div class="card inset"><h3>Your investment</h3><ul class="rows">${mine.map(x => `<li><span>Invested day ${x.day}</span><b>${money(x.amt)}</b></li>`).join('')}${done.map(x => `<li><span>${esc(x.res)}</span><b class="${cls(x.pl)}">${signed(x.pl)}</b></li>`).join('')}</ul></div>` : ''}
-    ${st === 'open' && !W.done ? `<div class="trade card inset">
+    ${st === 'open' && !W.done ? `${loanWarnHTML(G)}<div class="trade card inset">
       <label for="amt">Amount (£)</label>
       <input id="amt" type="number" inputmode="decimal" min="${v.min / 100}" step="1" placeholder="${v.min / 100}" data-kind="invest" data-max="${P.cash}">
       <div class="chips">${[0.05, 0.1, 0.25].map(f => `<button class="chip" data-frac="${f}">${Math.round(f * 100)}% of cash</button>`).join('')}</div>
@@ -451,7 +454,7 @@ function betBox(G, kind, m, labels, S) {
   if (G.W.done) return '';
   const out = S.out != null && S.out < labels.length ? S.out : null;
   const mine = G.P.bets.filter(b => b.ref === m.id);
-  return `<div class="trade card inset">
+  return `${loanWarnHTML(G)}<div class="trade card inset">
     <h3>Choose an outcome</h3>
     <div class="odds n${labels.length} pickable${labels.length > 3 ? ' many' : ''}">${labels.map((l, k) => `<button data-out="${k}" aria-pressed="${out === k}"><span>${esc(l)}</span><b>${m.odds[k].toFixed(2)}</b><small>${pctPlain(1 / m.odds[k])} implied</small></button>`).join('')}</div>
     <label for="stake">Stake (£)</label>
@@ -487,5 +490,32 @@ export function threadSheet(G, tid) {
     <h3>The outlets in this storyline</h3>
     <ul class="howl">${outs.map(o => { const x = rec[o]; return `<li><b>${esc(x.o.name)}</b> (${esc(x.o.kind.toLowerCase())}): opened ${x.opened}, ${x.conf} confirmed, ${x.deny} denied, ${x.fizz} fizzled${x.fu ? `; follow-ups ${x.fuRight} of ${x.fu} pointed the way it ended` : ''}.</li>`; }).join('')}</ul>
     <p class="muted small">Reading it is up to you: how much of the claim is already in the price isn't shown.</p>
+  </div>`;
+}
+
+// The loan: borrow up to £10,000 or repay any amount (owner). Facts only: the rate, the cost and the warning line.
+export function loanSheet(G, S) {
+  const W = G.W, P = G.P, L = loan(G);
+  const side = S.side === 'repay' && L.debt ? 'repay' : 'borrow';
+  const max = side === 'borrow' ? L.room : Math.min(L.debt, P.cash);
+  const chips = side === 'borrow'
+    ? [100000, 250000, 500000].map(x => `<button class="chip" data-amt="${x / 100}" ${L.room < x ? 'disabled' : ''}>£${(x / 100).toLocaleString('en-GB')}</button>`).join('') + '<button class="chip" data-frac="1">Max</button>'
+    : [0.25, 0.5].map(f => `<button class="chip" data-frac="${f}">${f * 100}%</button>`).join('') + '<button class="chip" data-frac="1">All you can</button>';
+  return `${head('Loan', `Up to ${money(LOAN.max)} · interest ${(L.rate * 100).toFixed(2)}% a day`)}
+  <div class="sbody">
+    <ul class="rows">
+      <li><span>You owe</span><b>${money(L.debt)}</b></li>
+      <li><span>Interest so far</span><b>${money(L.paid)}</b></li>
+      <li><span>Today's rate</span><b>${(L.rate * 100).toFixed(3)}% a day</b></li>
+      <li><span>You owe against what you could sell</span><b class="${L.warn ? 'dn' : ''}">${L.debt ? pctPlain(L.ratio, 0) : '–'} <small class="muted">limit ${Math.round(LOAN.warn * 100)}%</small></b></li></ul>
+    ${W.done ? '' : `<div class="trade card inset">
+      <div class="seg sm"><button data-side="borrow" aria-pressed="${side === 'borrow'}">Borrow</button><button data-side="repay" aria-pressed="${side === 'repay'}" ${L.debt ? '' : 'disabled'}>Repay</button></div>
+      <label for="amt">Amount (£)</label>
+      <input id="amt" type="number" inputmode="decimal" min="1" step="1" placeholder="0" data-kind="${side}" data-max="${max}" data-rate="${L.rate}" data-debt="${L.debt}">
+      <div class="chips qamt">${chips}</div>
+      <p class="pv" id="pv">${side === 'borrow' ? `You can borrow ${money(L.room)} more` : `You owe ${money(L.debt)} · cash ${money(P.cash)}`}</p>
+      <button class="btn pri wide" data-act="${side}:me">${side === 'borrow' ? 'Borrow' : 'Repay'}</button>
+      <p class="muted small">${side === 'borrow' ? 'The money goes into your cash. Interest is added to what you owe every night at the close, at that day\'s rate (it moves with the base rate). Anything still owed at the end comes off your final net worth.' : 'Repay from cash, any amount, any day. There\'s no fee for repaying early. Undo works until you advance the day.'}</p>
+    </div>`}
   </div>`;
 }

@@ -1,6 +1,6 @@
 // Headless simulation: plays many complete games with simple bots and checks fairness, calibration,
 // accounting and determinism. Usage: node test/sim.mjs [games]
-import { newGame, advance, buy, sell, bet, invest, netWorth } from '../src/engine.js';
+import { newGame, advance, buy, sell, bet, invest, netWorth, borrow, repay, loan } from '../src/engine.js';
 import { status as vStatus, outlook } from '../src/ventures.js';
 import { probs3 } from '../src/football.js';
 import { latView } from '../src/predictions.js';
@@ -15,6 +15,7 @@ const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
 const pct = (a, q) => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(q * (b.length - 1))]; };
 let rs = 12345;
 const rand = () => ((rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648);
+const cap = G => netWorth(G) + (G.P.debt || 0); // money to work with, borrowed money included
 const sellAll = G => { for (const id of Object.keys(G.P.pos)) sell(G, id); };
 const opens = G => G.W.preds.filter(m => m.status === 'open' && m.day >= G.W.day);
 const evs = G => (G.W.events || []).filter(e => e.day === G.W.day && e.open);
@@ -56,16 +57,16 @@ const BOTS = {
   momentum: G => {
     sellAll(G);
     const top = Object.values(G.W.A).map(a => ({ id: a.id, m: a.px / a.hist[a.hist.length - 6] - 1 })).sort((a, b) => b.m - a.m).slice(0, 3);
-    for (const t of top) buy(G, t.id, netWorth(G) * 0.3);
+    for (const t of top) buy(G, t.id, cap(G) * 0.3);
   },
   highrisk: G => {
     let best = null;
     for (const m of G.W.matches) m.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'football', id: m.id, i, o }; });
     for (const e of evs(G)) e.odds.forEach((o, i) => { if (!best || o > best.o) best = { k: 'sport', id: e.id, i, o }; });
-    if (best) bet(G, best.k, best.id, best.i, netWorth(G) * 0.3);
+    if (best) bet(G, best.k, best.id, best.i, cap(G) * 0.3);
   },
   research: G => {
-    const W = G.W, nw = netWorth(G);
+    const W = G.W, nw = cap(G);
     sellAll(G);
     for (const s of W.shocks) {
       if (s.reg || s.src === 'rumour' || s.m <= 0) continue; // the headline's claim is public; its size is not used
@@ -87,7 +88,7 @@ const BOTS = {
   },
   // reads only public facts: each outlet's record so far, the follow-ups and how far the price has moved
   reader: G => {
-    const W = G.W, nw = netWorth(G), want = new Map(); // id → share of net worth
+    const W = G.W, nw = cap(G), want = new Map(); // id → share of net worth
     const rec = Object.fromEntries(outletRecord(W).map(x => [x.o.id, x]));
     const prior = o => { const x = rec[o]; return (4 * SOURCES[x.o.src].rel + x.conf) / (4 + x.conf + x.deny + x.fizz); };
     for (const th of W.threads) {
@@ -104,7 +105,7 @@ const BOTS = {
     for (const [id, f] of [...want].sort((a, b) => b[1] - a[1])) if (!G.P.pos[id] && f > 0) buy(G, id, Math.min(G.P.cash, nw * f));
   },
   oracle: G => { // uses hidden values: an upper bound on the available edge, not a fair player
-    const W = G.W, nw = netWorth(G);
+    const W = G.W, nw = cap(G);
     sellAll(G);
     for (const a of Object.values(W.A)) if (expectedReturn(W, a) > 0.02) buy(G, a.id, nw * 0.15);
     for (const m of W.matches) m.pF.forEach((x, i) => { if (x * m.odds[i] > 1.06) bet(G, 'football', m.id, i, nw * 0.03); });
@@ -112,6 +113,9 @@ const BOTS = {
     for (const v of vopen(G)) if (outlook(W, v).E > 1.1) invest(G, v.id, Math.max(v.min, nw * 0.05));
   },
 };
+
+// the same bots playing with the full £10,000 loan from day 1 (repaid from what's left at the end)
+for (const b of ['random', 'research', 'reader', 'highrisk']) BOTS[b + '+loan'] = G => { if (G.W.day === 1) borrow(G, 1000000); BOTS[b](G); };
 
 function play(seed, botName) {
   const G = newGame(seed);
@@ -136,7 +140,7 @@ for (let g = 0; g < N; g++) {
     if (r.dq != null) res[b].dq.push(r.dq);
     // accounting: rebuild cash from the log
     let cash = START_CASH;
-    for (const x of G.P.log) cash += ['buy', 'bet', 'invest'].includes(x.t) ? -x.amt : x.amt;
+    for (const x of G.P.log) if (x.amt != null) cash += ['buy', 'bet', 'invest', 'repay'].includes(x.t) ? -x.amt : x.amt;
     acctErr = Math.max(acctErr, Math.abs(cash - G.P.cash));
     if (b === 'cash') {
       const W = G.W;
@@ -189,6 +193,9 @@ check('High risk does not beat research on average', avg(P.highrisk.profit) < av
 check('Random loses on average (costs and margins)', avg(P.random.profit) < 0);
 check('News reader beats random on average', avg(P.reader.profit) > avg(P.random.profit), '£' + Math.round(avg(P.reader.profit) / 100));
 check('News reader edge is modest (mean under 40%, below the oracle)', avg(P.reader.profit) < 0.4 * START_CASH && avg(P.reader.profit) < avg(P.oracle.profit));
+for (const b of ['research', 'reader']) check(`Borrowing is a real cost: ${b} keeps under twice its profit with £10,000 borrowed`, avg(P[b + '+loan'].profit) < 2 * avg(P[b].profit), `£${Math.round(avg(P[b].profit) / 100)} → £${Math.round(avg(P[b + '+loan'].profit) / 100)}`);
+check('Borrowing makes random play worse', avg(P['random+loan'].profit) < avg(P.random.profit), `£${Math.round(avg(P.random.profit) / 100)} → £${Math.round(avg(P['random+loan'].profit) / 100)}`);
+check('High risk with a loan never ends below −£20,000', Math.min(...P['highrisk+loan'].profit) >= -2000000, `average £${Math.round(avg(P['highrisk+loan'].profit) / 100)}, worst £` + Math.round(Math.min(...P['highrisk+loan'].profit) / 100));
 check('Accounting: the log rebuilds cash exactly', acctErr === 0, 'max error ' + acctErr + 'p');
 check('Match probabilities calibrated (within 4 points)', wm < 0.04, (wm * 100).toFixed(1));
 check('Prediction probabilities calibrated (within 6 points)', wp < 0.06, (wp * 100).toFixed(1));

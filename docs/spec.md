@@ -365,3 +365,17 @@ headless tests run the same code as the game.
 - **Watchlist:** the star on any asset page adds it; watched assets come first on Markets under a Watchlist heading. Stored on the device (`bg27-watch`), shared by every game.
 - **New since you last looked:** a dot on News tabs with stories you haven't opened that tab for today, on the News nav button, and on stories in a storyline you've opened that arrived after you last read it. Stored per world (`bg27-seen:{seed}`).
 - On phones the Appearance switch moves from the header to the menu, so Undo fits.
+
+## Loan (owner's request)
+- **Borrow up to £10,000** at any time from Portfolio (Loan card) or the warning card. The money goes into cash and can be
+  used anywhere: shares, commodities, coins, bets, property and start-ups.
+- **Interest is deliberately high:** 0.12% a day plus the base rate ÷ 365 (about 0.13% a day, roughly £390 over 30 days on
+  £10,000). It's charged every night at the close (minimum 1p) and added to what you owe.
+- **Repay any amount at any time**, in full or in part. Borrowing and repaying can be undone until you advance the day.
+- **Net worth is assets minus the loan**, so it can go negative. Anything still owed at the end comes off the final figure;
+  the end screen shows the interest paid.
+- **Warning at 75%:** what you owe ÷ what you could sell (cash plus shares, commodities and coins; bets and venture stakes
+  don't count). Above it, new buys, bets and investments are refused; nothing is sold for you. Only repaying lowers the
+  figure (selling just turns holdings into cash), so the player chooses what to sell, then repays. A borrow or a spend that
+  would take you over 75% is refused too.
+- Sim check (`test/sim.mjs`): a loan makes random play worse and doesn't double a skilled bot's profit after interest.

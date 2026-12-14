@@ -1,5 +1,5 @@
 // The player's account: cash in integer pennies, positions, bets and the transaction log.
-import { START_CASH } from './data.js';
+import { START_CASH, LOAN } from './data.js';
 import { spreadOf } from './quality.js';
 
 export function newAccount() {
@@ -18,10 +18,49 @@ export function value(W, P) {
   for (const id in P.pos) v += Math.round(P.pos[id].q * W.A[id].px * 100);
   for (const b of P.bets) v += b.stake;
   for (const x of P.vent) v += x.amt; // illiquid: valued at cost until it pays out
-  return v;
+  return v - (P.debt || 0); // net of what you owe
 }
 
-export function invested(W, P) { return value(W, P) - P.cash; }
+export function invested(W, P) { return value(W, P) + (P.debt || 0) - P.cash; }
+
+// Loan: what you could sell today (cash plus shares, commodities and coins at today's price), what you owe
+// against it, the day's rate and whether the warning is on.
+export function loanInfo(W, P) {
+  let sellable = P.cash;
+  for (const id in P.pos) sellable += Math.round(P.pos[id].q * W.A[id].px * 100);
+  const debt = P.debt || 0, ratio = debt ? debt / Math.max(1, sellable) : 0;
+  const rate = LOAN.daily + (W.e.R / 100) / 365;
+  return { debt, sellable, ratio, rate, warn: debt > 0 && ratio > LOAN.warn, room: Math.max(0, LOAN.max - debt), paid: P.intPaid || 0 };
+}
+
+export function borrow(W, P, pennies) {
+  const amt = Math.floor(pennies), L = loanInfo(W, P);
+  if (amt < 100) return { ok: false, msg: 'Enter at least £1.' };
+  if (amt > L.room) return { ok: false, msg: L.room ? `You can borrow up to ${fmtP(L.room)} more.` : 'You\'ve borrowed the £10,000 maximum.' };
+  if ((L.debt + amt) / (L.sellable + amt) > LOAN.warn) return { ok: false, msg: 'That would put your loan above 75% of what you could sell.' };
+  P.debt = L.debt + amt; P.cash += amt; P.borrowed = (P.borrowed || 0) + amt;
+  P.log.push({ d: W.day, t: 'borrow', amt, cash: P.cash, debt: P.debt });
+  return { ok: true, amt };
+}
+
+export function repay(W, P, pennies) {
+  const debt = P.debt || 0, amt = Math.min(Math.floor(pennies), debt, P.cash);
+  if (!debt) return { ok: false, msg: 'You don\'t owe anything.' };
+  if (amt < 1) return { ok: false, msg: P.cash < 1 ? 'Not enough cash: sell something first.' : 'Enter an amount.' };
+  P.debt = debt - amt; P.cash -= amt;
+  P.log.push({ d: W.day, t: 'repay', amt, cash: P.cash, debt: P.debt });
+  return { ok: true, amt, left: P.debt };
+}
+
+// Spending that would leave you over the warning line is refused; so is anything new while the warning is on.
+export function loanBlock(W, P, spend = 0) {
+  const L = loanInfo(W, P);
+  if (!L.debt) return null;
+  if (L.warn) return 'Loan warning: new buys, bets and investments are paused. Repay part of the loan (sell holdings first if you need the cash) to get back under.';
+  if (spend && L.debt / Math.max(1, L.sellable - spend) > LOAN.warn) return 'That would put your loan above 75% of what you could sell. Repay some of it or spend less.';
+  return null;
+}
+const fmtP = p => '£' + (p / 100).toLocaleString('en-GB', { maximumFractionDigits: 0 });
 
 // Buy up to `pennies` worth at today's price plus the spread. Fractional quantities to 4 decimals.
 export function buy(W, P, id, pennies) {

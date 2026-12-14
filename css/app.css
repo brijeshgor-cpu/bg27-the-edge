@@ -623,3 +623,16 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
 #bnav [data-nav="news"].hasnew::after { top: 6px; right: calc(50% - 18px); }
 @media (max-width: 700px) { #themeBtn { display: none; } } /* phones: Appearance is in the menu, so Undo fits */
 .appear { margin-bottom: 12px; }
+
+/* loan */
+.loanwarn { border: 1px solid var(--dn); background: color-mix(in srgb, var(--dn) 8%, var(--pan)); }
+.loanwarn b { color: var(--dn); display: block; margin-bottom: 4px; }
+.loanwarn p { margin: 0 0 10px; font-size: 14px; }
+.loancard .lhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.loancard .lhead h2 { margin: 0; }
+.ltiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ltiles div { display: grid; gap: 2px; } .ltiles small { color: var(--mut); font-size: 12px; } .ltiles b { font-size: 18px; }
+.lbar { position: relative; height: 8px; border-radius: 99px; background: var(--pan2); border: 1px solid var(--line); margin: 0 0 10px; }
+.lbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--mut); }
+.lbar.warn i { background: var(--dn); }
+.lbar span { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }

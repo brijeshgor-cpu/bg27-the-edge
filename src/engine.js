@@ -1,12 +1,12 @@
 // A game: the world plus the player's account. The UI and the headless tests both use only this module.
 import { createWorld, closeDay } from './world.js';
 import { START_CASH, DAYS } from './data.js';
-import { newAccount, value, buy as lbuy, sell as lsell, placeBet, invest as linvest, marketOf } from './ledger.js';
+import { newAccount, value, buy as lbuy, sell as lsell, placeBet, invest as linvest, marketOf, loanInfo, borrow as lborrow, repay as lrepay, loanBlock } from './ledger.js';
 import { status as vStatus, outlook } from './ventures.js';
 import { expectedReturn, spreadOf, dqScore, maxDrawdown, profile } from './quality.js';
 import { predById } from './predictions.js';
 
-export const SAVE_VERSION = 4; // 2: Phase 2 markets; 3: 16 commodities; 4: storylines, outlets and themes (the world from a seed changed, so older games can't be rebuilt)
+export const SAVE_VERSION = 4; // 2: Phase 2 markets; 3: 16 commodities; 4: storylines, outlets and themes (the loan adds optional fields to P, so older v4 saves still load) (the world from a seed changed, so older games can't be rebuilt)
 
 export function newGame(seed, opts = {}) {
   const W = createWorld(seed, opts.days || DAYS);
@@ -50,6 +50,8 @@ function assetDQ(G, a, side, w) {
 
 export function buy(G, id, pennies) {
   if (G.W.done) return { ok: false, msg: 'The game is over.' };
+  const lb = loanBlock(G.W, G.P);
+  if (lb) return { ok: false, msg: lb };
   snap(G);
   const r = lbuy(G.W, G.P, id, pennies);
   if (!r.ok) { G.undo.pop(); return r; }
@@ -89,6 +91,8 @@ export function bet(G, kind, ref, out, stake) {
     label = `${m.q} ${m.outs[out]}`;
   }
   const odds = m.odds[out];
+  const lb = loanBlock(W, G.P, Math.floor(stake));
+  if (lb) return { ok: false, msg: lb };
   snap(G);
   const r = placeBet(W, G.P, { kind, ref, out, odds, label, pF: pFair, settles: m.day, stake });
   if (!r.ok) { G.undo.pop(); return r; }
@@ -100,10 +104,29 @@ export function invest(G, id, pennies) {
   const W = G.W, v = W.ventures.find(x => x.id === id);
   if (W.done) return { ok: false, msg: 'The game is over.' };
   if (!v || vStatus(W, v) !== 'open') return { ok: false, msg: 'This round isn\'t open.' };
+  const lb = loanBlock(W, G.P, Math.floor(pennies));
+  if (lb) return { ok: false, msg: lb };
   snap(G);
   const r = linvest(W, G.P, v, pennies);
   if (!r.ok) { G.undo.pop(); return r; }
   G.P.dq.push({ k: 'venture', d: W.day, w: r.inv.amt, e: outlook(W, v).E - 1, ref: id, spec: v.kind === 'startups' });
+  return r;
+}
+
+// Loan: borrow up to £10,000 and repay any amount, any time (both can be undone until you advance).
+export const loan = G => loanInfo(G.W, G.P);
+export function borrow(G, pennies) {
+  if (G.W.done) return { ok: false, msg: 'The game is over.' };
+  snap(G);
+  const r = lborrow(G.W, G.P, pennies);
+  if (!r.ok) G.undo.pop();
+  return r;
+}
+export function repay(G, pennies) {
+  if (G.W.done) return { ok: false, msg: 'The game is over.' };
+  snap(G);
+  const r = lrepay(G.W, G.P, pennies);
+  if (!r.ok) G.undo.pop();
   return r;
 }
 
@@ -112,6 +135,7 @@ export function todaysActions(G) { return G.P.log.filter(x => x.d === G.W.day); 
 export function advance(G) {
   const W = G.W, P = G.P;
   if (W.done) return null;
+  const L0 = loanInfo(W, P); // today's rate, from today's base rate
   const seen = {}; // the prices you saw today for what you hold overnight, to show tomorrow how each moved
   for (const id in P.pos) seen[id] = W.A[id].px;
   const R = closeDay(W);
@@ -157,14 +181,22 @@ export function advance(G) {
     divs.push({ id, amt });
     P.log.push({ d: R.day, t: 'div', id, amt, cash: P.cash });
   }
+  // interest for the day, added to what you owe
+  let interest = 0;
+  if (P.debt > 0) {
+    interest = Math.max(1, Math.round(P.debt * L0.rate));
+    P.debt += interest; P.intPaid = (P.intPaid || 0) + interest;
+    P.log.push({ d: R.day, t: 'interest', due: interest, debt: P.debt, rate: L0.rate });
+  }
   const nw = value(W, P);
   P.nw.push(nw);
-  P.cashShare.push(P.cash / nw);
+  const gross = Math.max(1, nw + (P.debt || 0)); // shares of what you hold, borrowed money included
+  P.cashShare.push(P.cash / gross);
   const vals = Object.keys(P.pos).map(id => P.pos[id].q * W.A[id].px * 100);
   P.holdCount.push(vals.length);
-  P.maxHold = Math.max(P.maxHold, ...vals.map(v => v / nw), 0);
+  P.maxHold = Math.max(P.maxHold, ...vals.map(v => v / gross), 0);
   P.avgHoldings = P.holdCount.reduce((a, b) => a + b, 0) / P.holdCount.length;
-  P.last = { day: R.day, bets: settled.map(b => b.uid), vents: vdone.map(x => x.uid), divs, px: seen, change: nw - P.nw[P.nw.length - 2] };
+  P.last = { day: R.day, interest, bets: settled.map(b => b.uid), vents: vdone.map(x => x.uid), divs, px: seen, change: nw - P.nw[P.nw.length - 2] };
   G.undo = [];
   if (W.done) G.report = report(G);
   return R;
@@ -200,6 +232,7 @@ export function report(G) {
     bets: bets.length, won: bets.filter(b => b.won).length, avgP: bets.length ? bets.reduce((s, b) => s + b.pF, 0) / bets.length : null,
     evBets: Math.round(evBets), plBets, lucky: lucky && { label: lucky.label, odds: lucky.odds, p: lucky.pF, pl: lucky.pl },
     unlucky: unlucky && { label: unlucky.label, odds: unlucky.odds, p: unlucky.pF, pl: unlucky.pl },
+    debt: P.debt || 0, interest: P.intPaid || 0, borrowed: P.borrowed || 0,
     dq: dqScore(P.dq), profile: profile(P, P.nw), nw: P.nw.slice(), trades: P.log.filter(x => ['buy', 'sell', 'bet', 'invest'].includes(x.t)).length,
   };
 }

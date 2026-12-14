@@ -1,13 +1,13 @@
 // The Help guide: rules and how the game works. Numbers here must match the engine (data.js, sports.js,
 // ventures.js): update both together.
-import { SOURCES, START_CASH, SPREAD, MARGIN } from '../data.js';
+import { SOURCES, START_CASH, SPREAD, MARGIN, LOAN } from '../data.js';
 import { money0 } from './fmt.js';
 
 const pc = x => `${+(x * 100).toFixed(2)}%`;
 const SECTIONS = [
   ['start', 'The aim'], ['day', 'A day in the game'], ['scoring', 'Scoring and records'], ['shares', 'Shares'],
   ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property projects'], ['startups', 'Start-ups'],
-  ['sports', 'Sports betting'], ['economy', 'Economy and results'], ['news', 'How news works'], ['costs', 'Costs'],
+  ['sports', 'Sports betting'], ['economy', 'Economy and results'], ['news', 'How news works'], ['loan', 'Borrowing'], ['costs', 'Costs'],
   ['quality', 'Decision Quality'], ['tips', 'Tips'],
 ];
 
@@ -87,9 +87,15 @@ export function helpView() {
     <li>Readings on results, site progress and launches are noisy: several pointing the same way are worth more than one.</li>
     <li>Each week has a talking point (shown at the top of News) that brings more stories about its sectors.</li>
     <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>`)}
+  ${sec('loan', `<p>You can borrow up to ${money0(LOAN.max)} from the Loan card on Portfolio, and repay any amount, any day, with no fee.</p>
+    <ul class="howl"><li>Interest is charged every night at the close and added to what you owe: ${(LOAN.daily * 100).toFixed(2)}% a day plus the base rate's daily share, about 0.13% a day in all. On ${money0(LOAN.max)} that's roughly £400 over a 30-day game, so borrowing only pays if your edge beats it.</li>
+    <li>A rate rise by the central bank makes your loan dearer from the next day.</li>
+    <li>Borrowed money can go anywhere: shares, commodities, crypto, bets, property and start-ups.</li>
+    <li><b>Loan warning:</b> if what you owe goes above ${Math.round(LOAN.warn * 100)}% of what you could sell (cash plus shares, commodities and coins), new buys, bets and investments stop until you're back under. Nothing is sold for you. Only repaying lowers the figure (selling just turns holdings into cash), so you decide what to sell to raise the cash, then repay. Bets and venture stakes don't count as sellable, so spending borrowed money on them gets you there faster.</li>
+    <li>Anything still owed at the end comes off your final net worth, and your score is that net worth less £10,000. Your net worth can fall below zero.</li></ul>`)}
   ${sec('costs', `<ul class="howl"><li>Shares: ${pc(SPREAD.share)} spread on each buy and sell.</li><li>Commodities: ${pc(SPREAD.commodity)}.</li><li>Crypto: 0.4% to 1.2% depending on the coin.</li>
-    <li>Bets: the bookmaker's margin is built into the odds.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
-    <p>You can't borrow, short-sell or go below £0 cash. Trading for the sake of it loses money to costs.</p>`)}
+    <li>Bets: the bookmaker's margin is built into the odds.</li><li>Loan: about 0.13% a day on what you owe.</li><li>There are no fees for property and start-ups, but the money is locked.</li></ul>
+    <p>You can't short-sell or go below £0 cash; you can borrow up to £10,000 (see Borrowing). Trading for the sake of it loses money to costs.</p>`)}
   ${sec('quality', `<p>At the end, Decision Quality (0 to 100) judges each decision on what was knowable at the time, not on luck: a good bet that lost still scores well. 50 is break-even judgement. It's a guide while the game is in development.</p>
     <p>The end screen also shows your best and worst decisions, your biggest drawdown and a style profile.</p>`)}
   ${sec('tips', `<ul class="howl"><li>Check the source before acting on a story, and how far the price has already moved.</li>

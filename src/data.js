@@ -11,6 +11,11 @@ export const MARGIN = 0.06;
 
 // Intelligence sources. rel: how often an item from this source turns out true.
 // react: how much of a claimed move the price takes at the morning open, before you can trade.
+// Loan (owner): borrow up to £10,000, interest charged every day at the close (0.12% plus the base rate's daily share)
+// and added to what you owe. Repay any amount any time. Above `warn` (what you owe against your cash plus shares,
+// commodities and coins) new buys, bets and investments stop until you repay enough to get back under.
+export const LOAN = { max: 1000000, daily: 0.0012, warn: 0.75 };
+
 export const SOURCES = {
   confirmed: { label: 'Confirmed', rel: 0.95, react: 0.8 },
   analyst: { label: 'Analyst', rel: 0.7, react: 0.5 },

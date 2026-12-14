@@ -1,11 +1,11 @@
 // The four tabs and the end report. Each returns an HTML string; app.js wires the clicks.
 import { watchList } from './prefs.js';
-import { netWorth } from '../engine.js';
+import { netWorth, loan } from '../engine.js';
 import { todayNews } from '../world.js';
 import { table, fixturesFor } from '../football.js';
 import { pe } from '../stocks.js';
 import { status as vStatus } from '../ventures.js';
-import { START_CASH, SOURCES, COM_GROUPS } from '../data.js';
+import { START_CASH, SOURCES, COM_GROUPS, LOAN } from '../data.js';
 import { esc, money, money0, signed, signed0, price, pct, pctPlain, cls, qty, ord, srcChip, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark, allocBar, bars } from './charts.js';
 import { runs, bestRuns, ghost } from '../records.js';
@@ -70,7 +70,7 @@ export function todayView(G) {
   if (W.done) return endView(G);
   const nw = netWorth(G), lastClose = P.nw[P.nw.length - 1], prof = nw - START_CASH;
   const best = bestRuns()[0];
-  const inv = nw - P.cash;
+  const inv = nw + (P.debt || 0) - P.cash;
   const news = todayNews(W);
   const L = P.last;
   let mine = '';
@@ -83,6 +83,7 @@ export function todayView(G) {
   }
   return `
   <div class="pagehead"><div><h1>Today</h1><p class="muted">Day ${W.day} of ${W.days} · world ${esc(G.seed)}${G.replay ? ' · replay, not counted in records' : ''}</p></div></div>
+  ${loanWarnHTML(G)}
   ${mine}
   <section class="hero">
     <div class="card nwcard">
@@ -94,6 +95,7 @@ export function todayView(G) {
     <div class="card stats">
       <div class="st"><span>Available cash</span><b>${money(P.cash)}</b></div>
       <div class="st"><span>Invested</span><b>${money(inv)}</b></div>
+      ${P.debt ? `<div class="st"><span>You owe</span><b><button class="linkb" data-open="loan:me">${money(P.debt)}</button></b></div>` : ''}
       <div class="st"><span>Profit</span><b class="${cls(prof)}">${signed(prof)}</b></div>
       <div class="st"><span>Best run</span><b>${best ? signed0(best.profit) : '—'}</b></div>
       <div class="st tm"><span>Time elapsed</span><b>${W.day - 1} / ${W.days} days</b><div class="prog"><i style="width:${((W.day - 1) / W.days * 100).toFixed(1)}%"></i></div></div>
@@ -413,14 +415,15 @@ export function portfolioView(G) {
   for (const r of rows) sec[r.a.sector] = (sec[r.a.sector] || 0) + r.val;
   for (const b of P.bets) sec[MKT[b.kind]] = (sec[MKT[b.kind]] || 0) + b.stake;
   for (const x of P.vent) sec[MKT[x.kind]] = (sec[MKT[x.kind]] || 0) + x.amt;
-  const secRows = Object.entries(sec).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, v, txt: pctPlain(v / nw, 1), cls: 'neu' }));
+  const secRows = Object.entries(sec).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, v, txt: pctPlain(v / Math.max(1, nw + (P.debt || 0)), 1), cls: 'neu' }));
   return `<div class="pagehead"><div><h1>Portfolio</h1><p class="muted">Valued at this morning's prices</p></div></div>
   <section class="tiles">
     <div class="card tile"><span>Net worth</span><b>${money(nw)}</b></div>
-    <div class="card tile"><span>Invested</span><b>${money(nw - P.cash)}</b></div>
+    <div class="card tile"><span>Invested</span><b>${money(nw + (P.debt || 0) - P.cash)}</b></div>
     <div class="card tile"><span>Unrealised profit</span><b class="${cls(unreal)}">${signed(unreal)}</b></div>
     <div class="card tile"><span>Realised profit</span><b class="${cls(realised)}">${signed(realised)}</b><small>Sales, settled bets and ${money0(P.div)} dividends</small></div>
   </section>
+  ${loanWarnHTML(G)}${loanCardHTML(G)}
   <section class="card"><h2>Allocation</h2>${allocation(G)}${secRows.length ? `<h3>Exposure by sector and market</h3>${bars(secRows)}` : ''}</section>
   <section class="card flush"><h2 class="pad">Holdings</h2>${rows.length ? `<table class="tbl big"><thead><tr><th>Asset</th><th class="r hm">Quantity</th><th class="r hm">Average cost</th><th class="r">Price</th><th class="r">Value</th><th class="r">Profit</th></tr></thead><tbody>
     ${rows.map(({ a, p, val, pl }) => `<tr data-open="asset:${a.id}" tabindex="0"><td><b>${esc(a.name)}</b><small>${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities')}</small></td>
@@ -432,16 +435,39 @@ export function portfolioView(G) {
   <p class="center"><button class="btn ghostb" data-go="history">See every transaction in History</button></p>`;
 }
 
+// ---------- Loan (owner): borrow up to £10,000, interest every day, repay any time ----------
+const pctDay = r => (r * 100).toFixed(2) + '% a day';
+export function loanWarnHTML(G) {
+  const L = loan(G);
+  if (!L.warn) return '';
+  return `<div class="card loanwarn"><b>Loan warning: you owe ${pctPlain(L.ratio, 0)} of what you could sell</b>
+    <p>The limit is ${Math.round(LOAN.warn * 100)}%. New buys, bets and investments are paused until you get back under it. Only repaying brings it down (selling just turns holdings into cash), so you choose what to sell to raise the cash, then repay.</p>
+    <div class="btns"><button class="btn white sm" data-open="loan:me">Repay</button><button class="btn ghostb sm" data-go="portfolio">See your holdings</button></div></div>`;
+}
+export function loanCardHTML(G) {
+  const W = G.W, L = loan(G);
+  if (W.done && !L.debt) return '';
+  const day = Math.round(L.debt * L.rate);
+  const bar = Math.min(1, L.ratio / 1);
+  return `<section class="card loancard"><div class="lhead"><h2>Loan</h2>${W.done ? '' : `<button class="btn ${L.debt ? 'ghostb' : 'white'} sm" data-open="loan:me">${L.debt ? 'Borrow or repay' : 'Borrow'}</button>`}</div>
+    ${L.debt ? `<div class="ltiles"><div><small>You owe</small><b>${money(L.debt)}</b></div><div><small>Interest so far</small><b class="dn">${money(L.paid)}</b></div>
+      <div><small>Today's rate</small><b>${pctDay(L.rate)}</b><small>About ${money(day)} tonight</small></div><div><small>You can still borrow</small><b>${money(L.room)}</b></div></div>
+      <div class="lbar${L.warn ? ' warn' : ''}"><i style="width:${(bar * 100).toFixed(1)}%"></i><span style="left:${LOAN.warn * 100}%"></span></div>
+      <p class="muted small">You owe ${pctPlain(L.ratio, 0)} of what you could sell (cash plus shares, commodities and coins). At ${Math.round(LOAN.warn * 100)}% new buys, bets and investments are paused until you repay enough to get back under.</p>`
+    : `<p class="muted">Borrow up to ${money(LOAN.max)} and repay any amount, any day. Interest is ${pctDay(L.rate)} today (the base rate plus ${(LOAN.daily * 100).toFixed(2)}% a day), added to what you owe every night. On ${money(LOAN.max)} that's about ${money(Math.round(LOAN.max * L.rate * W.days))} over a whole game, so it only pays if your edge beats it.</p>`}
+  </section>`;
+}
+
 // ---------- History (owner: transactions belong in a top-bar page, not on Portfolio) ----------
 export function historyView(G) {
   const W = G.W, P = G.P, log = P.log.slice().reverse();
-  const act = x => ({ buy: 'Bought', sell: 'Sold', bet: 'Bet', div: 'Dividend', invest: 'Invested', payout: 'Paid out' }[x.t] || (x.won ? 'Bet won' : x.won === false ? 'Bet lost' : 'Settled'));
-  const what = x => x.label || `${W.A[x.id].name}${x.q ? ` · ${qty(x.q)} at ${price(x.px)}` : ''}`;
-  const sgn = x => ['buy', 'bet', 'invest'].includes(x.t) ? -x.amt : x.amt;
+  const act = x => ({ buy: 'Bought', sell: 'Sold', bet: 'Bet', div: 'Dividend', invest: 'Invested', payout: 'Paid out', borrow: 'Borrowed', repay: 'Repaid', interest: 'Interest' }[x.t] || (x.won ? 'Bet won' : x.won === false ? 'Bet lost' : 'Settled'));
+  const what = x => x.t === 'borrow' || x.t === 'repay' ? `Loan · you owe ${money(x.debt)} after this` : x.t === 'interest' ? `Loan interest at ${(x.rate * 100).toFixed(3)}% a day · you owe ${money(x.debt)}` : x.label || `${W.A[x.id].name}${x.q ? ` · ${qty(x.q)} at ${price(x.px)}` : ''}`;
+  const sgn = x => x.t === 'interest' ? -x.due : ['buy', 'bet', 'invest', 'repay'].includes(x.t) ? -x.amt : x.amt;
   const days = [...new Set(log.map(x => x.d))];
   return `<div class="pagehead"><div><h1>History</h1><p class="muted">Every transaction this game, newest first · ${log.length} in all</p></div></div>
   ${log.length ? days.map(d => `<section class="card flush"><h2 class="pad">Day ${d}</h2><div class="scroll"><table class="tbl stack"><thead><tr><th>Action</th><th>Item</th><th class="r">Amount</th><th class="r">Cash after</th></tr></thead><tbody>
-    ${log.filter(x => x.d === d).map(x => `<tr><td>${act(x)}</td><td>${esc(what(x))}</td><td class="r ${cls(sgn(x))}">${signed(sgn(x))}</td><td class="r">${money(x.cash)}</td></tr>`).join('')}</tbody></table></div></section>`).join('') : '<div class="card"><p class="muted">No transactions yet. Buy, sell, bet or invest from Markets.</p></div>'}`;
+    ${log.filter(x => x.d === d).map(x => `<tr><td>${act(x)}</td><td>${esc(what(x))}</td><td class="r ${cls(sgn(x))}">${signed(sgn(x))}</td><td class="r">${x.cash == null ? '<small class="muted">added to loan</small>' : money(x.cash)}</td></tr>`).join('')}</tbody></table></div></section>`).join('') : '<div class="card"><p class="muted">No transactions yet. Buy, sell, bet or invest from Markets.</p></div>'}`;
 }
 // ---------- Records ----------
 export function recordsView(G) {
@@ -493,6 +519,7 @@ export function endView(G) {
       <div class="st"><span>Days your net worth rose</span><b>${r.upDays} of ${r.days}</b></div>
       <div class="st"><span>Return per unit of risk</span><b>${r.riskAdj == null ? '—' : r.riskAdj.toFixed(2)}</b></div>
       <div class="st"><span>Bets won</span><b>${r.bets ? `${r.won} of ${r.bets}` : '—'}</b></div>
+      ${r.borrowed ? `<div class="st"><span>Loan interest paid</span><b class="dn">${signed(-r.interest)}</b><small class="muted">${r.debt ? `${money(r.debt)} still owed was taken off your final net worth` : 'Repaid in full'}</small></div>` : ''}
     </div>
   </section>
   <section class="two">
