@@ -121,6 +121,7 @@ export function todayView(G) {
       <div class="st tm"><span>Time elapsed</span><b>${W.day - 1} / ${W.days} days</b><div class="prog"><i style="width:${((W.day - 1) / W.days * 100).toFixed(1)}%"></i></div></div>
     </div>
   </section>
+  ${todayPortfolio(G)}
   <section class="two">
     <div class="card"><h2>Your briefing</h2>${briefingHTML(G, news)}
       <button class="btn ghostb more-news" data-go="news-all">All ${news.length} stories in News →</button>
@@ -130,9 +131,8 @@ export function todayView(G) {
       <div class="card"><h2>Economy</h2>${econHTML(W)}</div>` : `<div class="card"><h2>On today</h2>${onTodayHTML(G)}</div>`}
     </div>
   </section>
-  ${todayPortfolio(G)}
   <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, ${MD.invest ? 'every market' : 'every sport'} and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
-  <div class="restart-row"><button class="btn ghostb" data-act="menu">Start a new game</button></div>`;
+  <div class="restart-row"><button class="btn ghostb" data-act="menu">Main menu</button></div>`;
 }
 
 // Your briefing (owner): only what concerns you today. Today's deadlines for your holdings, bets and investments

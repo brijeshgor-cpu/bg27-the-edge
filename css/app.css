@@ -738,3 +738,8 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
 .brand { display:flex; align-items:center; }
 .logo.sm { width:auto; height:28px; margin:0; }
 @media (max-width:700px){ .logo.sm { height:23px; } }
+.curgame { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:14px; background:var(--pan2); border:1px solid var(--line); margin:0 0 18px; }
+.curgame > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.curgame b { font-size:17px; }
+.curgame .btn { flex:none; }
+.mbox h3 { margin:18px 0 8px; }

@@ -414,3 +414,10 @@ headless tests run the same code as the game.
   boxing and racing.
 - Sim checks: in Sports Challenge random betting loses to the margin (about −£40 on £1,000), betting with the true chances
   wins (about +£330, the ceiling), and the new sports' true chances are calibrated.
+
+## Main menu (owner)
+- The top-right ☰ button (it was a gear) and "Main menu" at the foot of Today open the main menu: the logo, the game in progress
+  with Continue, "Start a new game" with the three mode cards, and Appearance.
+- Picking a mode while a game is in progress asks first ("End this game?"); it won't count towards records.
+- Records' "New game" buttons open the same menu. The first-launch picker is unchanged.
+- Today: "Your portfolio" now sits above "Your briefing".

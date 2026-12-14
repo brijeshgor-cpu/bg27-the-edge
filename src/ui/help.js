@@ -23,7 +23,7 @@ export function helpView(G) {
   ${sec('start', `<p>This game is <b>${esc(MD.name)}</b>: you have <b>${MD.days} days</b> and <b>${money0(S0)}</b> of play money. Make as much profit as you can ${MD.invest ? (MD.sports ? 'by investing, trading and betting' : 'by investing and trading') : 'by betting on sport'} in a fictional world. Every company, coin, team, player, driver, fighter and horse is made up.</p>
     <p>Each game is a new <b>world</b>, named by a six-letter code. The world doesn't react to you: prices, results and news would be the same whatever you did. Your only edge is judgement.</p>`)}
   ${sec('modes', `<ul class="howl">${Object.values(MODES).map(m => `<li><b>${esc(m.name)}:</b> ${esc(m.tag)}. ${m.days} days, ${money0(m.cash)}${m.loan ? ', borrowing allowed' : ', no borrowing'}.</li>`).join('')}</ul>
-    <p>Each mode shows only its own markets and news, and keeps its own records and best run. Pick a mode when you start a new game (the gear menu).</p>`)}
+    <p>Each mode shows only its own markets and news, and keeps its own records and best run. Pick a mode when you start a new game (the ☰ main menu, top right).</p>`)}
   ${sec('day', `<ol class="howl">
     <li><b>Morning.</b> Prices open, overnight results arrive and the day's news is published. Prices have already reacted to the news before you can trade.</li>
     <li><b>Your turn.</b> Read the News, research anything in Markets, then buy, sell, bet, invest or simply hold cash. Doing nothing is allowed and often wise.</li>
@@ -32,7 +32,7 @@ export function helpView(G) {
     <p>On day ${MD.days}, <b>Finish game</b> ${MD.invest ? `values everything you hold at the day-${MD.days} close` : 'settles the last bets and ends the game'}.</p>`)}
   ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(S0)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
     <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
-    <p><b>Start a new game</b> (the gear menu): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>`)}
+    <p><b>Start a new game</b> (the ☰ main menu, top right): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>`)}
   ${sec('shares', `<p>15 fictional companies across sectors such as banking, technology, energy and travel. Buy and sell any day, in any amount from £1 (fractions of a share are fine).</p>
     <ul class="howl"><li>Prices move with the market mood, the economy (rates, growth, confidence, commodity prices), company news and results.</li>
     <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>

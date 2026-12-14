@@ -160,20 +160,34 @@ function startGame(seed, replay, mode = 'all') {
 const MODE_ICON = { all: '<path d="M3 20h18M5 20v-5M9 20v-8M13 20v-6M17 20v-10M4 11l5-5 4 3 7-6M16 3h4v4"/>',
   sports: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/>',
   invest: '<path d="M4 4v16h16M8 9v6M8 7v2M8 15v2M12 6v8M12 4v2M12 14v2M16 10v5M16 8v2M16 15v2"/>' };
+function modeCards() {
+  return `<div class="modes">${Object.values(MODES).map(m => `<button class="modecard" data-act="newmode:${m.id}"><span class="mico"><svg viewBox="0 0 24 24" aria-hidden="true">${MODE_ICON[m.id]}</svg></span><b>${esc(m.name)}</b><small>${esc(m.tag)}</small>
+      <span class="mfoot"><span>${m.days} days${m.loan ? '' : ' · no loan'}</span><b>${money0(m.cash)}</b></span></button>`).join('')}</div>`;
+}
+const LOGO = '<span class="logo" role="img" aria-label="BG27 The Edge"><i class="lb"></i><i class="li"></i></span>';
+function inProgress() { return !G.W.done && (G.P.log.length > 0 || G.W.day > 1); }
 function newGameModal(first = false) {
-  const going = !first && !G.W.done && (G.P.log.length || G.W.day > 1);
-  showModal(`<div class="modehead"><span class="logo" role="img" aria-label="BG27 The Edge"><i class="lb"></i><i class="li"></i></span><h2>${first ? 'Choose a game' : 'Start a new game'}</h2><p class="muted">${going ? 'Your current game will end and won\'t be recorded.' : 'Every game is a new, made-up world.'}</p></div>
-    <div class="modes">${Object.values(MODES).map(m => `<button class="modecard" data-act="newmode:${m.id}"><span class="mico"><svg viewBox="0 0 24 24" aria-hidden="true">${MODE_ICON[m.id]}</svg></span><b>${esc(m.name)}</b><small>${esc(m.tag)}</small>
-      <span class="mfoot"><span>${m.days} days${m.loan ? '' : ' · no loan'}</span><b>${money0(m.cash)}</b></span></button>`).join('')}</div>
-    ${first ? '' : '<div class="btns"><button class="btn ghostb" data-act="modal-close">Cancel</button></div>'}`);
+  showModal(`<div class="modehead">${LOGO}<h2>Choose a game</h2><p class="muted">Every game is a new, made-up world.</p></div>
+    ${modeCards()}`);
 }
 
+// Main menu (owner): the logo, continue the current game, start a new one in any mode, appearance.
 function menuModal() {
-  showModal(`<h2>Game menu</h2><p class="muted">${esc(modeOf(G).name)} · world ${esc(G.seed)} · day ${Math.min(G.W.day, G.W.days)} of ${G.W.days}${G.replay ? ' · replay' : ''}</p>
-    <div class="btns col"><button class="btn white" data-act="newgame">New game: choose a mode</button>
-    <button class="btn ghostb" data-act="modal-close">Close</button></div>
-    <h3>Appearance</h3><div class="seg sm appear">${['auto', 'light', 'dark'].map(m => `<button data-act="theme-set:${m}" aria-pressed="${themeMode() === m}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[m]}</button>`).join('')}</div>
-    <p class="muted small">A fresh start ends this game and begins a new world. Every finished game counts towards your records.</p>`);
+  const md = modeOf(G), done = G.W.done;
+  showModal(`<div class="modehead">${LOGO}<h2>Main menu</h2></div>
+    <div class="curgame"><div><small class="muted">${done ? 'Finished game' : 'Game in progress'}</small><b>${esc(md.name)}</b>
+      <span class="muted">Day ${Math.min(G.W.day, G.W.days)} of ${G.W.days} · world ${esc(G.seed)}${G.replay ? ' · replay' : ''}</span></div>
+      <button class="btn white" data-act="modal-close">${done ? 'Back' : 'Continue'}</button></div>
+    <h3>Start a new game</h3>${inProgress() ? '<p class="muted small">This ends your current game. It won\'t count towards your records.</p>' : ''}
+    ${modeCards()}
+    <h3>Appearance</h3><div class="seg sm appear">${['auto', 'light', 'dark'].map(m => `<button data-act="theme-set:${m}" aria-pressed="${themeMode() === m}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[m]}</button>`).join('')}</div>`);
+}
+
+function confirmNew(id) {
+  const m = MODES[id];
+  showModal(`<h2>End this game?</h2><p class="muted">You're on day ${Math.min(G.W.day, G.W.days)} of ${G.W.days} of ${esc(modeOf(G).name)}. Starting ${esc(m.name)} ends it, and it won't count towards your records.</p>
+    <div class="btns col"><button class="btn white" data-act="newmode:${id}:yes">Start ${esc(m.name)}</button>
+    <button class="btn ghostb" data-act="menu">Back to the menu</button></div>`);
 }
 
 function amountInput() { return sheetEl.querySelector('#amt, #stake'); }
@@ -203,8 +217,8 @@ function act(a) {
   if (k === 'advance') return reviewDay();
   if (k === 'confirm-advance') return doAdvance();
   if (k === 'undo' || k === 'undo-modal') { if (undo(G)) { toast('Last order undone.'); render(); if (k === 'undo-modal') reviewDay(); } return; }
-  if (k === 'newgame') return newGameModal();
-  if (k === 'newmode') return startGame(newSeed(), false, x);
+  if (k === 'newgame') return menuModal();
+  if (k === 'newmode') { if (y !== 'yes' && G && inProgress()) return confirmNew(x); return startGame(newSeed(), false, x); }
   if (k === 'menu') return menuModal();
   if (k === 'watch') { const on = toggleWatch(x); toast(on ? `${G.W.A[x].name} added to your watchlist.` : `${G.W.A[x].name} removed from your watchlist.`); return render(); }
   if (k === 'alloc') { try { localStorage.setItem('bg27-alloc', x); } catch { /* private mode */ } return render(); }
