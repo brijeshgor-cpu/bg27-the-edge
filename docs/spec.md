@@ -379,3 +379,20 @@ headless tests run the same code as the game.
   figure (selling just turns holdings into cash), so the player chooses what to sell, then repays. A borrow or a spend that
   would take you over 75% is refused too.
 - Sim check (`test/sim.mjs`): a loan makes random play worse and doesn't double a skilled bot's profit after interest.
+
+## Portfolio redesign (owner)
+- **Only what you hold:** the allocation legend lists held markets largest first with their £ value, cash last; nothing at 0%.
+- **Pie or bar:** a Pie / Bar switch on Allocation (pie by default), remembered on the device (`bg27-alloc`). The ring shows
+  the share invested in the middle.
+- **Net worth card:** net worth (after the loan, if any), change since the start and today, the net worth chart from day 3,
+  and tiles: cash ready, best and worst holding by return (with a loan: you own, you owe, cash ready). Unrealised and realised
+  profit in one line under it.
+- **One fact line** on concentration, never advice: the biggest market's share and the biggest single holding, or "N% of
+  what you own is in one …" when one holding is over half.
+- **Holdings as cards** grouped by market with a subtotal (shares, commodities, crypto, property, start-ups, open bets),
+  each with a colour edge matching the chart and its share of the portfolio; tapping opens the asset. Two columns on desktop.
+  Empty sections are gone: a "Not in yet" line links to the markets you haven't used. The old sector exposure chart is
+  removed (each card names its sector).
+- **Loan card** sits above Allocation while you owe money, at the bottom otherwise.
+- **Today:** a short "Your portfolio" card (small ring, top four lines, biggest holding, Open ›); while everything is cash,
+  a full cash ring with Browse Markets and Read today's news.

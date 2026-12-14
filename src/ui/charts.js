@@ -31,12 +31,26 @@ export function spark(v, cls) {
   return `<svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ln ${cls}" vector-effect="non-scaling-stroke" d="${d}"/></svg>`;
 }
 
-// parts: [{ label, v, cls }]
-export function allocBar(parts) {
+// parts: [{ label, v, cls }], only what's held (owner: no rows at 0%). The legend gives each share and its value.
+export function allocBar(parts, legend = true) {
   const t = parts.reduce((s, p) => s + Math.max(0, p.v), 0) || 1;
-  const shares = parts.map(p => Math.max(0, p.v) / t);
-  return `<div class="alloc"><div class="abar">${parts.map((p, i) => shares[i] > 0 ? `<i class="${p.cls}" style="width:${(shares[i] * 100).toFixed(2)}%"></i>` : '').join('')}</div>
-    <div class="aleg">${parts.map((p, i) => `<span><i class="${p.cls}"></i>${esc(p.label)} <b>${(shares[i] * 100).toFixed(1)}%</b></span>`).join('')}</div></div>`;
+  return `<div class="alloc"><div class="abar">${parts.map(p => p.v > 0 ? `<i class="${p.cls}" style="width:${(p.v / t * 100).toFixed(2)}%"></i>` : '').join('')}</div>
+    ${legend ? allocLegend(parts, t) : ''}</div>`;
+}
+export function allocLegend(parts, t, max = 99) {
+  return `<div class="aleg2">${parts.slice(0, max).map(p => `<div><i class="${p.cls}"></i><span>${esc(p.label)}<small>${esc(p.txt || '')}</small></span><b>${(Math.max(0, p.v) / (t || 1) * 100).toFixed(1)}%</b></div>`).join('')}</div>`;
+}
+// A ring chart: one arc per part, a 2-unit gap between arcs, and a label in the middle.
+export function donut(parts, centre = '', sub = '', size = 150) {
+  const t = parts.reduce((s, p) => s + Math.max(0, p.v), 0) || 1, R = 40, C = 2 * Math.PI * R, live = parts.filter(p => p.v > 0);
+  let off = 0;
+  const arcs = live.map(p => {
+    const L = p.v / t * C, gap = live.length > 1 ? Math.min(1.6, L / 3) : 0;
+    const el = `<circle class="dn-arc" r="${R}" cx="50" cy="50" style="stroke:var(--${p.cls})" stroke-dasharray="${(L - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)"/>`;
+    off += L; return el;
+  }).join('');
+  return `<svg class="donut" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${esc(live.map(p => `${p.label} ${(p.v / t * 100).toFixed(0)}%`).join(', '))}">${arcs}
+    ${centre ? `<text x="50" y="${sub ? 49 : 54}" class="dn-c" style="font-size:${centre.length > 6 ? 11 : centre.length > 4 ? 13 : 15}px">${esc(centre)}</text>` : ''}${sub ? `<text x="50" y="61" class="dn-s">${esc(sub)}</text>` : ''}</svg>`;
 }
 
 // rows: [{ label, v (number), txt, cls }], bars scaled to the largest absolute value

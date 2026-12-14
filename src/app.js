@@ -193,6 +193,7 @@ function act(a) {
   if (k === 'confirm-new') return startGame(newSeed(), false);
   if (k === 'menu') return menuModal();
   if (k === 'watch') { const on = toggleWatch(x); toast(on ? `${G.W.A[x].name} added to your watchlist.` : `${G.W.A[x].name} removed from your watchlist.`); return render(); }
+  if (k === 'alloc') { try { localStorage.setItem('bg27-alloc', x); } catch { /* private mode */ } return render(); }
   if (k === 'theme-set') { setTheme(x, true); return menuModal(); }
   if (k === 'theme') return setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[themeMode()], true);
   const inp = amountInput(), v = Math.round((parseFloat(inp?.value) || 0) * 100);

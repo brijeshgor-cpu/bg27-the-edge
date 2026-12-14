@@ -7,7 +7,7 @@ import { pe } from '../stocks.js';
 import { status as vStatus } from '../ventures.js';
 import { START_CASH, SOURCES, COM_GROUPS, LOAN } from '../data.js';
 import { esc, money, money0, signed, signed0, price, pct, pctPlain, cls, qty, ord, srcChip, dayLabel, formDots } from './fmt.js';
-import { lineChart, spark, allocBar, bars } from './charts.js';
+import { lineChart, spark, allocBar, allocLegend, donut, bars } from './charts.js';
 import { runs, bestRuns, ghost } from '../records.js';
 import { SPORTS, runnerOf, f1Table } from '../sports.js';
 import { storyList } from './news.js';
@@ -26,14 +26,31 @@ export function holdingsValue(G) {
   return v;
 }
 
+// Owner (Portfolio redesign): only what's held, largest first, cash last; a pie (donut) or a bar, remembered per device.
+const MK = [['shares', 'Shares', 'c-sh'], ['commodities', 'Commodities', 'c-cm'], ['crypto', 'Crypto', 'c-cr'], ['property', 'Property', 'c-pp'],
+  ['startups', 'Start-ups', 'c-su'], ['football', 'Sports', 'c-fb'], ['predictions', 'Predictions', 'c-pr']];
+export function allocParts(G) {
+  const v = holdingsValue(G), cash = Math.max(0, G.P.cash);
+  const held = MK.filter(([k]) => v[k] > 0).map(([k, label, c]) => ({ k, label, v: v[k], cls: c, txt: money0(v[k]) })).sort((a, b) => b.v - a.v);
+  const parts = [...held, { k: 'cash', label: 'Cash', v: cash, cls: 'c-cash', txt: money0(cash) }];
+  return { parts, held, total: parts.reduce((s, p) => s + p.v, 0), cash };
+}
+export const allocMode = () => { try { return localStorage.getItem('bg27-alloc') === 'bar' ? 'bar' : 'pie'; } catch { return 'pie'; } };
 export function allocation(G) {
-  const v = holdingsValue(G);
-  return allocBar([
-    { label: 'Shares', v: v.shares, cls: 'c-sh' }, { label: 'Commodities', v: v.commodities, cls: 'c-cm' },
-    { label: 'Crypto', v: v.crypto, cls: 'c-cr' }, { label: 'Property', v: v.property, cls: 'c-pp' }, { label: 'Start-ups', v: v.startups, cls: 'c-su' },
-    { label: 'Sports', v: v.football, cls: 'c-fb' }, ...(v.predictions ? [{ label: 'Predictions', v: v.predictions, cls: 'c-pr' }] : []), // only old saves
-    { label: 'Cash', v: G.P.cash, cls: 'c-cash' },
-  ]);
+  const { parts, total, cash } = allocParts(G), inv = total ? 1 - cash / total : 0;
+  if (allocMode() === 'bar') return allocBar(parts);
+  return `<div class="pie">${donut(parts, pctPlain(inv, 0), 'invested')}${allocLegend(parts, total)}</div>`;
+}
+// One plain fact about concentration (owner: facts, never advice).
+function concFact(G) {
+  const { held, total } = allocParts(G);
+  if (!held.length || !total) return '';
+  const W = G.W, P = G.P;
+  const items = [...Object.keys(P.pos).map(id => ({ n: W.A[id].name, v: Math.round(P.pos[id].q * W.A[id].px * 100), kind: W.A[id].kind })),
+    ...P.vent.map(x => ({ n: x.label, v: x.amt })), ...P.bets.map(b => ({ n: b.label, v: b.stake }))].sort((a, b) => b.v - a.v);
+  const top = items[0], ts = top.v / total, m = held[0], ms = m.v / total;
+  if (items.length === 1 || ts > 0.5) return `${pctPlain(ts, 0)} of what you own is in one ${top.kind === 'crypto' ? 'coin' : top.kind === 'share' ? 'company' : 'holding'}, ${esc(top.n)}.`;
+  return `${pctPlain(ms, 0)} of what you own is in ${m.label.toLowerCase()}; your biggest single holding is ${esc(top.n)} (${pctPlain(ts, 0)}).`;
 }
 
 // A link for something a news item relates to.
@@ -110,7 +127,7 @@ export function todayView(G) {
       <div class="card"><h2>Economy</h2>${econHTML(W)}</div>
     </div>
   </section>
-  <section class="card"><h2>Portfolio</h2>${allocation(G)}</section>
+  ${todayPortfolio(G)}
   <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, every market and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
   <div class="restart-row"><button class="btn ghostb" data-act="menu">Start a new game</button></div>`;
 }
@@ -401,36 +418,73 @@ function soonLabel(W, m) {
     : m.kind === 'earn' ? `${co.name} results` : m.kind === 'appr' ? `${co.name} regulatory decision` : `${co.name} product launch`;
 }
 
+// Today's short Portfolio card (owner): a small ring and the top lines, or a start prompt while it's all cash.
+function todayPortfolio(G) {
+  const { parts, held, total, cash } = allocParts(G);
+  if (!held.length) return `<section class="card tpf"><h2>Your portfolio</h2><div class="pie">${donut(parts, money0(cash), 'all cash', 132)}
+    <div><p class="muted">Everything is in cash. Pick a market to start.</p><div class="btns"><button class="btn white sm" data-nav="markets">Browse Markets</button><button class="btn ghostb sm" data-go="news-all">Read today's news</button></div></div></div></section>`;
+  const W = G.W, P = G.P, big = Object.keys(P.pos).map(id => ({ n: W.A[id].name, v: Math.round(P.pos[id].q * W.A[id].px * 100) }))
+    .concat(P.vent.map(x => ({ n: x.label, v: x.amt })), P.bets.map(b => ({ n: b.label, v: b.stake }))).sort((a, b) => b.v - a.v)[0];
+  return `<section class="card tpf"><div class="lhead"><h2>Your portfolio</h2><button class="linkb" data-go="portfolio">Open ›</button></div>
+    <div class="pie sm">${donut(parts, pctPlain(1 - cash / total, 0), 'invested', 96)}${allocLegend(parts, total, 4).replace('aleg2', 'aleg2 tight')}</div>
+    <p class="muted small tpfb">Biggest holding: ${esc(big.n)} ${money0(big.v)}</p></section>`;
+}
+
 // ---------- Portfolio ----------
 export function portfolioView(G) {
-  const W = G.W, P = G.P, nw = netWorth(G);
-  let unreal = 0;
-  const rows = Object.keys(P.pos).map(id => {
-    const a = W.A[id], p = P.pos[id], val = Math.round(p.q * a.px * 100), pl = val - p.cost;
-    unreal += pl;
-    return { a, p, val, pl };
+  const W = G.W, P = G.P, nw = netWorth(G), debt = P.debt || 0, lastClose = P.nw[P.nw.length - 1], prof = nw - START_CASH;
+  const { held, total } = allocParts(G);
+  const pos = Object.keys(P.pos).map(id => {
+    const a = W.A[id], p = P.pos[id], val = Math.round(p.q * a.px * 100);
+    return { a, p, val, pl: val - p.cost, r: val / p.cost - 1 };
   }).sort((x, y) => y.val - x.val);
+  const unreal = pos.reduce((s, x) => s + x.pl, 0);
   const realised = Object.values(P.real).reduce((a, b) => a + b, 0) + P.div;
-  const sec = {};
-  for (const r of rows) sec[r.a.sector] = (sec[r.a.sector] || 0) + r.val;
-  for (const b of P.bets) sec[MKT[b.kind]] = (sec[MKT[b.kind]] || 0) + b.stake;
-  for (const x of P.vent) sec[MKT[x.kind]] = (sec[MKT[x.kind]] || 0) + x.amt;
-  const secRows = Object.entries(sec).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, v, txt: pctPlain(v / Math.max(1, nw + (P.debt || 0)), 1), cls: 'neu' }));
-  return `<div class="pagehead"><div><h1>Portfolio</h1><p class="muted">Valued at this morning's prices</p></div></div>
-  <section class="tiles">
-    <div class="card tile"><span>Net worth</span><b>${money(nw)}</b></div>
-    <div class="card tile"><span>Invested</span><b>${money(nw + (P.debt || 0) - P.cash)}</b></div>
-    <div class="card tile"><span>Unrealised profit</span><b class="${cls(unreal)}">${signed(unreal)}</b></div>
-    <div class="card tile"><span>Realised profit</span><b class="${cls(realised)}">${signed(realised)}</b><small>Sales, settled bets and ${money0(P.div)} dividends</small></div>
+  const byR = pos.slice().sort((x, y) => y.r - x.r), best = byR[0], worst = byR.length > 1 ? byR[byR.length - 1] : null;
+  const share = v => total ? pctPlain(v / total, 0) + ' of portfolio' : '';
+  const tile = (l, v, c = '') => `<div><small>${l}</small><b class="${c}">${v}</b></div>`;
+  const tile2 = (l, x) => `<div><small>${l}</small><b class="one">${esc(x.a.name)}</b><small class="${cls(x.r)}">${pct(x.r, 1)}</small></div>`;
+  const tiles = debt ? tile('You own', money0(nw + debt)) + tile('You owe', money0(debt), 'dn') + tile('Cash ready', money0(P.cash))
+    : tile('Cash ready', money0(P.cash)) + (best ? tile2('Best', best) : tile('Best', '—'))
+      + (worst ? tile2('Worst', worst) : tile('Worst', '—'));
+  const card = (c, name, meta, val, right, open) => `<div class="hcard"${open ? ` data-open="${open}" tabindex="0"` : ''}><i class="${c}"></i><div><b>${name}</b><small>${meta}</small></div><div class="r"><b>${val}</b>${right}</div></div>`;
+  const sub = (l, v, pl) => `<div class="hgrp"><span>${l}</span><span>${money0(v)}${pl != null ? ` · <b class="${cls(pl)}">${signed0(pl)}</b>` : ''}</span></div>`;
+  const KIND = { share: ['Shares', 'c-sh'], commodity: ['Commodities', 'c-cm'], crypto: ['Crypto', 'c-cr'] };
+  let groups = '';
+  for (const k of ['share', 'commodity', 'crypto']) {
+    const g = pos.filter(x => x.a.kind === k);
+    if (!g.length) continue;
+    groups += sub(KIND[k][0], g.reduce((s, x) => s + x.val, 0), g.reduce((s, x) => s + x.pl, 0))
+      + g.map(({ a, p, val, pl }) => card(KIND[k][1], esc(a.name), `${k === 'share' ? esc(a.sector) + ' · ' : ''}${qty(p.q)} at ${price(p.cost / p.q / 100)} · ${share(val)}`,
+        money(val), `<small class="${cls(pl)}">${signed(pl)} · ${pct(pl / p.cost, 1)}</small>`, 'asset:' + a.id)).join('');
+  }
+  for (const [k, l, c] of [['property', 'Property', 'c-pp'], ['startups', 'Start-ups', 'c-su']]) {
+    const g = P.vent.filter(x => x.kind === k);
+    if (!g.length) continue;
+    groups += sub(l, g.reduce((s, x) => s + x.amt, 0), null)
+      + g.map(x => card(c, esc(x.label), `Locked until day ${x.settles} · valued at cost · ${share(x.amt)}`, money(x.amt), '<small class="muted">locked</small>', 'venture:' + esc(x.ref))).join('');
+  }
+  if (P.bets.length) groups += `<div class="hgrp"><span>Open bets</span><span>${money0(P.bets.reduce((s, b) => s + b.stake, 0))} staked</span></div>`
+    + P.bets.map(b => card('c-fb', esc(b.label), `At ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}`, money(b.stake), `<small class="muted">returns ${money0(Math.round(b.stake * b.odds))}</small>`)).join('');
+  const have = new Set([...pos.map(x => ({ share: 'shares', commodity: 'commodities', crypto: 'crypto' })[x.a.kind]), ...P.vent.map(x => x.kind), ...(P.bets.length ? ['sports'] : [])]);
+  const notIn = MTABS.filter(([k]) => !have.has(k));
+  const fact = concFact(G), mode = allocMode();
+  return `<div class="pagehead"><div><h1>Portfolio</h1><p class="muted">Valued at this morning's prices · day ${W.day}</p></div></div>
+  ${loanWarnHTML(G)}
+  <section class="card pfhero">
+    <div class="pfrow"><div><div class="lbl">${debt ? 'Net worth after loan' : 'Net worth'}</div><span class="big">${money(nw)}</span></div>
+      <div class="r"><b class="${cls(prof)}">${signed0(prof)} · ${pct(nw / START_CASH - 1, 1)}</b><small class="muted">today <b class="${cls(nw - lastClose)}">${signed0(nw - lastClose)}</b></small></div></div>
+    ${P.nw.length >= 3 ? nwChart(G, 150) : ''}
+    <div class="pftiles">${tiles}</div>
+    <p class="muted small">Unrealised <b class="${cls(unreal)}">${signed(unreal)}</b> · Realised <b class="${cls(realised)}">${signed(realised)}</b> (sales, settled bets and ${money0(P.div)} dividends)</p>
   </section>
-  ${loanWarnHTML(G)}${loanCardHTML(G)}
-  <section class="card"><h2>Allocation</h2>${allocation(G)}${secRows.length ? `<h3>Exposure by sector and market</h3>${bars(secRows)}` : ''}</section>
-  <section class="card flush"><h2 class="pad">Holdings</h2>${rows.length ? `<table class="tbl big"><thead><tr><th>Asset</th><th class="r hm">Quantity</th><th class="r hm">Average cost</th><th class="r">Price</th><th class="r">Value</th><th class="r">Profit</th></tr></thead><tbody>
-    ${rows.map(({ a, p, val, pl }) => `<tr data-open="asset:${a.id}" tabindex="0"><td><b>${esc(a.name)}</b><small>${esc(a.kind === 'share' ? 'Shares · ' + a.sector : a.kind === 'crypto' ? 'Crypto' : 'Commodities')}</small></td>
-      <td class="r hm">${qty(p.q)}</td><td class="r hm">${price(p.cost / p.q / 100)}</td><td class="r">${price(a.px)}</td><td class="r">${money(val)}</td>
-      <td class="r ${cls(pl)}">${signed(pl)}<small>${pct(pl / p.cost)}</small></td></tr>`).join('')}</tbody></table>` : '<p class="pad muted">No shares or commodities held.</p>'}</section>
-  <section class="card"><h2>Property and start-ups</h2>${P.vent.length ? `<ul class="rows">${P.vent.map(x => `<li><span><button class="tag" data-open="venture:${esc(x.ref)}">${esc(x.label)}</button><small class="muted">${esc(MKT[x.kind])} · locked until day ${x.settles} · valued at cost</small></span><b>${money(x.amt)}</b></li>`).join('')}</ul>` : '<p class="muted">None held.</p>'}</section>
-  <section class="card"><h2>Open bets</h2>${P.bets.length ? `<ul class="rows">${P.bets.map(b => `<li><span>${esc(b.label)}<small class="muted">${money(b.stake)} at ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}</small></span><b>Returns ${money(Math.round(b.stake * b.odds))}</b></li>`).join('')}</ul>` : '<p class="muted">None open.</p>'}</section>
+  ${debt ? loanCardHTML(G) : ''}
+  ${held.length ? `<section class="card"><div class="lhead"><h2>Allocation</h2><div class="seg mini">${['pie', 'bar'].map(m => `<button data-act="alloc:${m}" aria-pressed="${mode === m}">${m === 'pie' ? 'Pie' : 'Bar'}</button>`).join('')}</div></div>
+    ${allocation(G)}${fact ? `<p class="fact">${fact}</p>` : ''}</section>`
+    : `<section class="card tpf"><h2>Allocation</h2><div class="pie">${donut(allocParts(G).parts, money0(P.cash), 'all cash', 132)}<div><p class="muted">Everything is in cash. Pick a market to start.</p><div class="btns"><button class="btn white sm" data-nav="markets">Browse Markets</button></div></div></div></section>`}
+  ${groups ? `<section class="card"><h2>Holdings</h2><div class="hlist">${groups}</div>
+    ${notIn.length ? `<p class="notin">Not in yet:${notIn.map(([k, l]) => `<button class="linkb" data-go="markets-${k}">${l}</button>`).join('')}</p>` : ''}</section>` : ''}
+  ${debt ? '' : loanCardHTML(G)}
   ${P.closed.length ? `<section class="card"><h2>Settled bets</h2><p class="muted small">${P.closed.filter(b => b.won).length} won, ${P.closed.filter(b => !b.won).length} lost · net <b class="${cls(P.closed.reduce((a, b) => a + b.pl, 0))}">${signed(P.closed.reduce((a, b) => a + b.pl, 0))}</b></p><ul class="rows">${P.closed.slice().reverse().map(b => betResult(b).replace('<small class="muted">', `<small class="muted">Day ${b.settledDay} · `)).join('')}</ul></section>` : ''}
   <p class="center"><button class="btn ghostb" data-go="history">See every transaction in History</button></p>`;
 }
