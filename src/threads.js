@@ -10,6 +10,7 @@
 // Nothing here labels a story good or bad (owner's rule): endings are stated as facts.
 import { rng, normal, pick } from './rng.js';
 import { SOURCES } from './data.js';
+import { capBn } from './stocks.js';
 
 export const OUTLETS = [
   { id: 'ledger', name: 'The Daily Ledger', kind: 'Financial daily', src: 'analyst', rel: 0.76, areas: ['co', 'coin', 'com'] },
@@ -34,31 +35,31 @@ export const THEMES = [
 // (positive moves them the same way). Each stage has phrasings; {n} is the company or coin.
 const CO = [
   { k: 'takeover', d: 1, sz: [0.1, 0.08], sp: 0.2,
-    open: [['Takeover interest reported in {n}', 'A larger rival is said to be weighing an approach.'], ['{n} attracts bid interest', 'Private equity firms are said to be circling.']],
+    open: [['Takeover interest reported in {n}', 'A larger rival is said to be weighing an approach at about a {prem}% premium.'], ['{n} attracts bid interest', 'Private equity firms are said to be circling, with talk of a {prem}% premium.']],
     yes: [['Bidder said to have hired advisers for a {n} approach', 'Banks are reported to be lining up the financing.'], ['{n} board said to be open to talks', 'Directors would consider a fair offer, people close to the company say.']],
     no: [['{n} said to have rebuffed an early approach', 'The board sees no reason to sell, sources say.'], ['Bidder cools on {n}', 'The price is said to be a sticking point.']],
-    conf: [['{n} agrees a takeover at a premium', 'The board recommends the offer to shareholders.']],
+    conf: [['{n} agrees a takeover at a {prem}% premium', 'The board recommends the offer to shareholders.']],
     deny: [['{n} says it has received no approach', 'The company calls the reports speculation.']],
     fizz: [['No bid emerges for {n}', 'Talk of an approach has gone quiet.']] },
   { k: 'partner', d: 1, sz: [0.04, 0.05], sp: -0.1,
-    open: [['{n} said to be close to a partnership deal', 'Talks with a {client} are described as advanced.'], ['{n} in talks over a major tie-up', 'A deal with a {client} could be signed within days.']],
+    open: [['{n} said to be close to a partnership deal', 'Talks with a {client} over a deal worth about {deal} are described as advanced.'], ['{n} in talks over a major tie-up', 'A deal with a {client}, worth about {deal}, could be signed within days.']],
     yes: [['{n} partnership talks enter final stage', 'Lawyers are said to be drafting the contract.'], ['{n} deal said to be bigger than first thought', 'The agreement would run for {years} years, sources say.']],
     no: [['Hitch in {n} partnership talks', 'The two sides are said to disagree on terms.'], ['{n} partner said to be talking to rivals too', 'Other suppliers are in the running.']],
-    conf: [['{n} signs a partnership with a {client}', 'The agreement runs for {years} years.']],
+    conf: [['{n} signs a {deal} partnership with a {client}', 'The agreement runs for {years} years.']],
     deny: [['{n} says no partnership is in place', 'The company says talks never reached that stage.']],
     fizz: [['Silence over {n} partnership talks', 'Neither side has commented for a week.']] },
   { k: 'share', d: 1, sz: [0.03, 0.04], sp: -0.15,
-    open: [['Analysts see {n} gaining market share', 'Checks with {region} distributors point to rising sales.'], ['{n} said to be winning customers from rivals', 'Industry surveys point to strong orders.']],
+    open: [['Analysts see {n} gaining market share', 'Checks with {region} distributors point to sales running {fc}% ahead of forecasts.'], ['{n} said to be winning customers from rivals', 'Industry surveys point to orders {fc}% above forecasts.']],
     yes: [['Second survey backs {n} sales strength', 'Order books are said to be the fullest in years.'], ['{n} hiring to meet demand, recruiters say', 'Job adverts have doubled in a month.']],
     no: [['Doubts over {n} sales claims', 'Some distributors report normal orders.'], ['Price cuts behind {n} sales, analysts say', 'Margins may be under pressure.']],
     conf: [['{n} confirms trading ahead of plan', 'An unscheduled update cites strong orders.']],
     deny: [['{n} says trading is in line with plan', 'Sales are neither ahead nor behind, the company says.']],
     fizz: [['{n} market share debate unresolved', 'Analysts remain split.']] },
   { k: 'expand', d: 1, sz: [0.03, 0.04], sp: 0,
-    open: [['{n} said to be planning a big expansion in {region}', 'New sites are reportedly being scouted.']],
+    open: [['{n} said to be planning a big expansion in {region}', 'New sites worth about {deal} are reportedly being scouted.']],
     yes: [['{n} said to have secured sites for its expansion', 'Planning applications have been spotted.']],
     no: [['{n} expansion said to be on hold', 'Costs are higher than expected, sources say.']],
-    conf: [['{n} announces expansion into {region}', 'The plan is backed by existing cash.']],
+    conf: [['{n} announces a {deal} expansion into {region}', 'The plan is backed by existing cash.']],
     deny: [['{n} rules out a {region} expansion for now', 'The company says it is focused on existing markets.']],
     fizz: [['Little sign of {n} expansion plans', 'No sites have been confirmed.']] },
   { k: 'ceo', d: -1, sz: [0.04, 0.05], sp: 0,
@@ -69,21 +70,21 @@ const CO = [
     deny: [['{n} says its chief executive is staying', 'The board gives its full support.']],
     fizz: [['{n} leadership talk dies down', 'No changes have been announced.']] },
   { k: 'delay', d: -1, sz: [0.04, 0.05], sp: 0.1,
-    open: [['Reports of delays at {n}', 'Customers are said to be waiting longer for deliveries.'], ['{n} said to be struggling with supply problems', 'A key supplier in {region} is reported to be behind.']],
+    open: [['Reports of delays at {n}', 'Customers are said to be waiting {days} weeks longer for deliveries.'], ['{n} said to be struggling with supply problems', 'A key supplier in {region} is reported to be behind.']],
     yes: [['More {n} customers report delays', 'Complaints are rising on industry forums.'], ['{n} said to be paying for faster shipping', 'Costs are rising to clear the backlog.']],
     no: [['{n} suppliers say deliveries are normal', 'Shipping data shows no backlog.'], ['Analysts play down {n} delay reports', 'Stock levels look healthy.']],
-    conf: [['{n} confirms delivery delays', 'It expects the backlog to hit this quarter\'s sales.']],
+    conf: [['{n} confirms delivery delays of up to {days} weeks', 'It expects the backlog to hit this quarter\'s sales.']],
     deny: [['{n} says deliveries are on schedule', 'The company says reports of delays are wrong.']],
     fizz: [['{n} delay reports fade', 'Customers report fewer problems.']] },
   { k: 'lose', d: -1, sz: [0.05, 0.05], sp: -0.1,
-    open: [['{n} said to be at risk of losing its biggest customer', 'A {client} is reported to be reviewing its suppliers.']],
+    open: [['{n} said to be at risk of losing its biggest customer', 'A {client}, about {sales}% of its sales, is reported to be reviewing its suppliers.']],
     yes: [['{n} customer said to have invited rival bids', 'Several competitors have been asked to pitch.']],
     no: [['{n} customer said to be happy with the relationship', 'The contract review is routine, sources say.']],
-    conf: [['{n} loses a major contract', 'The customer moves to a rival when the deal ends.']],
+    conf: [['{n} loses a contract worth {sales}% of its sales', 'The customer moves to a rival when the deal ends.']],
     deny: [['{n} renews its biggest contract', 'The deal runs for {years} more years.']],
     fizz: [['No decision on {n} contract review', 'The customer has not announced a supplier.']] },
   { k: 'probe', d: -1, sz: [0.05, 0.06], sp: 0.15,
-    open: [['Questions raised over {n} accounts', 'An investor letter asks about how sales are booked.'], ['{n} said to face a regulator review', 'Officials are reported to be looking at its sales practices.']],
+    open: [['Questions raised over {n} accounts', 'An investor letter asks how {deal} of sales were booked.'], ['{n} said to face a regulator review', 'Officials are reported to be looking at its sales practices.']],
     yes: [['Auditor said to be reviewing {n} figures', 'Extra checks are reported on last year\'s sales.'], ['Former {n} staff back the accounting questions', 'They describe pressure to book sales early.']],
     no: [['{n} auditor stands by the accounts', 'The firm says its review found nothing wrong.'], ['Investor behind {n} letter is betting against it', 'The fund stands to profit if the shares fall.']],
     conf: [['Regulator opens an inquiry into {n}', 'The review covers how sales were booked.']],
@@ -125,9 +126,27 @@ const FILL = {
   region: ['the US', 'Europe', 'Asia', 'the Middle East', 'Scandinavia', 'Germany', 'Japan'],
   years: ['three', 'four', 'five', 'seven'],
 };
+// Figures that match the size of a story (owner): m is the move the story would cause if true. Each figure is m times a
+// fixed factor, with about ±25% noise, worked out against the company's market value or share price. A figure tells you
+// roughly how big a story is, never whether it's true (test/sim.mjs checks both). Drawn from their own random stream, so
+// adding them changed no prices or outcomes. Shares only: other assets get no figures.
+export const FIG_KEYS = 'deal|dealp|fine|finep|buy|buyp|mkt|mktp|tgt|tgtp|guid|fc|sales|prem|days';
+export function sizeFigs(seed, key, a, m) {
+  if (!a || a.kind !== 'share') return {};
+  const r = rng(seed, 'fig:' + key), e = () => Math.exp(0.25 * normal(r)), am = Math.abs(m), cap = capBn(a) * 1e9;
+  const money = x => x >= 1e9 ? `£${(x / 1e9).toFixed(1)}bn` : x >= 1e8 ? `£${Math.round(x / 1e7) * 10}m` : `£${Math.max(1, Math.round(x / 1e6))}m`;
+  const pc = x => String(Math.max(1, Math.round(x * 100)));
+  const deal = 3 * am * cap * e(), fine = am * cap * e(), buy = 1.2 * am * cap * e(), mkt = 2 * am * cap * e(), t = 2.5 * am * e();
+  return {
+    deal: money(deal), dealp: pc(deal / cap), fine: money(fine), finep: pc(fine / cap), buy: money(buy), buyp: pc(buy / cap),
+    mkt: money(mkt), mktp: pc(mkt / cap), tgt: '£' + (a.px * (1 + Math.sign(m) * t)).toFixed(2), tgtp: pc(t),
+    guid: pc(2.5 * am * e()), fc: pc(1.5 * am * e()), sales: pc(3 * am * e()), prem: pc(am * e()), days: String(Math.max(2, Math.round(60 * am * e()))),
+  };
+}
 const fill = (r, s, name) => s.replace(/\{n\}/g, name).replace(/\{(client|region|years)\}/g, (_, k) => pick(r, FILL[k]));
 // Phrasings stay the same within one storyline (a client named in the opener is the one in the ending).
-const fillT = (th, s, name) => s.replace(/\{n\}/g, name).replace(/\{(client|region|years)\}/g, (_, k) => th.fill[k]);
+const FIG_RE = new RegExp(`\\{(client|region|years|${FIG_KEYS})\\}`, 'g');
+const fillT = (th, s, name) => s.replace(/\{n\}/g, name).replace(FIG_RE, (_, k) => th.fill[k]);
 
 export const P_SUP = { real: 0.82, fake: 0.25 }; // chance a follow-up supports the claim
 export const LR = { sup: Math.log(P_SUP.real / P_SUP.fake), doubt: Math.log((1 - P_SUP.real) / (1 - P_SUP.fake)) };
@@ -244,6 +263,7 @@ export function stepThreads(W, item) {
       lo: lg(SOURCES[o.src].rel), li: lg(pReal), lvl: 0, steps: [], done: false,
       fill: { client: pick(r, FILL.client), region: pick(r, FILL.region), years: pick(r, FILL.years) },
     };
+    Object.assign(th.fill, sizeFigs(W.seed, th.tid, a, th.m * dir));
     W.threads.push(th);
     const line = pick(r, kind.open);
     const it = item(W, { type: coin ? 'crypto' : 'company', head: fillT(th, line[0], a.name), desc: fillT(th, line[1], a.name), src: o.src, out: o.id, rel: [a.id], th: th.tid, stage: 'new', dir });

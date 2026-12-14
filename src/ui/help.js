@@ -105,6 +105,7 @@ export function helpView(G) {
     <h3>How prices react</h3>
     <ul class="howl"><li>Prices react to a story at the open, before you can trade: strongly to confirmed news, less to analysts and rumours.</li>
     <li>Confirmed company news sometimes overshoots at the open and partly falls back by the close; more often the price keeps moving its way into the next day.</li>
+    <li>Many company stories give a figure: a contract's value, a fine, a broker's target, a profit upgrade or a takeover premium. The figure is about the size of the story's effect if it's true: a contract worth a quarter of a company's market value matters more than one worth 3%. It says nothing about whether a story is true.</li>
     <li>Some stories move rivals in the same sector too: a profit warning can hit its peers, and a takeover can lift them.</li>
     <li>Results are measured against what's expected: as readings come in, prices move ahead of the day. A company can beat forecasts and still fall if it beat by less than hoped.</li>
     <li>Readings on results, site progress and launches are noisy: several pointing the same way are worth more than one.</li>

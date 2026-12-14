@@ -3,25 +3,25 @@
 // the player judges them from the wording and the source (owner's rule). dir and the other tags are for tests.
 import { rng, normal, pick, shuffle } from './rng.js';
 import { SOURCES } from './data.js';
-import { themeFor, inTheme, health } from './threads.js';
+import { themeFor, inTheme, health, sizeFigs, FIG_KEYS } from './threads.js';
 
 // One-day company news: announcements (confirmed) and broker notes (analyst, from a named outlet). Rumours run
 // as storylines (threads.js). sp: weight on same-sector peers. Phrasings vary; {client} {region} {years} fill in.
 const UP = [
-  { h: ['{n} wins a major supply contract', '{n} lands a {years}-year contract with a {client}'], d: ['The deal is reported to run for several years.', 'It is one of the largest in the company\'s history.'], src: 'confirmed', sp: -0.15 },
-  { h: ['Broker upgrades {n}', '{n} raised to buy'], d: ['The broker points to stronger demand than the market expects.', 'The broker sees margins improving next year.'], src: 'analyst', sp: 0 },
-  { h: ['{n} raises its profit guidance', '{n} says profits will beat its own forecast'], d: ['Demand from {region} is stronger than planned.', 'Cost savings are coming through faster than expected.'], src: 'confirmed', sp: 0.1 },
-  { h: ['Analysts lift {n} sales forecasts', 'Analysts see upside for {n}'], d: ['Channel checks in {region} point to rising sales.', 'A survey of customers points to more orders.'], src: 'analyst', sp: 0 },
-  { h: ['{n} wins approval to sell in {region}', '{n} gets the green light for a new product'], d: ['Sales can start next quarter.', 'The approval came earlier than planned.'], src: 'confirmed', sp: 0 },
-  { h: ['{n} announces a share buyback'], d: ['It will spend surplus cash buying back its own shares.'], src: 'confirmed', sp: 0 },
+  { h: ['{n} wins a {deal} supply contract', '{n} lands a {years}-year, {deal} contract with a {client}'], d: ['The deal is worth about {dealp}% of {n}\'s market value.', 'It is one of the largest in the company\'s history, about {dealp}% of its market value.'], src: 'confirmed', sp: -0.15 },
+  { h: ['Broker upgrades {n}, with a target of {tgt}', '{n} raised to buy, target {tgt}'], d: ['The target is {tgtp}% above yesterday\'s close. The broker points to stronger demand than the market expects.', 'The target is {tgtp}% above yesterday\'s close. The broker sees margins improving next year.'], src: 'analyst', sp: 0 },
+  { h: ['{n} raises its profit guidance by {guid}%', '{n} says profits will beat its own forecast by {guid}%'], d: ['Demand from {region} is stronger than planned.', 'Cost savings are coming through faster than expected.'], src: 'confirmed', sp: 0.1 },
+  { h: ['Analysts lift {n} sales forecasts by {fc}%', 'Analysts see {fc}% upside to {n} sales'], d: ['Channel checks in {region} point to rising sales.', 'A survey of customers points to more orders.'], src: 'analyst', sp: 0 },
+  { h: ['{n} wins approval to sell in {region}', '{n} gets the green light for a new product'], d: ['Sales can start next quarter, in a market worth {mkt} a year: about {mktp}% of {n}\'s market value.', 'The approval came earlier than planned. The market is worth {mkt} a year, about {mktp}% of {n}\'s market value.'], src: 'confirmed', sp: 0 },
+  { h: ['{n} announces a {buy} share buyback'], d: ['That is about {buyp}% of its shares, bought with surplus cash.'], src: 'confirmed', sp: 0 },
 ];
 const DOWN = [
-  { h: ['{n} warns on profits', '{n} cuts its profit forecast'], d: ['The company blames weaker orders and rising costs.', 'Demand in {region} has slowed.'], src: 'confirmed', sp: 0.2 },
-  { h: ['Regulator fines {n}', '{n} fined over past sales practices'], d: ['The fine relates to products sold in earlier years.', 'The company says it has changed its processes.'], src: 'confirmed', sp: 0.1 },
-  { h: ['Broker downgrades {n}', '{n} cut to sell'], d: ['The broker sees margins under pressure.', 'The broker thinks the shares look expensive.'], src: 'analyst', sp: 0 },
-  { h: ['{n} recalls a product line', '{n} pulls a product from shelves'], d: ['The recall covers units sold this year.', 'A fault was found in a batch made in {region}.'], src: 'confirmed', sp: 0 },
-  { h: ['Analysts trim {n} forecasts', 'Analysts turn cautious on {n}'], d: ['A {client} is said to be ordering less.', 'Price competition is rising, they say.'], src: 'analyst', sp: 0 },
-  { h: ['{n} hit by a cyber attack'], d: ['Some systems were offline overnight.'], src: 'confirmed', sp: 0 },
+  { h: ['{n} warns profits will fall {guid}% short', '{n} cuts its profit forecast by {guid}%'], d: ['The company blames weaker orders and rising costs.', 'Demand in {region} has slowed.'], src: 'confirmed', sp: 0.2 },
+  { h: ['Regulator fines {n} {fine}', '{n} fined {fine} over past sales practices'], d: ['The fine is about {finep}% of {n}\'s market value. It relates to products sold in earlier years.', 'The fine is about {finep}% of {n}\'s market value. The company says it has changed its processes.'], src: 'confirmed', sp: 0.1 },
+  { h: ['Broker downgrades {n}, with a target of {tgt}', '{n} cut to sell, target {tgt}'], d: ['The target is {tgtp}% below yesterday\'s close. The broker sees margins under pressure.', 'The target is {tgtp}% below yesterday\'s close. The broker thinks the shares look expensive.'], src: 'analyst', sp: 0 },
+  { h: ['{n} recalls a product line', '{n} pulls a product from shelves'], d: ['The recall is expected to cost about {fine}, {finep}% of its market value.', 'A fault was found in a batch made in {region}. Costs are put at {fine}, {finep}% of its market value.'], src: 'confirmed', sp: 0 },
+  { h: ['Analysts cut {n} forecasts by {fc}%', 'Analysts turn cautious on {n}, trimming forecasts {fc}%'], d: ['A {client} is said to be ordering less.', 'Price competition is rising, they say.'], src: 'analyst', sp: 0 },
+  { h: ['{n} hit by a cyber attack'], d: ['Some systems have been offline for {days} days.'], src: 'confirmed', sp: 0 },
 ];
 // Commodity news: each story's claimed move hits the commodity and anything linked to it (t: [id, weight]).
 // A negative weight moves the other way (recession fears: metals down, gold up). Oil feeds into shares by
@@ -107,7 +107,8 @@ export function resetIds() { seq = 0; }
 export function makeShocks(W, r) {
   const out = [], news = [], T = themeFor(W, W.day);
   const FILLS = { client: ['major retailer', 'government agency', 'European rival', 'large carmaker', 'global bank', 'hospital group'], region: ['the US', 'Europe', 'Asia', 'Germany', 'Japan', 'the Middle East'], years: ['three', 'five', 'seven'] };
-  const fl = (s, n) => s.replace(/\{n\}/g, n).replace(/\{(client|region|years)\}/g, (_, k) => pick(r, FILLS[k]));
+  let FG = {}; // size figures for the story being written (sizeFigs)
+  const fl = (s, n) => s.replace(/\{n\}'s/g, poss(n)).replace(/\{n\}/g, n).replace(/\{(client|region|years)\}/g, (_, k) => pick(r, FILLS[k])).replace(new RegExp(`\\{(${FIG_KEYS})\\}`, 'g'), (_, k) => FG[k]);
   const outletFor = area => pick(r, W.outlets.filter(o => o.src === 'analyst' && o.areas.includes(area)));
   const realP = (src, o, up, sector) => (o ? o.rel - (up && o.slant === sector ? 0.2 : 0) : SOURCES[src].rel);
   const n = (r() < 0.65 ? 1 : 0) + (r() < 0.3 ? 1 : 0) + (r() < 0.08 ? 1 : 0);
@@ -122,6 +123,7 @@ export function makeShocks(W, r) {
     const tp = pick(r, up ? UP : DOWN), src = tp.src, o = src === 'analyst' ? outletFor('co') : null;
     const m = (up ? 1 : -1) * (0.03 + 0.07 * r());
     const real = r() < realP(src, o, up, co.sector);
+    FG = sizeFigs(W.seed, W.day + ':' + co.id, co, m);
     const peers = tp.sp ? W.cos.filter(c => c.id !== co.id && c.sector === co.sector).map(c => ({ id: c.id, w: tp.sp })) : [];
     const it = item(W, { type: 'company', head: fl(pick(r, tp.h), co.name), desc: fl(pick(r, tp.d), co.name), src, out: o && o.id, rel: [co.id, ...peers.filter(p => Math.abs(p.w) >= 0.15).map(p => p.id)], dir: up ? 1 : -1 });
     news.push(it);

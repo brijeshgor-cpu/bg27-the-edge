@@ -271,19 +271,19 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   for (let g = 0; g < NG; g++) {
     const G = newGame('GA' + g), W = G.W, hidden = new Map();
     while (!W.done) {
-      for (const s of W.shocks || []) if (s.news) hidden.set(s.news, [s.real, s.pReal]);
+      for (const s of W.shocks || []) if (s.news) hidden.set(s.news, [s.real, s.pReal, s.m]);
       const day = W.news.filter(n => n.day === W.day && n.type !== 'result');
       const shown = day.slice().sort(byStoryTime), L = Math.max(1, shown.length - 1);
       shown.forEach((n, i) => {
         const p = i / L, raw = day.indexOf(n) / Math.max(1, day.length - 1);
         (n.bg ? posBg : posMain).push(p); (n.bg ? idxBg : idxMain).push(raw);
         if (!n.bg && n.dir) (n.dir > 0 ? posUp : posDown).push(p);
-        if (hidden.has(n.id)) truth.push({ n, p, nm: W.A[n.rel[0]]?.name, real: hidden.get(n.id)[0], pr: hidden.get(n.id)[1] });
+        if (hidden.has(n.id)) truth.push({ n, p, nm: W.A[n.rel[0]]?.name, real: hidden.get(n.id)[0], pr: hidden.get(n.id)[1], m: hidden.get(n.id)[2] });
       });
       advance(G);
     }
     // storyline openings: true with the outlet's hidden reliability
-    for (const th of W.threads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.A[th.id]?.name, real: th.real, pr: th.pReal }); }
+    for (const th of W.threads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.A[th.id]?.name, real: th.real, pr: th.pReal, m: th.m }); }
   }
   // The test can see a leak: the order the world makes stories in (background last) gives background stories away.
   check('News giveaway test has power: the raw creation order does reveal background stories', Math.abs(auc(idxBg, idxMain) - 0.5) > 0.3, `AUC ${auc(idxBg, idxMain).toFixed(3)}`);
@@ -300,6 +300,16 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   resid('list order', truth.filter(x => x.p != null), x => x.p);
   resid('headline length', truth, x => x.n.head.length);
   resid('description length', truth, x => x.n.desc.length);
+  // Size figures (owner): the first percentage in a story about a share follows the size of its effect, and only that.
+  const fig = truth.map(x => ({ ...x, f: +(((x.n.head + ' ' + x.n.desc).match(/(\d+)%/) || [])[1] || 0) })).filter(x => x.f > 0);
+  // within each wording (each kind of story has its own scale): demean by headline, numbers and name taken out
+  const wk = x => (x.nm ? x.n.head.split(x.nm).join('{n}') : x.n.head).replace(/£?[\d.]+(bn|m|%)?/g, '#');
+  const gm = new Map(); for (const x of fig) { const k = wk(x), g = gm.get(k) || [0, 0, 0]; g[0] += Math.log(x.f); g[1] += Math.log(Math.abs(x.m)); g[2]++; gm.set(k, g); }
+  const lf = fig.map(x => { const g = gm.get(wk(x)); return Math.log(x.f) - g[0] / g[2]; }), lm = fig.map(x => { const g = gm.get(wk(x)); return Math.log(Math.abs(x.m)) - g[1] / g[2]; });
+  const mf = 0, mm = 0;
+  const corr = lf.reduce((t, v, i) => t + (v - mf) * (lm[i] - mm), 0) / Math.sqrt(lf.reduce((t, v) => t + (v - mf) ** 2, 0) * lm.reduce((t, v) => t + (v - mm) ** 2, 0));
+  check('News figures follow the size of the effect (log correlation within each wording over 0.6)', corr > 0.6, `r ${corr.toFixed(2)} on ${fig.length} stories with a % figure, ${gm.size} wordings`);
+  resid('size figure', fig, x => Math.log(x.f));
   // Wording: within each headline (the company's name taken out), real claims match what the sources' reliability predicts.
   const grp = new Map();
   for (const x of truth) {

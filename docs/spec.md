@@ -480,3 +480,14 @@ headless tests run the same code as the game.
   or a true claim; headline and description length must not predict a true claim beyond its source's reliability; and every
   wording with 40+ stories is true as often as its sources predict (|z| under 4). A power check confirms the raw creation
   order *would* be caught (AUC 0.99). Run it after any change to the news engine.
+
+## News figures match the size of the effect (owner, news engine #1)
+- Company news and company storylines carry figures (`sizeFigs()` in `src/threads.js`): contract and deal values and their
+  share of market value, fines and recall costs, buyback size and share of the company, broker targets against yesterday's
+  close, profit guidance changes, forecast changes, a lost customer's share of sales, takeover premiums, delay lengths.
+- Each figure is the story's move if true (m) × a fixed factor, with about ±25% noise (log-normal, sd 0.25). Drawn from
+  their own random stream (`fig:{day}:{id}`, `fig:{storyline}`), so every price and outcome is unchanged for each seed.
+  A storyline keeps the same figures from opening to ending.
+- `test/sim.mjs` checks the figures follow the size (log correlation within each wording over 0.6; 0.78) and don't predict
+  truth beyond the source (|z| under 4). Commodities and coins have no figures yet.
+- Help → News, "How prices react": one line saying what the figures mean.
