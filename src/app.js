@@ -2,19 +2,23 @@
 import { newGame, advance, buy, sell, bet, invest, undo, todaysActions, netWorth, borrow, repay } from './engine.js';
 import { saveGame, loadGame, addRun, runs } from './records.js';
 import { newSeed } from './rng.js';
-import { newsView, NEWS_CATS } from './ui/news.js';
+import { newsView, catsFor, shownNews } from './ui/news.js';
+import { MODES, modeOf, startOf } from './data.js';
+import { SP_TABS } from './ui/views.js';
 import { helpView } from './ui/help.js';
 import { todayView, marketsView, portfolioView, recordsView, historyView, betResult, overnightHTML } from './ui/views.js';
 import { assetSheet, matchSheet, predSheet, ventureSheet, eventSheet, threadSheet, loanSheet } from './ui/sheet.js';
 import { watchList, toggleWatch, seen, markTab, markThread } from './ui/prefs.js';
 import { threadById } from './threads.js';
-import { esc, money, signed, qty, price, cls } from './ui/fmt.js';
+import { esc, money, money0, signed, qty, price, cls } from './ui/fmt.js';
 
 const S = { view: 'today', mt: 'shares', sec: 'All', grp: 'All', sort: 'name', sheet: null, side: 'buy', out: null };
 const $ = s => document.querySelector(s);
 const main = $('#main'), sheetEl = $('#sheet'), scrim = $('#scrim'), modal = $('#modal'), toastEl = $('#toast');
 
-let G = loadGame() || newGame(newSeed());
+const saved = loadGame();
+let G = saved || newGame(newSeed());
+const firstLaunch = !saved;
 if (G.W.done) addRun(G);
 
 const VIEWS = ['today', 'markets', 'news', 'portfolio', 'records', 'history', 'help'];
@@ -26,8 +30,12 @@ function route() {
   if (S.view === 'markets' && sub === 'football') { S.mt = 'sports'; S.sp = 'football'; } // old address
   else if (S.view === 'markets' && ['shares', 'commodities', 'crypto', 'property', 'startups', 'sports'].includes(sub)) S.mt = sub;
   else if (S.view === 'markets' && sub === 'predictions') S.mt = 'shares'; // removed (owner)
-  if (S.view === 'markets' && S.mt === 'sports' && ['football', 'f1', 'boxing', 'racing'].includes(sub2)) S.sp = sub2;
-  if (S.view === 'news') S.nc = NEWS_CATS.some(c => c[0] === sub) ? sub : (S.nc || 'all');
+  if (S.view === 'markets' && S.mt === 'sports' && SP_TABS.some(([k]) => k === sub2)) S.sp = sub2;
+  const MD = modeOf(G);
+  if (!MD.invest) S.mt = 'sports';
+  else if (!MD.sports && S.mt === 'sports') S.mt = 'shares';
+  if (S.view === 'records') S.rm = MODES[sub] ? sub : null;
+  if (S.view === 'news') S.nc = catsFor(G.W).some(c => c[0] === sub) ? sub : (catsFor(G.W).some(c => c[0] === S.nc) ? S.nc : 'all');
   render();
   const anchor = S.view === 'help' && sub ? document.getElementById('h-' + sub) : null;
   if (anchor) anchor.scrollIntoView({ block: 'start' }); else if (!(S.view === 'markets' && sub2)) window.scrollTo(0, 0);
@@ -37,7 +45,7 @@ function render() {
   const fn = { today: todayView, markets: marketsView, news: newsView, portfolio: portfolioView, records: recordsView, history: historyView, help: helpView }[S.view];
   main.innerHTML = fn(G, S);
   if (S.view === 'news') markTab(G.seed, S.nc || 'all', G.W.day); // drawn with the old marks, so the dots show once
-  const unseen = !G.W.done && G.W.news.some(n => n.day === G.W.day) && (seen(G.seed).tabs.all || 0) < G.W.day && S.view !== 'news';
+  const unseen = !G.W.done && G.W.news.some(n => n.day === G.W.day && shownNews(G.W, n)) && (seen(G.seed).tabs.all || 0) < G.W.day && S.view !== 'news';
   for (const b of document.querySelectorAll('[data-nav="news"]')) b.classList.toggle('hasnew', unseen);
   for (const b of document.querySelectorAll('[data-nav]')) b.setAttribute('aria-current', b.dataset.nav === S.view ? 'page' : 'false');
   const W = G.W;
@@ -50,6 +58,7 @@ function render() {
   const ph = main.querySelector('.pagehead');
   if (ph && !W.done && !['records', 'history', 'help'].includes(S.view)) ph.insertAdjacentHTML('beforeend', `<button class="btn white adv-in" data-act="advance">${adv.innerHTML}</button>`);
   document.body.classList.toggle('over', W.done);
+  main.querySelector('.sptabs [aria-selected="true"], .spscroll [aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   saveGame(G);
   if (S.sheet) renderSheet(false);
 }
@@ -105,7 +114,7 @@ function reviewDay() {
   showModal(`<h2>${last ? 'Finish the game?' : `Close day ${W.day}?`}</h2>
     ${acts.length ? `<h3>Today's orders</h3><ul class="rows">${acts.map(x => `<li><span>${describe(x)}</span><b>${x.t === 'sell' ? '+' : '−'}${money(x.amt)}</b></li>`).join('')}</ul>` : '<p class="muted">No orders today. You don\'t have to trade every day.</p>'}
     ${settling.length ? `<p>${settling.length} bet${settling.length > 1 ? 's' : ''} settle${settling.length > 1 ? '' : 's'} at today's close.</p>` : ''}
-    ${last ? '<p>Everything you hold is valued at the day-30 closing price. Your profit is net worth minus £10,000.</p>' : ''}
+    ${last ? `<p>${modeOf(G).invest ? `Everything you hold is valued at the day-${W.days} closing price. ` : ''}Your profit is net worth minus ${money0(startOf(G))}.</p>` : ''}
     <div class="btns">${G.undo.length ? '<button class="btn ghostb" data-act="undo-modal">Undo last order</button>' : ''}<button class="btn ghostb" data-act="modal-close">Keep trading</button><button class="btn white" data-act="confirm-advance">${last ? 'Finish game' : `Advance to day ${W.day + 1}`}</button></div>`);
 }
 
@@ -138,25 +147,30 @@ function doAdvance() {
   } else toast(`Day ${G.W.day - 1} closed: ${signed(ch)}`, ch < 0);
 }
 
-function startGame(seed, replay) {
-  G = newGame(seed, { replay });
+function startGame(seed, replay, mode = 'all') {
+  G = newGame(seed, { replay, mode });
   closeModal(); closeSheet();
   saveGame(G);
   location.hash = 'today';
   route();
-  toast(replay ? `Replaying world ${seed}. It won't count towards records.` : `New world ${seed}. Good luck.`);
+  toast(replay ? `Replaying world ${seed}. It won't count towards records.` : `${MODES[mode].name}: ${MODES[mode].days} days, ${money0(MODES[mode].cash)}. Good luck.`);
 }
 
-function newGameModal() {
-  const going = !G.W.done && (G.P.log.length || G.W.day > 1);
-  showModal(`<h2>Start a new game?</h2>
-    <p>${going ? 'Your current game will end and won\'t be recorded.' : 'A new world with new companies, teams and events.'}</p>
-    <div class="btns"><button class="btn ghostb" data-act="modal-close">Cancel</button><button class="btn white" data-act="confirm-new">New game</button></div>`);
+// Game mode selection (owner): three modes, each its own length, starting money and records.
+const MODE_ICON = { all: '<path d="M3 20h18M5 20v-5M9 20v-8M13 20v-6M17 20v-10M4 11l5-5 4 3 7-6M16 3h4v4"/>',
+  sports: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/>',
+  invest: '<path d="M4 4v16h16M8 9v6M8 7v2M8 15v2M12 6v8M12 4v2M12 14v2M16 10v5M16 8v2M16 15v2"/>' };
+function newGameModal(first = false) {
+  const going = !first && !G.W.done && (G.P.log.length || G.W.day > 1);
+  showModal(`<div class="modehead"><span class="brand"><b>BG27</b> THE EDGE</span><h2>${first ? 'Choose a game' : 'Start a new game'}</h2><p class="muted">${going ? 'Your current game will end and won\'t be recorded.' : 'Every game is a new, made-up world.'}</p></div>
+    <div class="modes">${Object.values(MODES).map(m => `<button class="modecard" data-act="newmode:${m.id}"><span class="mico"><svg viewBox="0 0 24 24" aria-hidden="true">${MODE_ICON[m.id]}</svg></span><b>${esc(m.name)}</b><small>${esc(m.tag)}</small>
+      <span class="mfoot"><span>${m.days} days${m.loan ? '' : ' · no loan'}</span><b>${money0(m.cash)}</b></span></button>`).join('')}</div>
+    ${first ? '' : '<div class="btns"><button class="btn ghostb" data-act="modal-close">Cancel</button></div>'}`);
 }
 
 function menuModal() {
-  showModal(`<h2>Game menu</h2><p class="muted">World ${esc(G.seed)} · day ${Math.min(G.W.day, G.W.days)} of ${G.W.days}${G.replay ? ' · replay' : ''}</p>
-    <div class="btns col"><button class="btn white" data-act="newgame">Fresh start: new world, £10,000</button>
+  showModal(`<h2>Game menu</h2><p class="muted">${esc(modeOf(G).name)} · world ${esc(G.seed)} · day ${Math.min(G.W.day, G.W.days)} of ${G.W.days}${G.replay ? ' · replay' : ''}</p>
+    <div class="btns col"><button class="btn white" data-act="newgame">New game: choose a mode</button>
     <button class="btn ghostb" data-act="modal-close">Close</button></div>
     <h3>Appearance</h3><div class="seg sm appear">${['auto', 'light', 'dark'].map(m => `<button data-act="theme-set:${m}" aria-pressed="${themeMode() === m}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[m]}</button>`).join('')}</div>
     <p class="muted small">A fresh start ends this game and begins a new world. Every finished game counts towards your records.</p>`);
@@ -190,7 +204,7 @@ function act(a) {
   if (k === 'confirm-advance') return doAdvance();
   if (k === 'undo' || k === 'undo-modal') { if (undo(G)) { toast('Last order undone.'); render(); if (k === 'undo-modal') reviewDay(); } return; }
   if (k === 'newgame') return newGameModal();
-  if (k === 'confirm-new') return startGame(newSeed(), false);
+  if (k === 'newmode') return startGame(newSeed(), false, x);
   if (k === 'menu') return menuModal();
   if (k === 'watch') { const on = toggleWatch(x); toast(on ? `${G.W.A[x].name} added to your watchlist.` : `${G.W.A[x].name} removed from your watchlist.`); return render(); }
   if (k === 'alloc') { try { localStorage.setItem('bg27-alloc', x); } catch { /* private mode */ } return render(); }
@@ -267,6 +281,7 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', route);
 route();
+if (firstLaunch) newGameModal(true);
 
 // For tests and debugging in the browser console.
 window.BG27 = { get game() { return G; } };

@@ -5,12 +5,15 @@ import { todayNews } from '../world.js';
 import { table, fixturesFor } from '../football.js';
 import { pe } from '../stocks.js';
 import { status as vStatus } from '../ventures.js';
-import { START_CASH, SOURCES, COM_GROUPS, LOAN } from '../data.js';
+import { START_CASH, SOURCES, COM_GROUPS, LOAN, MODES, modeOf, startOf } from '../data.js';
+import { SPORT_ICONS } from './sporticons.js';
+import { MORE, SPORTS as SPORT_NAMES } from '../sports.js';
 import { esc, money, money0, signed, signed0, price, pct, pctPlain, cls, qty, ord, srcChip, dayLabel, formDots } from './fmt.js';
 import { lineChart, spark, allocBar, allocLegend, donut, bars } from './charts.js';
-import { runs, bestRuns, ghost } from '../records.js';
+import { runs, bestRuns, ghost, modeRuns } from '../records.js';
 import { SPORTS, runnerOf, f1Table } from '../sports.js';
-import { storyList } from './news.js';
+import { moreSub } from '../sports_more.js';
+import { storyList, shownNews } from './news.js';
 
 // change since the close one day before yesterday's close: yesterday's move plus this morning's open
 export const day1 = a => a.px / a.hist[a.hist.length - 2] - 1;
@@ -72,12 +75,12 @@ export function newsList(W, items, empty = 'No news.') { return storyList(W, ite
 
 function nwChart(G, h = 200) {
   const P = G.P;
-  let g = ghost();
+  let g = ghost(G.mode || 'all');
   if (g && G.W.done && g.length === P.nw.length && g.every((v, i) => v === P.nw[i])) g = null; // this game is the best run
   const series = [{ v: P.nw, cls: 'me' }];
   if (g && !G.replay) series.push({ v: g, cls: 'ghost' });
   const W = G.W;
-  return lineChart({ series, xMax: W.days, fy: v => money0(v), xl: [[0, 'Start'], [10, 'Day 10'], [20, 'Day 20'], [W.days, 'Day ' + W.days]], h })
+  return lineChart({ series, xMax: W.days, fy: v => money0(v), xl: W.days <= 10 ? [[0, 'Start'], ...[...Array(W.days)].map((_, i) => [i + 1, 'Day ' + (i + 1)]).filter(([i]) => (i % 2 === 0 && i < W.days - 1) || i === W.days)] : [[0, 'Start'], [10, 'Day 10'], [20, 'Day 20'], [W.days, 'Day ' + W.days]], h })
     + (g && !G.replay ? '<p class="legend-note"><i class="lg-me"></i>This game <i class="lg-ghost"></i>Your best run</p>' : '');
 }
 
@@ -85,10 +88,10 @@ function nwChart(G, h = 200) {
 export function todayView(G) {
   const W = G.W, P = G.P;
   if (W.done) return endView(G);
-  const nw = netWorth(G), lastClose = P.nw[P.nw.length - 1], prof = nw - START_CASH;
-  const best = bestRuns()[0];
+  const nw = netWorth(G), lastClose = P.nw[P.nw.length - 1], S0 = startOf(G), prof = nw - S0, MD = modeOf(G);
+  const best = bestRuns(runs(), G.mode || 'all')[0];
   const inv = nw + (P.debt || 0) - P.cash;
-  const news = todayNews(W);
+  const news = todayNews(W).filter(n => shownNews(W, n));
   const L = P.last;
   let mine = '';
   const ov = overnightHTML(G, false);
@@ -105,13 +108,13 @@ export function todayView(G) {
   <section class="hero">
     <div class="card nwcard">
       <div class="lbl">Net worth</div>
-      <div class="bigrow"><span class="big">${money(nw)}</span><span class="${cls(prof)} chg">${pct(nw / START_CASH - 1, 2)} <span class="muted">since start</span></span></div>
+      <div class="bigrow"><span class="big">${money(nw)}</span><span class="${cls(prof)} chg">${pct(nw / S0 - 1, 2)} <span class="muted">since start</span></span></div>
       <div class="subrow">${W.day > 1 ? `<span>Yesterday <b class="${cls(L ? L.change : 0)}">${signed(L ? L.change : 0)}</b></span>` : ''}<span>Today so far <b class="${cls(nw - lastClose)}">${signed(nw - lastClose)}</b></span></div>
       ${nwChart(G)}
     </div>
     <div class="card stats">
       <div class="st"><span>Available cash</span><b>${money(P.cash)}</b></div>
-      <div class="st"><span>Invested</span><b>${money(inv)}</b></div>
+      <div class="st"><span>${MD.invest ? 'Invested' : 'In open bets'}</span><b>${money(inv)}</b></div>
       ${P.debt ? `<div class="st"><span>You owe</span><b><button class="linkb" data-open="loan:me">${money(P.debt)}</button></b></div>` : ''}
       <div class="st"><span>Profit</span><b class="${cls(prof)}">${signed(prof)}</b></div>
       <div class="st"><span>Best run</span><b>${best ? signed0(best.profit) : '—'}</b></div>
@@ -123,12 +126,12 @@ export function todayView(G) {
       <button class="btn ghostb more-news" data-go="news-all">All ${news.length} stories in News →</button>
     </div>
     <div class="col">
-      <div class="card"><h2>Movers &amp; upcoming</h2>${moversHTML(G)}</div>
-      <div class="card"><h2>Economy</h2>${econHTML(W)}</div>
+      ${MD.invest ? `<div class="card"><h2>Movers &amp; upcoming</h2>${moversHTML(G)}</div>
+      <div class="card"><h2>Economy</h2>${econHTML(W)}</div>` : `<div class="card"><h2>On today</h2>${onTodayHTML(G)}</div>`}
     </div>
   </section>
   ${todayPortfolio(G)}
-  <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, every market and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
+  <div class="card helpcard"><div><h2>New to the game?</h2><p class="muted">The Help guide explains the rules, ${MD.invest ? 'every market' : 'every sport'} and how the news works.</p></div><button class="btn" data-go="help">Open the Help guide</button></div>
   <div class="restart-row"><button class="btn ghostb" data-act="menu">Start a new game</button></div>`;
 }
 
@@ -169,8 +172,9 @@ function moversHTML(G) {
   const W = G.W;
   const movers = Object.values(W.A).map(a => ({ a, c: day1(a) })).sort((x, y) => Math.abs(y.c) - Math.abs(x.c)).slice(0, 4);
   const up = [];
-  if (W.matches.length) up.push({ open: 'go:markets-sports-football', name: `${W.matches.length} football matches`, mkt: 'Sports', val: 'Today', cls: '' });
-  for (const ev of (W.events || []).filter(e => e.day >= W.day && e.day - W.day <= 1)) up.push({ open: ev.day === W.day ? 'event:' + ev.id : 'go:markets-sports-' + ev.sport, name: ev.title, mkt: SPORTS[ev.sport], val: dayLabel(ev.day, W.day) });
+  const SP = modeOf(G).sports;
+  if (SP && W.matches.length) up.push({ open: 'go:markets-sports-football', name: `${W.matches.length} football matches`, mkt: 'Sports', val: 'Today', cls: '' });
+  if (SP) for (const ev of (W.events || []).filter(e => e.day >= W.day && e.day - W.day <= 1)) up.push({ open: ev.day === W.day ? 'event:' + ev.id : 'go:markets-sports-' + ev.sport, name: ev.title, mkt: SPORTS[ev.sport], val: dayLabel(ev.day, W.day) });
   for (const m of W.preds.filter(p => ['rate', 'infl', 'gdp'].includes(p.type) && p.status !== 'settled' && p.day >= W.day && p.day - W.day <= 3)) up.push({ open: 'go:news-economy', name: { rate: 'Interest rate decision', infl: 'Inflation figure', gdp: 'Growth figure' }[m.type], mkt: 'Economy', val: dayLabel(m.day, W.day) });
   for (const c of W.cos.filter(c => c.earnDay >= W.day && c.earnDay - W.day <= 3)) up.push({ open: 'asset:' + c.id, name: `${c.name} results`, mkt: 'Shares', val: dayLabel(c.earnDay, W.day) });
   for (const v of W.ventures) {
@@ -185,6 +189,18 @@ function moversHTML(G) {
     ${movers.map(m => row('asset:' + m.a.id, m.a.name, { share: 'Shares', commodity: 'Commodities', crypto: 'Crypto' }[m.a.kind], pct(m.c), cls(m.c))).join('')}</tbody></table>
     <table class="tbl"><thead><tr><th>Coming up</th><th class="hm">Market</th><th class="r">When</th></tr></thead><tbody>
     ${up.slice(0, 7).map(u => row(u.open, u.name, u.mkt, u.val)).join('') || '<tr><td colspan="3" class="muted">Nothing in the next 3 days.</td></tr>'}</tbody></table>`;
+}
+
+// Sports mode (owner): what's on today and tomorrow, by sport, in place of movers and the economy.
+export const SP_TABS = [['football', 'Football'], ...Object.entries(SPORT_NAMES)];
+function onTodayHTML(G) {
+  const W = G.W, rows = d => SP_TABS.map(([k, l]) => {
+    const n = k === 'football' ? (d === W.day ? W.matches.length : (W.mdays.includes(d) ? 5 : 0)) : (W.events || []).filter(e => e.sport === k && e.day === d).length;
+    const word = k === 'football' || MORE[k]?.type === 'duel' ? (k === 'basketball' ? 'game' : 'match') : k === 'golf' ? 'tournament' : k === 'boxing' ? 'fight' : 'race';
+    return n ? `<li><button data-go="markets-sports-${k}"><span class="spi"><svg viewBox="0 0 24 24" aria-hidden="true">${SPORT_ICONS[k]}</svg></span><span>${esc(l)}</span><small>${n} ${word}${n === 1 ? '' : (word === 'match' ? 'es' : 's')}</small></button></li>` : '';
+  }).join('');
+  const t = rows(W.day), tm = W.day < W.days ? rows(W.day + 1) : '';
+  return `<ul class="ontoday">${t || '<li class="muted">Nothing on today.</li>'}</ul>${tm ? `<h3>Tomorrow</h3><ul class="ontoday dim">${tm}</ul>` : ''}`;
 }
 
 function econHTML(W) {
@@ -220,10 +236,18 @@ const ICONS = {
 const MTABS = [['shares', 'Shares'], ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property'], ['startups', 'Start-ups'], ['sports', 'Sports']];
 
 export function marketsView(G, S) {
+  const MD = modeOf(G);
+  if (!MD.invest) {
+    const sp = S.sp || 'football';
+    return `<div class="pagehead"><div><h1>Sports</h1><p class="muted">Day ${G.W.day} of ${G.W.days} · Cash ${money0(G.P.cash)}</p></div></div>
+    <nav class="mtabs sptabs" role="tablist">${SP_TABS.map(([k, l]) => `<button role="tab" aria-selected="${sp === k}" data-go="markets-sports-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SPORT_ICONS[k]}</svg><span>${l}</span>${onToday(G.W, k) ? '<i class="live" title="On today"></i>' : ''}</button>`).join('')}</nav>
+    ${sp === 'football' ? footballHTML(G) : eventsHTML(G, sp)}`;
+  }
+  const tabs = MD.sports ? MTABS : MTABS.filter(([k]) => k !== 'sports');
   const body = S.mt === 'commodities' ? assetList(G, G.W.com, S, 'commodities') : S.mt === 'crypto' ? assetList(G, G.W.coins, S, 'crypto')
     : S.mt === 'property' || S.mt === 'startups' ? venturesHTML(G, S.mt) : S.mt === 'sports' ? sportsHTML(G, S) : assetList(G, G.W.cos, S, 'shares');
   return `<div class="pagehead"><div><h1>Markets</h1><p class="muted">Day ${G.W.day} of ${G.W.days} · Cash ${money0(G.P.cash)}</p></div></div>
-    <nav class="mtabs" role="tablist">${MTABS.map(([k, l]) => `<button role="tab" aria-selected="${S.mt === k}" data-go="markets-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg><span>${l}</span></button>`).join('')}</nav>
+    <nav class="mtabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.mt === k}" data-go="markets-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg><span>${l}</span></button>`).join('')}</nav>
     ${body}`;
 }
 
@@ -314,15 +338,15 @@ function teamTag(W, id) {
 }
 
 // ---------- Sports: football plus F1, boxing and horse racing ----------
-const SP_TABS = [['football', 'Football'], ['f1', 'F1'], ['boxing', 'Boxing'], ['racing', 'Horse racing']];
+const onToday = (W, k) => k === 'football' ? W.matches.length > 0 : (W.events || []).some(e => e.sport === k && e.day === W.day);
 function sportsHTML(G, S) {
   const W = G.W, sp = S.sp || 'football';
-  const today = k => k === 'football' ? W.matches.length > 0 : (W.events || []).some(e => e.sport === k && e.day === W.day);
-  return `<div class="seg sp" role="tablist">${SP_TABS.map(([k, l]) => `<button role="tab" aria-selected="${sp === k}" data-go="markets-sports-${k}">${l}${today(k) ? ' <i class="live" title="On today"></i>' : ''}</button>`).join('')}</div>
+  return `<div class="seg sp spscroll" role="tablist">${SP_TABS.map(([k, l]) => `<button role="tab" aria-selected="${sp === k}" data-go="markets-sports-${k}">${l}${onToday(W, k) ? ' <i class="live" title="On today"></i>' : ''}</button>`).join('')}</div>
     ${sp === 'football' ? footballHTML(G) : eventsHTML(G, sp)}`;
 }
 
 export function runnerSub(W, ev, k) {
+  if (MORE[ev.sport]) return moreSub(W, ev, k);
   const x = runnerOf(W, ev, k);
   if (ev.sport === 'f1') return `${x.team} · last 3: ${x.last.slice(-3).map(p => 'P' + p).join(', ')}`;
   if (ev.sport === 'boxing') return `Record ${x.rec[0]}-${x.rec[1]} (${x.rec[2]} KOs) · last 3: ${x.last.join(' ')}`;
@@ -332,10 +356,11 @@ export function runnerSub(W, ev, k) {
 function eventCard(G, ev) {
   const W = G.W, mine = G.P.bets.filter(b => b.ref === ev.id);
   const sub = ev.sport === 'racing' ? `${ev.about} Going: ${ev.going.toLowerCase()}.` : ev.about;
-  if (ev.sport === 'boxing') {
-    return `<div class="card mcard ecard"><button class="mhead" data-open="event:${ev.id}"><span><b>${esc(ev.outs[0])}</b><small>${esc(runnerSub(W, ev, 0))}</small></span><span class="v">v</span><span><b>${esc(ev.outs[2])}</b><small>${esc(runnerSub(W, ev, 1))}</small></span></button>
+  if (ev.sport === 'boxing' || MORE[ev.sport]?.type === 'duel') {
+    const B = ev.outs.length - 1, sh = o => MORE[ev.sport]?.team ? o : o.split(' ').slice(-1)[0];
+    return `<div class="card mcard ecard"><button class="mhead" data-open="event:${ev.id}"><span><b>${esc(ev.outs[0])}</b><small>${esc(runnerSub(W, ev, 0))}</small></span><span class="v">v</span><span><b>${esc(ev.outs[B])}</b><small>${esc(runnerSub(W, ev, 1))}</small></span></button>
       <p class="muted small">${esc(sub)}</p>
-      <div class="odds">${ev.outs.map((o, k) => `<button data-open="event:${ev.id}:${k}"><span>${k === 1 ? 'Draw' : esc(o.split(' ').slice(-1)[0])}</span><b>${ev.odds[k].toFixed(2)}</b></button>`).join('')}</div>
+      <div class="odds n${ev.outs.length}">${ev.outs.map((o, k) => `<button data-open="event:${ev.id}:${k}"><span>${o === 'Draw' ? 'Draw' : esc(sh(o))}</span><b>${ev.odds[k].toFixed(2)}</b></button>`).join('')}</div>
       ${mine.length ? `<p class="mine">Your bets: ${mine.map(b => `${esc(ev.outs[b.out])} ${money0(b.stake)}`).join(', ')}</p>` : ''}</div>`;
   }
   const order = ev.runners.map((_, k) => k).sort((a, b) => ev.odds[a] - ev.odds[b]);
@@ -344,16 +369,25 @@ function eventCard(G, ev) {
     ${mine.length ? `<p class="mine">Your bets: ${mine.map(b => `${esc(ev.outs[b.out])} ${money0(b.stake)}`).join(', ')}</p>` : ''}</div>`;
 }
 
+// The side card for the extra sports: a table or rankings, then how the bets work.
+function moreSideHTML(W, sp) {
+  const S = MORE[sp], list = W.more[sp].map(x => x).sort((a, b) => S.team ? b.rec[0] - a.rec[0] || a.rec[1] - b.rec[1] : a.rank - b.rank);
+  const tbl = S.team ? `<table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="r">P</th><th class="r">W</th><th class="r">L</th><th class="hm">Form</th></tr></thead><tbody>${list.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)}</td><td class="r">${t.rec[0] + t.rec[1]}</td><td class="r"><b>${t.rec[0]}</b></td><td class="r">${t.rec[1]}</td><td class="hm">${esc(t.form.slice(-5).join(' '))}</td></tr>`).join('')}</tbody></table>`
+    : (S.tours ? S.tours.map((tour, g) => [tour[0].toUpperCase() + tour.slice(1) + ' tour', list.filter(t => W.more[sp].indexOf(t) % 2 === g)]) : [[null, list.slice(0, 10)]]).map(([h, L]) => `${h ? `<h3 class="pad">${esc(h)}</h3>` : ''}<table class="tbl"><thead><tr><th>Rank</th><th>Player</th><th class="r">Form</th></tr></thead><tbody>${L.map(t => `<tr><td>${t.rank}</td><td>${esc(t.name)}</td><td class="r">${esc(sp === 'golf' ? t.fin.slice(-3).map(p => p > 12 ? 'MC' : p).join('-') : t.form.slice(-5).join(' '))}</td></tr>`).join('')}</tbody></table>`).join('');
+  return `<div class="card flush"><h2 class="pad">${S.team ? 'League table' : 'Rankings'}</h2>${tbl}<p class="pad muted small">${esc(S.how)}</p></div>`;
+}
+
 function eventsHTML(G, sp) {
   const W = G.W, evs = (W.events || []).filter(e => e.sport === sp);
   const today = evs.filter(e => e.day === W.day && e.open), next = evs.filter(e => e.day > W.day).slice(0, 4), done = evs.filter(e => e.res != null).reverse().slice(0, 5);
   const bets = G.P.closed.filter(b => b.kind === 'sport');
-  const nm = { f1: 'race', boxing: 'fight', racing: 'race' }[sp];
+  const nm = { f1: 'race', boxing: 'fight', racing: 'race', golf: 'tournament', basketball: 'game' }[sp] || 'match';
   return `${today.length ? today.map(ev => eventCard(G, ev)).join('') : `<div class="card"><p>No ${nm} today.${next[0] ? ` The next is on day ${next[0].day}: ${esc(next[0].title)}.` : ''}</p></div>`}
     <section class="two">
       <div class="card"><h2>Coming up</h2>${next.length ? `<ul class="rows">${next.map(e => `<li><span>${esc(e.title)}<small class="muted">${esc(e.about)}</small></span><small>${esc(dayLabel(e.day, W.day))}</small></li>`).join('')}</ul>` : '<p class="muted">Nothing else this game.</p>'}
         <h3>Recent results</h3>${done.length ? `<ul class="rows">${done.map(e => { const mine = bets.filter(b => b.ref === e.id); return `<li><span>${esc(e.title)}<small class="muted">Day ${e.day} · ${esc(e.resTxt)}</small>${mine.map(b => `<small>${wl(b.won)} your bet: ${esc(e.outs[b.out])} · <b class="${cls(b.pl)}">${signed(b.pl)}</b></small>`).join('')}</span></li>`; }).join('')}</ul>` : '<p class="muted">No results yet.</p>'}</div>
       ${sp === 'f1' ? `<div class="card flush"><h2 class="pad">Drivers' championship</h2><table class="tbl"><thead><tr><th>#</th><th>Driver</th><th class="hm">Team</th><th class="r">Last</th><th class="r">Pts</th></tr></thead><tbody>${f1Table(W).map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.name)}</td><td class="hm">${esc(d.team)}</td><td class="r">P${d.last[d.last.length - 1]}</td><td class="r"><b>${d.pts}</b></td></tr>`).join('')}</tbody></table></div>`
+        : MORE[sp] ? moreSideHTML(W, sp)
         : `<div class="card"><h2>How ${sp === 'boxing' ? 'boxing' : 'racing'} bets work</h2><p class="muted small">${sp === 'boxing' ? 'Back either fighter or the draw. Bets settle at the close on the official result: a knockout or the scorecards. Draws are rare, about 1 fight in 25.' : 'Back a horse to win. Bets settle at the close. Form figures show recent finishing positions, oldest first. Some horses run better on soft or firm ground; the going is announced each race morning.'}</p></div>`}
     </section>`;
 }
@@ -422,7 +456,7 @@ function soonLabel(W, m) {
 function todayPortfolio(G) {
   const { parts, held, total, cash } = allocParts(G);
   if (!held.length) return `<section class="card tpf"><h2>Your portfolio</h2><div class="pie">${donut(parts, money0(cash), 'all cash', 132)}
-    <div><p class="muted">Everything is in cash. Pick a market to start.</p><div class="btns"><button class="btn white sm" data-nav="markets">Browse Markets</button><button class="btn ghostb sm" data-go="news-all">Read today's news</button></div></div></div></section>`;
+    <div><p class="muted">Everything is in cash. ${modeOf(G).invest ? 'Pick a market to start.' : 'Pick a sport to start.'}</p><div class="btns"><button class="btn white sm" data-nav="markets">${modeOf(G).invest ? 'Browse Markets' : 'See today\'s sport'}</button><button class="btn ghostb sm" data-go="news-all">Read today's news</button></div></div></div></section>`;
   const W = G.W, P = G.P, big = Object.keys(P.pos).map(id => ({ n: W.A[id].name, v: Math.round(P.pos[id].q * W.A[id].px * 100) }))
     .concat(P.vent.map(x => ({ n: x.label, v: x.amt })), P.bets.map(b => ({ n: b.label, v: b.stake }))).sort((a, b) => b.v - a.v)[0];
   return `<section class="card tpf"><div class="lhead"><h2>Your portfolio</h2><button class="linkb" data-go="portfolio">Open ›</button></div>
@@ -432,7 +466,7 @@ function todayPortfolio(G) {
 
 // ---------- Portfolio ----------
 export function portfolioView(G) {
-  const W = G.W, P = G.P, nw = netWorth(G), debt = P.debt || 0, lastClose = P.nw[P.nw.length - 1], prof = nw - START_CASH;
+  const W = G.W, P = G.P, nw = netWorth(G), debt = P.debt || 0, lastClose = P.nw[P.nw.length - 1], S0 = startOf(G), prof = nw - S0, MD = modeOf(G);
   const { held, total } = allocParts(G);
   const pos = Object.keys(P.pos).map(id => {
     const a = W.A[id], p = P.pos[id], val = Math.round(p.q * a.px * 100);
@@ -467,13 +501,13 @@ export function portfolioView(G) {
   if (P.bets.length) groups += `<div class="hgrp"><span>Open bets</span><span>${money0(P.bets.reduce((s, b) => s + b.stake, 0))} staked</span></div>`
     + P.bets.map(b => card('c-fb', esc(b.label), `At ${b.odds.toFixed(2)} · settles ${esc(dayLabel(b.settles, W.day).toLowerCase())}`, money(b.stake), `<small class="muted">returns ${money0(Math.round(b.stake * b.odds))}</small>`)).join('');
   const have = new Set([...pos.map(x => ({ share: 'shares', commodity: 'commodities', crypto: 'crypto' })[x.a.kind]), ...P.vent.map(x => x.kind), ...(P.bets.length ? ['sports'] : [])]);
-  const notIn = MTABS.filter(([k]) => !have.has(k));
+  const notIn = MD.invest ? MTABS.filter(([k]) => !have.has(k) && (MD.sports || k !== 'sports')) : [];
   const fact = concFact(G), mode = allocMode();
   return `<div class="pagehead"><div><h1>Portfolio</h1><p class="muted">Valued at this morning's prices · day ${W.day}</p></div></div>
   ${loanWarnHTML(G)}
   <section class="card pfhero">
     <div class="pfrow"><div><div class="lbl">${debt ? 'Net worth after loan' : 'Net worth'}</div><span class="big">${money(nw)}</span></div>
-      <div class="r"><b class="${cls(prof)}">${signed0(prof)} · ${pct(nw / START_CASH - 1, 1)}</b><small class="muted">today <b class="${cls(nw - lastClose)}">${signed0(nw - lastClose)}</b></small></div></div>
+      <div class="r"><b class="${cls(prof)}">${signed0(prof)} · ${pct(nw / S0 - 1, 1)}</b><small class="muted">today <b class="${cls(nw - lastClose)}">${signed0(nw - lastClose)}</b></small></div></div>
     ${P.nw.length >= 3 ? nwChart(G, 150) : ''}
     <div class="pftiles">${tiles}</div>
     <p class="muted small">Unrealised <b class="${cls(unreal)}">${signed(unreal)}</b> · Realised <b class="${cls(realised)}">${signed(realised)}</b> (sales, settled bets and ${money0(P.div)} dividends)</p>
@@ -481,10 +515,10 @@ export function portfolioView(G) {
   ${debt ? loanCardHTML(G) : ''}
   ${held.length ? `<section class="card"><div class="lhead"><h2>Allocation</h2><div class="seg mini">${['pie', 'bar'].map(m => `<button data-act="alloc:${m}" aria-pressed="${mode === m}">${m === 'pie' ? 'Pie' : 'Bar'}</button>`).join('')}</div></div>
     ${allocation(G)}${fact ? `<p class="fact">${fact}</p>` : ''}</section>`
-    : `<section class="card tpf"><h2>Allocation</h2><div class="pie">${donut(allocParts(G).parts, money0(P.cash), 'all cash', 132)}<div><p class="muted">Everything is in cash. Pick a market to start.</p><div class="btns"><button class="btn white sm" data-nav="markets">Browse Markets</button></div></div></div></section>`}
+    : `<section class="card tpf"><h2>Allocation</h2><div class="pie">${donut(allocParts(G).parts, money0(P.cash), 'all cash', 132)}<div><p class="muted">Everything is in cash. Pick a market to start.</p><div class="btns"><button class="btn white sm" data-nav="markets">${MD.invest ? 'Browse Markets' : 'See today\'s sport'}</button></div></div></div></section>`}
   ${groups ? `<section class="card"><h2>Holdings</h2><div class="hlist">${groups}</div>
     ${notIn.length ? `<p class="notin">Not in yet:${notIn.map(([k, l]) => `<button class="linkb" data-go="markets-${k}">${l}</button>`).join('')}</p>` : ''}</section>` : ''}
-  ${debt ? '' : loanCardHTML(G)}
+  ${debt || !MD.loan ? '' : loanCardHTML(G)}
   ${P.closed.length ? `<section class="card"><h2>Settled bets</h2><p class="muted small">${P.closed.filter(b => b.won).length} won, ${P.closed.filter(b => !b.won).length} lost · net <b class="${cls(P.closed.reduce((a, b) => a + b.pl, 0))}">${signed(P.closed.reduce((a, b) => a + b.pl, 0))}</b></p><ul class="rows">${P.closed.slice().reverse().map(b => betResult(b).replace('<small class="muted">', `<small class="muted">Day ${b.settledDay} · `)).join('')}</ul></section>` : ''}
   <p class="center"><button class="btn ghostb" data-go="history">See every transaction in History</button></p>`;
 }
@@ -524,8 +558,8 @@ export function historyView(G) {
     ${log.filter(x => x.d === d).map(x => `<tr><td>${act(x)}</td><td>${esc(what(x))}</td><td class="r ${cls(sgn(x))}">${signed(sgn(x))}</td><td class="r">${x.cash == null ? '<small class="muted">added to loan</small>' : money(x.cash)}</td></tr>`).join('')}</tbody></table></div></section>`).join('') : '<div class="card"><p class="muted">No transactions yet. Buy, sell, bet or invest from Markets.</p></div>'}`;
 }
 // ---------- Records ----------
-export function recordsView(G) {
-  const all = runs(), best = bestRuns(all), real = all.filter(r => !r.replay);
+export function recordsView(G, S = {}) {
+  const md = MODES[S.rm] ? S.rm : (G.mode || 'all'), all = modeRuns(md), best = bestRuns(all), real = all.filter(r => !r.replay);
   const avg = f => real.length ? real.reduce((s, r) => s + f(r), 0) / real.length : 0;
   const mk = {};
   for (const r of real) for (const k in r.by) mk[k] = (mk[k] || 0) + r.by[k];
@@ -534,7 +568,8 @@ export function recordsView(G) {
   const profiles = {};
   for (const r of real.slice(-10)) profiles[r.profile] = (profiles[r.profile] || 0) + 1;
   const prof = Object.entries(profiles).sort((a, b) => b[1] - a[1])[0];
-  return `<div class="pagehead"><div><h1>Records</h1><p class="muted">Your games on this device</p></div><button class="btn" data-act="newgame">New game</button></div>
+  return `<div class="pagehead"><div><h1>Records</h1><p class="muted">Your games on this device · each mode has its own records</p></div><button class="btn" data-act="newgame">New game</button></div>
+  <div class="seg sm rmodes" role="tablist">${Object.values(MODES).map(m => `<button role="tab" aria-selected="${md === m.id}" data-go="records-${m.id}">${esc(m.name)}<small>${modeRuns(m.id).filter(r => !r.replay).length}</small></button>`).join('')}</div>
   <section class="tiles">
     <div class="card tile"><span>Games finished</span><b>${real.length}</b></div>
     <div class="card tile"><span>Average profit</span><b class="${cls(avg(r => r.profit))}">${real.length ? signed0(avg(r => r.profit)) : '—'}</b></div>
@@ -551,14 +586,14 @@ export function recordsView(G) {
 
 // ---------- End of game ----------
 export function endView(G) {
-  const r = G.report, W = G.W;
-  const best = bestRuns()[0];
+  const r = G.report, W = G.W, md = G.mode || 'all';
+  const best = bestRuns(runs(), md)[0];
   const isBest = !G.replay && best && best.seed === r.seed && best.date === r.date;
-  const first = runs().filter(x => !x.replay).length <= 1;
-  const mk = Object.entries(r.by).map(([k, v]) => ({ label: MKT[k], v, txt: signed0(v) }));
+  const first = modeRuns(md).filter(x => !x.replay).length <= 1;
+  const MD = modeOf(G), mk = Object.entries(r.by).filter(([k, v]) => v || (k === 'football' ? MD.sports : MD.invest && k !== 'predictions')).map(([k, v]) => ({ label: MKT[k], v, txt: signed0(v) }));
   const luck = r.plBets - r.evBets;
   const dq = r.dq ?? 50;
-  return `<div class="pagehead"><div><h1>Day ${W.days}: final bell</h1><p class="muted">World ${esc(G.seed)}${G.replay ? ' · replay, not counted' : ''}</p></div>
+  return `<div class="pagehead"><div><h1>Day ${W.days}: final bell</h1><p class="muted">${esc(modeOf(G).name)} · world ${esc(G.seed)}${G.replay ? ' · replay, not counted' : ''}</p></div>
     <div class="btns"><button class="btn" data-act="newgame">New game</button></div></div>
   <section class="hero">
     <div class="card nwcard">
@@ -591,6 +626,6 @@ export function endView(G) {
       ${r.unlucky ? `<p><b>Best decision that lost:</b> ${esc(r.unlucky.label)} at ${r.unlucky.odds.toFixed(2)}, a true chance of ${pctPlain(r.unlucky.p)}.</p>` : ''}
     </div>
   </section>
-  <section class="card profile"><span class="lbl">Your style this game</span><b>${esc(r.profile.name)}</b><small class="muted">${esc(r.profile.why)}</small></section>`;
+  ${MD.invest ? '' : '<!-- sports only: no investing style -->'}<section class="card profile"${MD.invest ? '' : ' hidden'}><span class="lbl">Your style this game</span><b>${esc(r.profile.name)}</b><small class="muted">${esc(r.profile.why)}</small></section>`;
 }
 export { SOURCES };

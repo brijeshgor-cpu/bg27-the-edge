@@ -4,8 +4,10 @@
 // carry the hints; some are true, some aren't, at their source's known rate.
 import { rng, normal, pick, shuffle } from './rng.js';
 import { SOURCES } from './data.js';
+import { MORE, initMore, moreRunner, moreFit, moreProbs, moreNotes, moreOuts, moreClose, moreNoteNews } from './sports_more.js';
 
-export const SPORTS = { f1: 'F1', boxing: 'Boxing', racing: 'Horse racing' };
+export const SPORTS = { f1: 'F1', boxing: 'Boxing', racing: 'Horse racing', ...Object.fromEntries(Object.entries(MORE).map(([k, v]) => [k, v.name])) };
+export { MORE };
 const MARGINS = { f1: 0.14, boxing: 0.06, racing: 0.16 };
 const TAU = { f1: 0.42, boxing: 0.5, racing: 0.55 };
 const DRAW = 0.04; // boxing draws
@@ -60,6 +62,7 @@ export function initSports(W) {
     const course = COURSES[i % 6], going = GOINGS[Math.floor(r() * 4)];
     W.events.push({ id: `rc-${d}`, sport: 'racing', day: d, title: `${course} ${pick(r, ['Summer', 'Autumn', 'Grand', 'Feature', 'Classic'])} ${pick(r, RACES)}`, about: `${(5 + Math.floor(r() * 12))} furlongs, 8 runners.`, going, runners: field });
   });
+  initMore(W);
   W.events.sort((a, b) => a.day - b.day);
   // three earlier Grands Prix for form and the standings
   for (let k = 0; k < 3; k++) {
@@ -69,12 +72,13 @@ export function initSports(W) {
   }
 }
 
-export const runnerOf = (W, ev, k) => ev.sport === 'f1' ? W.drivers[ev.runners[k]] : ev.sport === 'boxing' ? W.boxers[ev.runners[k]] : W.horses[ev.runners[k]];
+export const runnerOf = (W, ev, k) => MORE[ev.sport] ? moreRunner(W, ev, k) : ev.sport === 'f1' ? W.drivers[ev.runners[k]] : ev.sport === 'boxing' ? W.boxers[ev.runners[k]] : W.horses[ev.runners[k]];
 
 // Strengths on a view: 'true' (real notes), 'book' (bookmaker), or realness flags for each note.
 function strengths(W, ev, view, flags) {
   const s = ev.runners.map((_, k) => { const x = runnerOf(W, ev, k); return x.s + (view === 'book' ? x.b : 0); });
-  let tau = TAU[ev.sport];
+  let tau = TAU[ev.sport] ?? MORE[ev.sport].tau;
+  if (MORE[ev.sport]) ev.runners.forEach((_, k) => { s[k] += moreFit(W, ev, k, view); });
   if (ev.sport === 'racing') ev.runners.forEach((_, k) => { // the ground: public, but the bookmaker under-weights it
     const pref = runnerOf(W, ev, k).pref, fit = pref === 'Any' ? 0 : (pref === 'Soft') === (ev.going === 'Soft' || ev.going === 'Heavy') ? 0.22 : -0.22;
     s[k] += fit * (view === 'book' ? 0.6 : 1);
@@ -88,6 +92,7 @@ function strengths(W, ev, view, flags) {
 }
 
 function probsOf(ev, { s, tau }) {
+  if (MORE[ev.sport]) return moreProbs(ev, s, tau) || softmax(s, tau);
   if (ev.sport !== 'boxing') return softmax(s, tau);
   const a = 1 / (1 + Math.exp(-(s[0] - s[1]) / tau));
   return [(1 - DRAW) * a, DRAW, (1 - DRAW) * (1 - a)];
@@ -110,6 +115,7 @@ function makeNotes(W, ev) {
   const r = rng(W.seed, 'evnotes:' + ev.id), out = [];
   const add = (k, eff, src, kind, extra = {}) => out.push({ k, eff, src, kind, real: r() < SOURCES[src].rel, ...extra });
   const any = () => Math.floor(r() * ev.runners.length);
+  if (MORE[ev.sport]) return moreNotes(W, ev, r, SOURCES);
   if (ev.sport === 'f1') {
     if (r() < 0.45) add(any(), -0.35, 'confirmed', 'penalty');
     if (r() < 0.6) add(any(), 0.25, pick(r, ['rumour', 'analyst']), 'upgrade');
@@ -137,10 +143,10 @@ export function openEvents(W) {
     const rb = rng(W.seed, 'evbook:' + ev.id);
     book.s = book.s.map(x => x + 0.04 * normal(rb));
     ev.pM = probsOf(ev, book);
-    ev.odds = toOddsM(ev.pM, MARGINS[ev.sport]);
+    ev.odds = toOddsM(ev.pM, MARGINS[ev.sport] ?? MORE[ev.sport].margin);
     ev.pT = probsOf(ev, strengths(W, ev, 'true'));
     ev.pF = fairProbs(W, ev);
-    ev.outs = ev.sport === 'boxing' ? [runnerOf(W, ev, 0).name, 'Draw', runnerOf(W, ev, 1).name] : ev.runners.map((_, k) => runnerOf(W, ev, k).name);
+    ev.outs = MORE[ev.sport] ? moreOuts(W, ev) : ev.sport === 'boxing' ? [runnerOf(W, ev, 0).name, 'Draw', runnerOf(W, ev, 1).name] : ev.runners.map((_, k) => runnerOf(W, ev, k).name);
     ev.open = true;
     // F1 practice: a noisy public reading of true pace (an analyst-grade hint)
     if (ev.sport === 'f1') {
@@ -156,7 +162,8 @@ export function closeEvents(W) {
   const done = [];
   for (const ev of W.events.filter(e => e.day === W.day && e.open)) {
     const r = rng(W.seed, 'evres:' + ev.id), t = strengths(W, ev, 'true');
-    if (ev.sport === 'boxing') {
+    if (MORE[ev.sport]) moreClose(W, ev, t, r);
+    else if (ev.sport === 'boxing') {
       const u = r();
       ev.res = u < ev.pT[1] ? 1 : u < ev.pT[1] + ev.pT[0] ? 0 : 2;
       const ko = r() < 0.45;
@@ -187,7 +194,8 @@ export function sportNews(W, item) {
     const nm = k => runnerOf(W, ev, k).name;
     for (const n of ev.notes) {
       let head, desc;
-      if (n.kind === 'penalty') { head = `${nm(n.k)} handed a five-place grid penalty`; desc = 'The team changed a gearbox overnight. The stewards confirmed it.'; }
+      if (MORE[ev.sport]) ({ head, desc } = moreNoteNews(W, ev, n));
+      else if (n.kind === 'penalty') { head = `${nm(n.k)} handed a five-place grid penalty`; desc = 'The team changed a gearbox overnight. The stewards confirmed it.'; }
       else if (n.kind === 'upgrade') { head = `${runnerOf(W, ev, n.k).team} said to bring a big upgrade for ${nm(n.k)}`; desc = n.src === 'analyst' ? 'Paddock analysts point to a new floor and rear wing.' : 'Word in the paddock, not confirmed by the team.'; }
       else if (n.kind === 'rain') { head = `Rain ${n.src === 'analyst' ? 'forecast' : 'possible'} for the ${ev.title}`; desc = n.src === 'analyst' ? 'Forecasters give showers a good chance during the race.' : 'Some locals expect a downpour; official forecasts are mixed.'; }
       else if (n.kind === 'unwell') { head = `${nm(n.k)} said to be feeling unwell`; desc = 'He skipped the media session. The team hasn\'t commented.'; }
@@ -205,9 +213,11 @@ export function sportNews(W, item) {
     if (ev.sport === 'boxing') out.push(item(W, { type: 'sport', sport: 'boxing', head: `Fight night: ${ev.title}`, desc: ev.about, src: 'data', rel: [ev.id] }));
   }
   for (const ev of W.events.filter(e => e.day === W.day + 1)) {
+    if (MORE[ev.sport]) { out.push(item(W, { type: 'sport', sport: ev.sport, head: `Tomorrow: ${ev.title}`, desc: ev.about, src: 'data', rel: [ev.id] })); continue; }
     const lead = ev.sport === 'boxing' ? `Tomorrow: ${ev.title}` : ev.sport === 'f1' ? `${ev.title} tomorrow` : `${ev.title} tomorrow`;
     const desc = ev.sport === 'f1' ? `${f1Table(W)[0].name} leads the championship by ${f1Table(W)[0].pts - f1Table(W)[1].pts} points.` : ev.sport === 'boxing' ? `${ev.about} The weigh-in is tomorrow morning.` : `${ev.about} The going will be announced in the morning.`;
     out.push(item(W, { type: 'sport', sport: ev.sport, head: lead, desc, src: 'data', rel: [ev.id] }));
   }
+  for (const ev of (W.last && W.last.events) || []) out.push(item(W, { type: 'sport', sport: ev.sport, head: `Result: ${ev.resTxt}`, desc: ev.title, src: 'data', rel: [ev.id] }));
   return out;
 }

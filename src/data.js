@@ -3,6 +3,15 @@
 
 export const START_CASH = 1000000; // pennies (£10,000)
 export const DAYS = 30;
+// Game modes (owner): everything, sports betting only, or investing only. The world is the same; each mode shows
+// only its own markets and news. Sports only: 7 days, £1,000, no loan. Each mode keeps its own records.
+export const MODES = {
+  all: { id: 'all', name: 'The Edge', tag: 'Invest and bet across every market', days: 30, cash: 1000000, loan: true, invest: true, sports: true },
+  sports: { id: 'sports', name: 'Sports Challenge', tag: 'Sports betting only: 11 sports, predictions and risk', days: 7, cash: 100000, loan: false, invest: false, sports: true },
+  invest: { id: 'invest', name: 'Investor Challenge', tag: 'Shares, commodities, crypto, property and start-ups', days: 30, cash: 1000000, loan: true, invest: true, sports: false },
+};
+export const modeOf = G => MODES[(G && G.mode) || 'all'] || MODES.all;
+export const startOf = G => (G && G.P && G.P.start) || START_CASH;
 
 // Buy/sell spread, charged on each side of a trade.
 export const SPREAD = { share: 0.0025, commodity: 0.003 }; // crypto spreads are per coin (COINS)

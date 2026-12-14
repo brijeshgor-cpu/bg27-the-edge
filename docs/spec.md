@@ -396,3 +396,21 @@ headless tests run the same code as the game.
 - **Loan card** sits above Allocation while you owe money, at the bottom otherwise.
 - **Today:** a short "Your portfolio" card (small ring, top four lines, biggest holding, Open ›); while everything is cash,
   a full cash ring with Browse Markets and Read today's news.
+
+## Game modes and more sports (owner)
+- **Mode menu:** on first launch and on every new game, three cards: **The Edge** (everything, 30 days, £10,000),
+  **Sports Challenge** (sports betting only, 7 days, £1,000, no loan) and **Investor Challenge** (shares, commodities,
+  crypto, property and start-ups; 30 days, £10,000). `MODES` in `data.js`; the mode is saved with the game (`G.mode`,
+  `W.mode`); older saves and records count as The Edge.
+- **Each mode shows only its own markets and news.** Sports only: Markets becomes Sports with an icon tab per sport, News
+  tabs are the sports, Today shows "On today" by sport instead of movers and the economy, no loan card, and Help hides the
+  investing sections. Investing only: no Sports tab, no sports news. The engine refuses buys, investments and borrowing in
+  Sports Challenge and sports bets in Investor Challenge.
+- **Records per mode:** Records has a tab per mode; personal bests and the best-run line on the chart are per mode.
+- **Seven more sports** (`src/sports_more.js`): tennis (women's and men's tours, surface preference), cricket (T20 league),
+  golf (one-day 12-player shootouts), basketball, rugby (draws about 1 in 30), snooker and darts. Each has a fictional
+  roster, form, rankings or a league table, news clues true at their source's rate, bookmaker odds with a margin and a
+  persistent error, results news the next morning, and its own calendar for 30-day and 7-day games. Same machinery as F1,
+  boxing and racing.
+- Sim checks: in Sports Challenge random betting loses to the margin (about −£40 on £1,000), betting with the true chances
+  wins (about +£330, the ceiling), and the new sports' true chances are calibrated.

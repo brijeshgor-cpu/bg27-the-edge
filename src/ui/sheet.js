@@ -10,7 +10,7 @@ import { loan } from '../engine.js';
 import { LOAN } from '../data.js';
 import { COIN_INFO, CO_INFO, COM_INFO } from '../data.js';
 import { COM_NEWS } from '../news.js';
-import { SPORTS } from '../sports.js';
+import { SPORTS, MORE, runnerOf } from '../sports.js';
 import { threadById, outletRecord } from '../threads.js';
 import { isWatched } from './prefs.js';
 
@@ -437,12 +437,12 @@ export function eventSheet(G, id, S) {
   const sub = ev.sport === 'racing' ? `${ev.about}${live || ev.res != null ? ` Going: ${ev.going.toLowerCase()}.` : ' The going is announced on race morning.'}` : ev.about;
   const tip = { f1: 'Teams often hide their pace in practice. Rain makes races less predictable. A grid penalty costs a driver places at the start.',
     boxing: 'Records show wins, losses and knockouts. Making weight and a smooth training camp matter. Draws are rare.',
-    racing: 'Form figures are recent finishing positions, oldest first. Some horses run better on soft or firm ground. Late money for a horse is sometimes informed, sometimes not.' }[ev.sport];
+    racing: 'Form figures are recent finishing positions, oldest first. Some horses run better on soft or firm ground. Late money for a horse is sometimes informed, sometimes not.' }[ev.sport] || MORE[ev.sport].tip;
   return `${head(esc(ev.title), `${SPORTS[ev.sport]} · ${esc(when)}`)}
   <div class="sbody">
     <p>${esc(sub)}</p>
-    <h3>${ev.sport === 'boxing' ? 'The fighters' : ev.sport === 'f1' ? 'The grid' : 'The runners'}</h3>
-    <ul class="rows">${field.map(k => `<li><span><b>${esc(ev.sport === 'boxing' ? ev.outs[k === 0 ? 0 : 2] : ev.outs[k])}</b><small class="muted">${esc(runnerSub(W, ev, k))}</small></span>${ev.res != null && ev.order ? `<small>${ord(ev.order.indexOf(k) + 1)}</small>` : ''}</li>`).join('')}</ul>
+    <h3>${ev.sport === 'boxing' ? 'The fighters' : ev.sport === 'f1' ? 'The grid' : MORE[ev.sport] ? (MORE[ev.sport].team ? 'The teams' : MORE[ev.sport].type === 'field' ? 'The field' : 'The players') : 'The runners'}</h3>
+    <ul class="rows">${field.map(k => `<li><span><b>${esc(runnerOf(W, ev, k).name)}</b><small class="muted">${esc(runnerSub(W, ev, k))}</small></span>${ev.res != null && ev.order ? `<small>${ord(ev.order.indexOf(k) + 1)}</small>` : ''}</li>`).join('')}</ul>
     ${ev.res != null ? `<p><b>Result:</b> ${esc(ev.resTxt)}</p>` : ''}
     <p class="muted small">${esc(tip)}</p>
     ${live ? betBox(G, 'sport', ev, ev.outs, S) : ev.res == null ? '<p class="muted">Betting opens on the morning of the event.</p>' : ''}

@@ -5,6 +5,7 @@
 import { esc, dayLabel, srcChip, pct, cls } from './fmt.js';
 import { relLink, day1 } from './views.js';
 import { SPORTS } from '../sports.js';
+import { SPORT_ICONS } from './sporticons.js';
 import { outletOf, threadById, themeFor, outletRecord } from '../threads.js';
 import { seen } from './prefs.js';
 
@@ -22,7 +23,16 @@ const NI = {
   sports: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10zM12 3v4M21 10l-5 0M3 10h5M7.5 19.5L9.5 15M16.5 19.5l-2-4.5"/>',
   economy: '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
 };
-const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${NI[k]}</svg>`;
+const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${NI[k] || SPORT_ICONS[k] || NI.sports}</svg>`;
+// Game modes (owner): sports only shows sports news, split by sport; investing only shows no sports news.
+const sportKey = n => n.type === 'football' ? 'football' : n.type === 'sport' ? n.sport : null;
+const isSport = (W, n) => newsCats0(W, n).includes('sports');
+export function shownNews(W, n) { return W.mode === 'sports' ? isSport(W, n) : W.mode === 'invest' ? !isSport(W, n) : true; }
+export function catsFor(W) {
+  if (W.mode === 'sports') return [['all', 'All'], ['football', 'Football'], ...Object.entries(SPORTS)];
+  if (W.mode === 'invest') return NEWS_CATS.filter(([k]) => k !== 'sports');
+  return NEWS_CATS;
+}
 
 function relCat(W, id) {
   const a = W.A[id];
@@ -34,6 +44,10 @@ function relCat(W, id) {
 }
 
 export function newsCats(W, n) {
+  if (W.mode === 'sports') { const k = sportKey(n); if (k) return [k]; }
+  return newsCats0(W, n);
+}
+function newsCats0(W, n) {
   const fixed = { company: 'shares', commodity: 'commodities', crypto: 'crypto', property: 'ventures', startup: 'ventures', football: 'sports', sport: 'sports', economy: 'economy' }[n.type];
   const c = new Set(fixed ? [fixed] : []);
   if (!fixed) for (const id of n.rel || []) { const k = relCat(W, id); if (k) c.add(k); }
@@ -41,7 +55,7 @@ export function newsCats(W, n) {
   return [...c];
 }
 
-const label = k => NEWS_CATS.find(c => c[0] === k)[1];
+const label = k => (NEWS_CATS.find(c => c[0] === k) || [k, k === 'football' ? 'Football' : SPORTS[k] || k])[1];
 const sportOf = n => n.type === 'football' ? 'Football' : n.type === 'sport' ? SPORTS[n.sport] : '';
 
 // A publication time for each story (05:30 to 08:59), fixed by its id: the morning's stories read as a feed.
@@ -88,21 +102,23 @@ export const storyList = (W, items, empty) => items.length ? `<div class="nlist"
 
 
 export function newsView(G, S) {
-  const W = G.W, cat = S.nc || 'all';
+  const W = G.W, CATS = catsFor(W), cat = CATS.some(c => c[0] === S.nc) ? S.nc : 'all';
+  const NEWS = W.news.filter(n => shownNews(W, n));
   const inCat = (n, k) => k === 'all' || newsCats(W, n).includes(k);
-  const today = W.news.filter(n => n.day === W.day && inCat(n, cat)).sort(byTime);
-  const earlier = W.news.filter(n => n.day < W.day && n.day >= W.day - 6 && inCat(n, cat));
+  const today = NEWS.filter(n => n.day === W.day && inCat(n, cat)).sort(byTime);
+  const earlier = NEWS.filter(n => n.day < W.day && n.day >= W.day - 6 && inCat(n, cat));
   const days = [...new Set(earlier.map(n => n.day))].sort((a, b) => b - a);
-  const count = k => W.news.filter(n => n.day === W.day && inCat(n, k)).length;
+  const count = k => NEWS.filter(n => n.day === W.day && inCat(n, k)).length;
+  const SPM = W.mode === 'sports';
   let body;
   if (cat === 'all') {
     // one band per area in a fixed order, newest first, 3 stories each (owner: the mixed top stories were confusing)
-    const areas = NEWS_CATS.slice(1).map(([k]) => [k, today.filter(n => newsCats(W, n)[0] === k)]).filter(([, it]) => it.length);
+    const areas = CATS.slice(1).map(([k]) => [k, today.filter(n => newsCats(W, n)[0] === k)]).filter(([, it]) => it.length);
     body = areas.length ? `${areas.map(([k, it]) => `<section class="nband nc-${k}" id="nb-${k}"><header><span class="nbadge">${ico(k)}</span><h2>${esc(label(k))}</h2><small>${it.length} ${it.length === 1 ? 'story' : 'stories'} · newest first</small>
         ${it.length > 3 ? `<button class="linkb nsee" data-go="news-${k}">See all ${it.length} ›</button>` : ''}</header>
         <div class="nrow">${it.slice(0, 3).map(n => story(W, n)).join('')}</div></section>`).join('')}`
       : '<p class="muted">A quiet morning: no stories.</p>';
-  } else if (cat === 'sports') {
+  } else if (cat === 'sports' && !SPM) {
     const groups = [...new Set(today.map(sportOf))];
     body = `<div class="nsecs">${groups.map(g => `<section class="nsec nc-sports"><header><span class="nbadge">${ico('sports')}</span><h2>${esc(g)}</h2><small>${today.filter(n => sportOf(n) === g).length}</small></header>
       ${today.filter(n => sportOf(n) === g).map(n => story(W, n)).join('')}</section>`).join('') || '<p class="muted">No sports news this morning.</p>'}</div>`;
@@ -110,11 +126,11 @@ export function newsView(G, S) {
   const T = themeFor(W, W.day), last = seen(W.seed).tabs;
   const fresh = k => count(k) && (last[k] || 0) < W.day; // stories this morning you haven't opened this tab for
   return `<div class="pagehead"><div><h1>News</h1><p class="muted">Day ${W.day} of ${W.days} · ${count('all')} stories this morning</p></div></div>
-    <div class="ntheme"><small>This week's talk</small><b>${esc(T.label)}</b><span>${esc(T.desc)}</span></div>
-    <nav class="mtabs ntabs" role="tablist">${NEWS_CATS.map(([k, l]) => `<button role="tab" aria-selected="${cat === k}" data-go="news-${k}">${ico(k)}<span>${esc(SHORT[k] || l)}</span>${count(k) ? `<em>${count(k)}</em>` : ''}${fresh(k) && k !== cat ? '<i class="ndotnew" title="New since you last looked"></i>' : ''}</button>`).join('')}</nav>
+    ${SPM ? '' : `<div class="ntheme"><small>This week's talk</small><b>${esc(T.label)}</b><span>${esc(T.desc)}</span></div>`}
+    <nav class="mtabs ntabs${SPM ? ' sptabs' : ''}" role="tablist">${CATS.map(([k, l]) => `<button role="tab" aria-selected="${cat === k}" data-go="news-${k}">${ico(k)}<span>${esc(SHORT[k] || l)}</span>${count(k) ? `<em>${count(k)}</em>` : ''}${fresh(k) && k !== cat ? '<i class="ndotnew" title="New since you last looked"></i>' : ''}</button>`).join('')}</nav>
     ${body}
     ${days.length ? `<details class="card earlier"><summary>Earlier this week <small class="muted">${earlier.length} stories</small></summary>${days.map(d => `<h3>${esc(dayLabel(d, W.day))}</h3><div class="nfeed">${earlier.filter(n => n.day === d).map(n => story(W, n, { kick: cat === 'all' })).join('')}</div>`).join('')}</details>` : ''}
-    ${sourcesCard(W)}
+    ${SPM ? '' : sourcesCard(W)}
     <p class="muted small center">Sources differ in how often they're right. See <button class="linkb" data-go="help-news">how news works</button> in the Help guide.</p>`;
 }
 

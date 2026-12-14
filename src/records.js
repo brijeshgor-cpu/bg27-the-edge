@@ -19,9 +19,9 @@ export function addRun(G) {
   const r = G.report;
   if (!r || G.P.recorded) return false;
   const list = runs();
-  const prevBest = bestRuns(list)[0];
+  const prevBest = bestRuns(list, r.mode || 'all')[0];
   list.push({
-    seed: r.seed, replay: r.replay, date: r.date, profit: r.profit, ret: r.ret, dq: r.dq, maxDD: r.maxDD,
+    seed: r.seed, mode: r.mode || 'all', start: r.start, replay: r.replay, date: r.date, profit: r.profit, ret: r.ret, dq: r.dq, maxDD: r.maxDD,
     by: r.by, profile: r.profile.name, nw: r.nw, bets: r.bets, won: r.won, trades: r.trades,
   });
   write(K.runs, list.slice(-200));
@@ -29,5 +29,7 @@ export function addRun(G) {
   return !r.replay && (!prevBest || r.profit > prevBest.profit);
 }
 
-export const bestRuns = (list = runs()) => list.filter(r => !r.replay).sort((a, b) => b.profit - a.profit).slice(0, 10);
-export const ghost = () => { const b = bestRuns()[0]; return b ? b.nw : null; };
+// Each mode keeps its own records (owner); runs from before modes count as The Edge.
+export const modeRuns = (mode = 'all', list = runs()) => list.filter(r => (r.mode || 'all') === mode);
+export const bestRuns = (list = runs(), mode = null) => (mode ? modeRuns(mode, list) : list).filter(r => !r.replay).sort((a, b) => b.profit - a.profit).slice(0, 10);
+export const ghost = (mode = 'all') => { const b = bestRuns(runs(), mode)[0]; return b ? b.nw : null; };

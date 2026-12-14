@@ -1,32 +1,38 @@
 // The Help guide: rules and how the game works. Numbers here must match the engine (data.js, sports.js,
 // ventures.js): update both together.
-import { SOURCES, START_CASH, SPREAD, MARGIN, LOAN } from '../data.js';
-import { money0 } from './fmt.js';
+import { SOURCES, START_CASH, SPREAD, MARGIN, LOAN, MODES, modeOf, startOf } from '../data.js';
+import { MORE } from '../sports.js';
+import { money0, esc } from './fmt.js';
 
 const pc = x => `${+(x * 100).toFixed(2)}%`;
 const SECTIONS = [
-  ['start', 'The aim'], ['day', 'A day in the game'], ['scoring', 'Scoring and records'], ['shares', 'Shares'],
+  ['start', 'The aim'], ['modes', 'Game modes'], ['day', 'A day in the game'], ['scoring', 'Scoring and records'], ['shares', 'Shares'],
   ['commodities', 'Commodities'], ['crypto', 'Crypto'], ['property', 'Property projects'], ['startups', 'Start-ups'],
   ['sports', 'Sports betting'], ['economy', 'Economy and results'], ['news', 'How news works'], ['loan', 'Borrowing'], ['costs', 'Costs'],
   ['quality', 'Decision Quality'], ['tips', 'Tips'],
 ];
 
-export function helpView() {
-  const sec = (id, body) => `<section class="card helpsec" id="h-${id}"><h2>${SECTIONS.find(s => s[0] === id)[1]}</h2>${body}</section>`;
+export function helpView(G) {
+  const MD = modeOf(G), S0 = startOf(G);
+  const skip = new Set(MD.invest ? (MD.sports ? [] : ['sports']) : ['shares', 'commodities', 'crypto', 'property', 'startups', 'economy', 'loan']);
+  const sec = (id, body) => skip.has(id) ? '' : `<section class="card helpsec" id="h-${id}"><h2>${SECTIONS.find(s => s[0] === id)[1]}</h2>${body}</section>`;
+  const TOC = SECTIONS.filter(([k]) => !skip.has(k));
   const r = k => Math.round(SOURCES[k].rel * 100);
   return `<div class="pagehead"><div><h1>Help guide</h1><p class="muted">The rules, every market, and how the world works</p></div></div>
-  <nav class="card toc"><h2>Contents</h2><div class="chips">${SECTIONS.map(([k, l]) => `<button class="chip" data-go="help-${k}">${l}</button>`).join('')}</div></nav>
-  ${sec('start', `<p>You have <b>30 days</b> and <b>${money0(START_CASH)}</b> of play money. Make as much profit as you can by investing, trading and betting in a fictional world. Every company, coin, team, driver, fighter and horse is made up.</p>
+  <nav class="card toc"><h2>Contents</h2><div class="chips">${TOC.map(([k, l]) => `<button class="chip" data-go="help-${k}">${l}</button>`).join('')}</div></nav>
+  ${sec('start', `<p>This game is <b>${esc(MD.name)}</b>: you have <b>${MD.days} days</b> and <b>${money0(S0)}</b> of play money. Make as much profit as you can ${MD.invest ? (MD.sports ? 'by investing, trading and betting' : 'by investing and trading') : 'by betting on sport'} in a fictional world. Every company, coin, team, player, driver, fighter and horse is made up.</p>
     <p>Each game is a new <b>world</b>, named by a six-letter code. The world doesn't react to you: prices, results and news would be the same whatever you did. Your only edge is judgement.</p>`)}
+  ${sec('modes', `<ul class="howl">${Object.values(MODES).map(m => `<li><b>${esc(m.name)}:</b> ${esc(m.tag)}. ${m.days} days, ${money0(m.cash)}${m.loan ? ', borrowing allowed' : ', no borrowing'}.</li>`).join('')}</ul>
+    <p>Each mode shows only its own markets and news, and keeps its own records and best run. Pick a mode when you start a new game (the gear menu).</p>`)}
   ${sec('day', `<ol class="howl">
     <li><b>Morning.</b> Prices open, overnight results arrive and the day's news is published. Prices have already reacted to the news before you can trade.</li>
     <li><b>Your turn.</b> Read the News, research anything in Markets, then buy, sell, bet, invest or simply hold cash. Doing nothing is allowed and often wise.</li>
     <li><b>Advance day.</b> A short review lists your orders. Undo is available until you confirm.</li>
     <li><b>Close.</b> Prices close, matches and races are run, markets settle and payouts are made. A results pop-up shows how you did, then the next morning opens.</li></ol>
-    <p>On day 30, <b>Finish game</b> values everything you hold at the day-30 close.</p>`)}
-  ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(START_CASH)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
+    <p>On day ${MD.days}, <b>Finish game</b> ${MD.invest ? `values everything you hold at the day-${MD.days} close` : 'settles the last bets and ends the game'}.</p>`)}
+  ${sec('scoring', `<p>Your score is your <b>profit</b>: net worth at the end minus ${money0(S0)}. Net worth is cash, plus holdings at today's prices, plus open bets and locked investments at what you paid.</p>
     <p>Records keeps your finished games and personal best. The grey line on the chart is your best run, so you can race it.</p>
-    <p><b>Start a new game</b> (the gear menu): a fresh world with £10,000. Each finished game counts towards your records.</p>`)}
+    <p><b>Start a new game</b> (the gear menu): pick a mode and get a fresh world. Each finished game counts towards that mode's records.</p>`)}
   ${sec('shares', `<p>15 fictional companies across sectors such as banking, technology, energy and travel. Buy and sell any day, in any amount from £1 (fractions of a share are fine).</p>
     <ul class="howl"><li>Prices move with the market mood, the economy (rates, growth, confidence, commodity prices), company news and results.</li>
     <li>Each company page shows its price history, valuation (P/E), debt and health, analysts' target price (updated weekly) and its next results day.</li>
@@ -55,9 +61,11 @@ export function helpView() {
     <li>Clues to how it's really doing: the team, the competition, customers renewing, cash runway, and investor briefings and gossip in the news.</li></ul>`)}
   ${sec('sports', `<p>Back an outcome at decimal odds. A £10 bet at 3.50 returns £35 if it wins (£25 profit) and nothing if it loses. Bets settle at the close of the day they're played.</p>
     <ul class="howl"><li><b>Football:</b> a 10-team league, a round most days. Back home, draw or away. Look at form, the table, expected goals (xG, the quality of chances) and team news.</li>
-    <li><b>F1:</b> a Grand Prix every 5 days (10 drivers). Back a driver to win. Clues: car and driver form, the championship, practice times, upgrades, grid penalties and the weather. Rain makes races less predictable.</li>
-    <li><b>Boxing:</b> a fight every 5 days. Back either fighter or the draw (rare). Clues: records, recent form, the weigh-in and training-camp news.</li>
+    <li><b>F1:</b> a Grand Prix every 5 days, once in a 7-day game (10 drivers). Back a driver to win. Clues: car and driver form, the championship, practice times, upgrades, grid penalties and the weather. Rain makes races less predictable.</li>
+    <li><b>Boxing:</b> a fight every 5 days, once in a 7-day game. Back either fighter or the draw (rare). Clues: records, recent form, the weigh-in and training-camp news.</li>
     <li><b>Horse racing:</b> a feature race every other day (8 runners). Back a horse to win. Clues: form figures (recent finishing positions, oldest first), the trainer, ground preference against the day's going, and late money.</li>
+    ${Object.values(MORE).map(m => `<li><b>${esc(m.name)}:</b> ${esc(m.how)} ${esc(m.tip)}</li>`).join('')}
+    <li>${MD.days <= 7 ? 'In the 7-day Sports Challenge the calendar is packed: something is on in most sports every day or two.' : 'Each sport has its own calendar; Markets shows what\'s on today and what\'s coming up.'}</li>
     <li>Odds include the bookmaker's margin, so the implied chances add up to more than 100% (about ${pc(MARGIN)} extra in football and boxing, more in races with big fields). Bookmakers are good but not perfect.</li></ul>`)}
   ${sec('economy', `<p>Interest-rate decisions, inflation and growth figures, and company results are announced on stated days. They aren't bets: they move prices.</p>
     <ul class="howl"><li>Surveys, trackers and analyst readings in the news hint at what's coming, and they get more accurate as the day gets closer.</li>

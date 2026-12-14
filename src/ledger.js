@@ -2,11 +2,11 @@
 import { START_CASH, LOAN } from './data.js';
 import { spreadOf } from './quality.js';
 
-export function newAccount() {
+export function newAccount(start = START_CASH) {
   return {
-    cash: START_CASH, pos: {}, bets: [], closed: [], vent: [], ventClosed: [], log: [], flow: {},
+    start, cash: start, pos: {}, bets: [], closed: [], vent: [], ventClosed: [], log: [], flow: {},
     real: { shares: 0, commodities: 0, crypto: 0, property: 0, startups: 0, football: 0, predictions: 0 }, div: 0,
-    dq: [], nw: [START_CASH], cashShare: [], holdCount: [], maxHold: 0, avgHoldings: 0, last: null,
+    dq: [], nw: [start], cashShare: [], holdCount: [], maxHold: 0, avgHoldings: 0, last: null,
   };
 }
 

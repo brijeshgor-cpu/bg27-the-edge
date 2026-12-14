@@ -194,7 +194,7 @@ check('Random loses on average (costs and margins)', avg(P.random.profit) < 0);
 check('News reader beats random on average', avg(P.reader.profit) > avg(P.random.profit), '£' + Math.round(avg(P.reader.profit) / 100));
 check('News reader edge is modest (mean under 40%, below the oracle)', avg(P.reader.profit) < 0.4 * START_CASH && avg(P.reader.profit) < avg(P.oracle.profit));
 for (const b of ['research', 'reader']) check(`Borrowing is a real cost: ${b} keeps under twice its profit with £10,000 borrowed`, avg(P[b + '+loan'].profit) < 2 * avg(P[b].profit), `£${Math.round(avg(P[b].profit) / 100)} → £${Math.round(avg(P[b + '+loan'].profit) / 100)}`);
-check('Borrowing makes random play worse', avg(P['random+loan'].profit) < avg(P.random.profit), `£${Math.round(avg(P.random.profit) / 100)} → £${Math.round(avg(P['random+loan'].profit) / 100)}`);
+check('Borrowing makes random play worse (median; the mean is too noisy)', pct(P['random+loan'].profit, 0.5) < pct(P.random.profit, 0.5), `median £${Math.round(pct(P.random.profit, 0.5) / 100)} → £${Math.round(pct(P['random+loan'].profit, 0.5) / 100)}`);
 check('High risk with a loan never ends below −£20,000', Math.min(...P['highrisk+loan'].profit) >= -2000000, `average £${Math.round(avg(P['highrisk+loan'].profit) / 100)}, worst £` + Math.round(Math.min(...P['highrisk+loan'].profit) / 100));
 check('Accounting: the log rebuilds cash exactly', acctErr === 0, 'max error ' + acctErr + 'p');
 check('Match probabilities calibrated (within 4 points)', wm < 0.04, (wm * 100).toFixed(1));
@@ -212,4 +212,35 @@ check('Crypto volatile but plausible: under 2% of coins go beyond 0.2× to 4× i
 const a = play('DET', 'cash'), b = play('DET', 'random'), c = play('DET', 'research');
 const sig = G => JSON.stringify([Object.values(G.W.A).map(x => x.hist), G.W.played.map(m => m.g), G.W.preds.map(m => m.res), G.W.news.map(n => n.head)]);
 check('Same seed gives the same world, whatever the player does', sig(a) === sig(b) && sig(b) === sig(c));
+// Sports Challenge (owner): 7 days, £1,000, sports only. Random bettors lose to the margin; a bettor with the
+// true chances wins; the new sports are calibrated; investing and borrowing are refused.
+{
+  const NS = Math.max(60, N), sr = [], so = [], cal = [];
+  let refused = true;
+  for (let g = 0; g < NS; g++) {
+    for (const who of ['random', 'oracle']) {
+      const G = newGame('SP' + g, { mode: 'sports' });
+      if (who === 'random' && g === 0) refused = !buy(G, G.W.cos[0].id, 10000).ok && !borrow(G, 10000).ok && !invest(G, G.W.ventures[0].id, 100000).ok;
+      while (!G.W.done) {
+        const all = [...G.W.matches.map(m => ['football', m]), ...evs(G).map(e => ['sport', e])];
+        for (const [kind, m] of all) {
+          const p = kind === 'football' ? m.pT : m.pT;
+          if (who === 'random') { if (rand() < 0.4) bet(G, kind, m.id, Math.floor(rand() * m.odds.length), Math.min(G.P.cash, 2000)); }
+          else { let bk = -1, be = 0.03; p.forEach((x, k) => { const e = x * m.odds[k] - 1; if (e > be) { be = e; bk = k; } }); if (bk >= 0) bet(G, kind, m.id, bk, Math.min(G.P.cash, 2500)); }
+        }
+        const R = advance(G);
+        if (who === 'random') for (const e of R.events) if (!['f1', 'boxing', 'racing'].includes(e.sport)) e.pT.forEach((x, k) => cal.push([x, e.res === k ? 1 : 0]));
+      }
+      (who === 'random' ? sr : so).push(netWorth(G) - 100000);
+    }
+  }
+  console.log(`Sports Challenge: random mean £${(avg(sr) / 100).toFixed(0)}, true-chance bettor mean £${(avg(so) / 100).toFixed(0)} over ${NS} games`);
+  const bins = [...Array(10)].map(() => [0, 0, 0]);
+  for (const [p, y] of cal) { const b = bins[Math.min(9, Math.floor(p * 10))]; b[0] += p; b[1] += y; b[2]++; }
+  const wc = bins.reduce((s, b) => s + (b[2] ? Math.abs(b[0] - b[1]) : 0), 0) / cal.length;
+  check('Sports Challenge: random betting loses to the margin', avg(sr) < 0, `£${(avg(sr) / 100).toFixed(0)}`);
+  check('Sports Challenge: betting with the true chances wins', avg(so) > 0, `£${(avg(so) / 100).toFixed(0)}`);
+  check('New sports probabilities calibrated (within 4 points)', wc < 0.04, (wc * 100).toFixed(1) + ' on ' + cal.length + ' outcomes');
+  check('Sports Challenge refuses investing and borrowing', refused);
+}
 process.exit(ok ? 0 : 1);
