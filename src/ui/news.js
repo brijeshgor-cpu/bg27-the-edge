@@ -7,6 +7,7 @@ import { relLink, day1 } from './views.js';
 import { SPORTS } from '../sports.js';
 import { SPORT_ICONS } from './sporticons.js';
 import { outletOf, threadById, themeFor, outletRecord } from '../threads.js';
+import { fOutletRecord } from '../fstories.js';
 import { seen } from './prefs.js';
 import { storyTime, byStoryTime } from '../news.js';
 
@@ -75,7 +76,7 @@ function pills(W, n) {
 function thChip(W, n) {
   const th = n.th && threadById(W, n.th);
   if (!th) return '';
-  const lab = n.stage === 'end' ? 'Storyline ' + { confirmed: 'confirmed', denied: 'denied', fizzled: 'fizzled out' }[n.end]
+  const lab = n.stage === 'end' ? (th.team != null ? (n.end === 'confirmed' ? 'Storyline: he missed it' : 'Storyline: he played') : 'Storyline ' + { confirmed: 'confirmed', denied: 'denied', fizzled: 'fizzled out' }[n.end])
     : n.stage === 'new' ? 'New storyline' : `Developing · day ${n.day - th.start + 1}`;
   const read = seen(W.seed).th[th.tid], fresh = read != null && th.steps.findIndex(x => x.n === n.id) >= read; // a story added after you last opened this storyline
   return `<button class="nthr th-${n.stage}${n.end ? ' th-' + n.end : ''}${fresh ? ' fresh' : ''}" data-open="thread:${esc(th.tid)}"${fresh ? ' aria-label="' + esc(lab) + ', new since you last looked"' : ''}>${fresh ? '<i class="ndotnew" aria-hidden="true"></i>' : ''}${esc(lab)} ›</button>`;
@@ -124,8 +125,18 @@ export function newsView(G, S) {
     <nav class="mtabs ntabs${SPM ? ' sptabs' : ''}" role="tablist">${CATS.map(([k, l]) => `<button role="tab" aria-selected="${cat === k}" data-go="news-${k}">${ico(k)}<span>${esc(SHORT[k] || l)}</span>${count(k) ? `<em>${count(k)}</em>` : ''}${fresh(k) && k !== cat ? '<i class="ndotnew" title="New since you last looked"></i>' : ''}</button>`).join('')}</nav>
     ${body}
     ${days.length ? `<details class="card earlier"><summary>Earlier this week <small class="muted">${earlier.length} stories</small></summary>${days.map(d => `<h3>${esc(dayLabel(d, W.day))}</h3><div class="nfeed">${earlier.filter(n => n.day === d).map(n => story(W, n, { kick: cat === 'all' })).join('')}</div>`).join('')}</details>` : ''}
-    ${SPM ? '' : sourcesCard(W)}
+    ${W.mode === 'invest' ? '' : fSourcesCard(W)}${SPM ? '' : sourcesCard(W)}
     <p class="muted small center">Sources differ in how often they're right. See <button class="linkb" data-go="help-news">how news works</button> in the Help guide.</p>`;
+}
+
+// Football outlets' public record (fstories.js): injury claims each made and what the team sheet showed. Counts only.
+export function fSourcesCard(W, open = false) {
+  const rows = fOutletRecord(W);
+  return `<details class="card srccard"${open ? ' open' : ''}><summary>Football source record <small class="muted">how each outlet's injury claims turned out</small></summary>
+    <div class="tscroll"><table class="tbl srctbl fsrc"><thead><tr><th>Outlet</th><th class="r">Claims</th><th class="r">Missed</th><th class="r">Played</th><th class="r">Follow-ups right</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td><b>${esc(x.o.name)}</b><br><small class="muted">${esc(x.o.kind)}</small></td><td class="r">${x.opened}</td><td class="r">${x.conf}</td><td class="r">${x.deny}</td><td class="r">${x.fu ? `${x.fuRight}/${x.fu}` : '–'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="muted small">Each outlet's reliability is fixed for the game but hidden. Missed and Played count claims settled by the team sheet, the morning after each match; the rest are still open. Follow-ups right: how many of an outlet's follow-ups pointed the way the team sheet went. Club announcements carry no outlet.</p></details>`;
 }
 
 // Each outlet's public record: storylines it opened and how they ended, and which way its follow-ups pointed.

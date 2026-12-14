@@ -234,7 +234,7 @@ const openOf = (W, type) => W.preds.filter(m => m.type === type && m.status === 
 
 export function injuryNews(W) {
   const out = [];
-  for (const m of W.matches) for (const j of m.inj) {
+  for (const m of W.matches) for (const j of m.inj.filter(x => !x.th)) { // storyline injuries have their own news
     const t = W.teams[j.team], opp = W.teams[j.team === m.h ? m.a : m.h];
     const who = j.kind === 'att' ? 'top scorer' : 'first-choice centre-back';
     const head = j.src === 'confirmed' ? `${t.name} confirm their ${who} will miss the ${opp.name} match` : `${poss(t.name)} ${who} a doubt for the ${opp.name} match`;

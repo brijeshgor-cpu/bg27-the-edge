@@ -62,13 +62,13 @@ function makeMatches(W, d, k, withNews) {
 }
 
 // Expected goals for a match. view: 'true' (real injuries), 'book' (bookmaker), or a list of realness flags.
-function lambdas(W, m, view, flags) {
+export function lambdas(W, m, view, flags) {
   const H = W.teams[m.h], A = W.teams[m.a];
   let ah = H.a, dh = H.d, aa = A.a, da = A.d;
   if (view === 'book') { ah += H.ba; dh += H.bd; aa += A.ba; da += A.bd; }
   m.inj.forEach((j, i) => {
-    const eff = INJ[j.kind];
-    const w = view === 'book' ? 0.5 * SOURCES[j.src].rel : view === 'true' ? (j.real ? 1 : 0) : (flags[i] ? 1 : 0);
+    const eff = j.eff ?? INJ[j.kind];
+    const w = view === 'book' ? (j.wB ?? 0.5 * SOURCES[j.src].rel) : view === 'true' ? (j.real ? 1 : 0) : (flags[i] ? 1 : 0);
     const isH = j.team === m.h;
     if (j.kind === 'att') { if (isH) ah -= eff * w; else aa -= eff * w; }
     else { if (isH) dh -= eff * w; else da -= eff * w; }
@@ -93,9 +93,11 @@ export function toOdds(p) {
 }
 
 // Morning: today's matches, injury news and the bookmaker's odds.
-export function openMatches(W) {
+// extra(m): injuries from football storylines (fstories.js); they replace a one-off report on the same player.
+export function openMatches(W, extra) {
   const d = W.day, i = W.mdays.indexOf(d);
   W.matches = i < 0 ? [] : makeMatches(W, d, 5 + i, true);
+  if (extra) for (const m of W.matches) for (const j of extra(m)) { m.inj = m.inj.filter(x => !(x.team === j.team && x.kind === j.kind)); m.inj.push(j); }
   const r = rng(W.seed, 'book:' + d);
   for (const m of W.matches) {
     m.bookNoise = 0.03 * normal(r);
@@ -115,7 +117,7 @@ function fairProbs(W, m) {
   const out = [0, 0, 0];
   for (let mask = 0; mask < 1 << n; mask++) {
     let w = 1;
-    const flags = m.inj.map((j, i) => { const on = !!(mask & (1 << i)); w *= on ? SOURCES[j.src].rel : 1 - SOURCES[j.src].rel; return on; });
+    const flags = m.inj.map((j, i) => { const on = !!(mask & (1 << i)); const q = j.wF ?? SOURCES[j.src].rel; w *= on ? q : 1 - q; return on; });
     const p = probs3(...lambdas(W, m, flags, flags));
     for (let k = 0; k < 3; k++) out[k] += w * p[k];
   }

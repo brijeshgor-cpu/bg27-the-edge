@@ -788,3 +788,8 @@ nav.tabs [data-nav="news"].hasnew::after, .bar [data-nav="news"].hasnew::after {
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hshot .lt { display: block; } :root:not([data-theme="dark"]) .hshot .dk { display: none; } }
 .hshot img { padding: 6px; background: var(--pan2); border-radius: 14px; box-sizing: border-box; pointer-events: none; user-select: none; }
 @media (max-width: 700px) { .hshots { grid-template-columns: 1fr; justify-items: center; } .hshot { width: 88%; max-width: 320px; } }
+/* Football source record: five narrow columns that fit a phone; outlet names and headers wrap */
+.srctbl.fsrc td, .srctbl.fsrc th { white-space: normal; min-width: 0; padding-left: 5px; padding-right: 5px; }
+.srctbl.fsrc th { vertical-align: bottom; }
+.srctbl.fsrc th:last-child { min-width: 0; width: 76px; }
+.srctbl.fsrc td:first-child { width: 40%; }

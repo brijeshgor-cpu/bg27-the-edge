@@ -9,6 +9,7 @@ import { initVentures, closeVentures } from './ventures.js';
 import { initSports, openEvents, closeEvents, sportNews } from './sports.js';
 import { confReading } from './stocks.js';
 import { initOutlets, stepThreads, driftToday, PRICED_AHEAD } from './threads.js';
+import { initFStories, stepFStories, fInjuries } from './fstories.js';
 import { latView } from './predictions.js';
 import { resetIds, makeShocks, readingNews, econNews, injuryNews, resultNews, flavourNews, item } from './news.js';
 
@@ -26,6 +27,7 @@ export function createWorld(seed, days = DAYS) {
   initVentures(W);
   initSports(W);
   initOutlets(W);
+  initFStories(W);
   openDay(W);
   return W;
 }
@@ -64,7 +66,8 @@ function openDay(W, R) {
     for (const c of W.cos) c.target = Math.round(Math.exp(c.lnV + 0.08 * normal(tr)) * 100) / 100;
   }
   for (const c of W.coins) c.confIdx.push(confReading(W, c));
-  openMatches(W);
+  W.news.push(...stepFStories(W, item)); // football storylines, before the odds
+  openMatches(W, m => fInjuries(W, m));
   W.news.push(...injuryNews(W));
   W.news.push(...readingNews(W, readings(W, r)));
   // results ahead: the price takes most of each change in what the readings say (moved by the close)

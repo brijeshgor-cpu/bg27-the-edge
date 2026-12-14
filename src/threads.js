@@ -161,7 +161,7 @@ export function initOutlets(W) {
   W.threads = [];
   W.drift = [];
 }
-export const outletOf = (W, id) => W.outlets.find(o => o.id === id);
+export const outletOf = (W, id) => W.outlets.find(o => o.id === id) || (W.fOutlets || []).find(o => o.id === id);
 
 // A theme for each week (days 1-7, 8-14, ...), never the same two weeks running.
 export function themeFor(W, d) {
@@ -305,7 +305,7 @@ export function outletRecord(W) {
   return Object.values(rec);
 }
 
-export const threadById = (W, tid) => W.threads.find(t => t.tid === tid);
+export const threadById = (W, tid) => W.threads.find(t => t.tid === tid) || (W.fthreads || []).find(t => t.tid === tid);
 
 // What the information so far says about an open storyline, for scoring decisions: the outlet's true
 // reliability and every follow-up at full weight (not whether it turns out true).

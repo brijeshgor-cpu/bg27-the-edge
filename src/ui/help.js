@@ -111,7 +111,10 @@ export function helpView(G) {
     <li>Readings on results, site progress and launches are noisy: several pointing the same way are worth more than one.</li>
     <li>Each week has a talking point (shown at the top of News) that brings more stories about its sectors.</li></ul>`)}
     ${only(B, `<h3>Sports news</h3><ul class="howl"><li>Team news, injuries, form, practice times, the weather and the going are published before each event, from the same kinds of source.</li>
-    <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>`)}`)}
+    <li>Bookmakers adjust odds for team news, but not always fully, and they don't always weigh the ground or the weather properly.</li></ul>
+    <h3>Football storylines</h3><ul class="howl"><li>A football outlet may report that a club's top scorer or first-choice centre-back is injured, one to three days before a match. Other outlets follow it up, some backing the claim and some doubting it.</li>
+    <li>Each outlet's reliability is fixed for the game but hidden. The Football source record at the bottom of News shows how each outlet's claims have turned out so far.</li>
+    <li>The odds are set in the morning, before the team news. The team sheet, the morning after the match, shows whether he played. Tap a story's storyline button to see it all in one place.</li></ul>`)}`)}
   ${sec('loan', `<p>You can borrow up to ${money0(LOAN.max)} from the Loan card on Portfolio, and repay any amount, any day, with no fee.</p>
     <ul class="howl"><li>Interest is charged every night at the close and added to what you owe: ${(LOAN.daily * 100).toFixed(2)}% a day plus the base rate's daily share, about 0.13% a day in all. On ${money0(LOAN.max)} that's roughly £400 over a 30-day game, so borrowing only pays if your edge beats it.</li>
     <li>A rate rise by the central bank makes your loan dearer from the next day.</li>

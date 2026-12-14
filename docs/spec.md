@@ -491,3 +491,19 @@ headless tests run the same code as the game.
 - `test/sim.mjs` checks the figures follow the size (log correlation within each wording over 0.6; 0.78) and don't predict
   truth beyond the source (|z| under 4). Commodities and coins have no figures yet.
 - Help → News, "How prices react": one line saying what the figures mean.
+
+## Football storylines and sports outlets (owner, news engine #3)
+- `src/fstories.js`: four football outlets (Touchline Times, Matchday Wire, The Back Page, Terrace Talk), reliability fixed
+  per game within ±0.15 of the usual and hidden (`W.fOutlets`). Up to two claims a morning that a club's top scorer or
+  first-choice centre-back is injured, for its match one to three days ahead (`W.fthreads`). Follow-ups from any outlet
+  each morning until the match (70%, 85% on match day), supporting with chance 0.8 if true and 0.25 if not.
+- On match day the claim becomes the match's injury, replacing a one-off report on the same player. A key player counts
+  more: `F_EFF` att 0.30, def 0.26 on log goals (one-off reports: 0.14 and 0.12). The bookmaker allows for half of what it
+  believes; it believes the outlet type's usual reliability and takes a quarter of each follow-up. What was knowable (`pF`,
+  used for Decision Quality) weighs the type's reliability and every follow-up in full.
+- The next morning's team sheet ends it ("started against" or "missed the match", official data). The News tab has a
+  Football source record (claims, missed, played, follow-ups right); a storyline's sheet shows the claim, follow-ups,
+  the match and each outlet's record. Help → News covers it (Sports Challenge and All in one).
+- Sim checks: claims true as often as the hidden reliability says; follow-ups informative (Brier 0.138 vs 0.233);
+  knowable chances beat the bookmaker on those matches; reading a storyline fully moves a chance by 3.1 points on
+  average (needs 2+; the margin is 6%); match calibration unchanged.

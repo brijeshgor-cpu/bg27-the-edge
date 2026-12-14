@@ -2,7 +2,7 @@
 // accounting and determinism. Usage: node test/sim.mjs [games]
 import { newGame, advance, buy, sell, bet, invest, netWorth, borrow, repay, loan } from '../src/engine.js';
 import { status as vStatus, outlook } from '../src/ventures.js';
-import { probs3 } from '../src/football.js';
+import { probs3, lambdas } from '../src/football.js';
 import { latView } from '../src/predictions.js';
 import { expectedReturn } from '../src/quality.js';
 import { START_CASH, SOURCES } from '../src/data.js';
@@ -267,6 +267,8 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   const tolOf = (a, b) => Math.max(0.03, 4 * Math.sqrt((a.length + b.length + 1) / (12 * a.length * b.length)));
   const fair = (name, a, b) => { const x = auc(a, b), t = tolOf(a, b); check(`News giveaway: ${name}`, Math.abs(x - 0.5) < t, `AUC ${x.toFixed(3)}, allowed 0.5 ± ${t.toFixed(3)}, ${a.length}/${b.length} stories`); };
   const NG = Math.max(40, Math.min(N, 150));
+  const fcal = [], fmatch = [], fshift = []; // fmatch: [knowable chances, bookmaker's, result] for matches with a storyline injury
+  // football storylines: [knowable chance, true?, chance with the outlet's hidden reliability]
   const posBg = [], posMain = [], idxBg = [], idxMain = [], posUp = [], posDown = [], truth = [];
   for (let g = 0; g < NG; g++) {
     const G = newGame('GA' + g), W = G.W, hidden = new Map();
@@ -280,10 +282,16 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
         if (!n.bg && n.dir) (n.dir > 0 ? posUp : posDown).push(p);
         if (hidden.has(n.id)) truth.push({ n, p, nm: W.A[n.rel[0]]?.name, real: hidden.get(n.id)[0], pr: hidden.get(n.id)[1], m: hidden.get(n.id)[2] });
       });
-      advance(G);
+      const sm = W.matches.filter(m => m.inj.some(j => j.th)).map(m => [m.pF, m.pM, m.id]);
+      // the storyline's own effect: the bookmaker's view with each storyline injury at what was knowable
+      for (const m of W.matches.filter(m => m.inj.some(j => j.th))) { const p = probs3(...lambdas(W, { ...m, inj: m.inj.map(j => j.th ? { ...j, wB: j.wF } : j) }, 'book')); fshift.push(Math.max(...p.map((x, k) => Math.abs(x - m.pM[k])))); }
+      const R = advance(G);
+      for (const [pf, pm, id] of sm) fmatch.push([pf, pm, R.matches.find(x => x.id === id).res]);
     }
     // storyline openings: true with the outlet's hidden reliability
     for (const th of W.threads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.A[th.id]?.name, real: th.real, pr: th.pReal, m: th.m }); }
+    for (const th of W.fthreads) { const n = W.news.find(x => x.th === th.tid && x.stage === 'new'); if (n) truth.push({ n, p: null, nm: W.teams[th.team].name, real: th.real, pr: th.pReal, m: 0.01 }); }
+    for (const th of W.fthreads) fcal.push([1 / (1 + Math.exp(-th.lk)), th.real ? 1 : 0, 1 / (1 + Math.exp(-th.li)), SOURCES[th.src].rel]);
   }
   // The test can see a leak: the order the world makes stories in (background last) gives background stories away.
   check('News giveaway test has power: the raw creation order does reveal background stories', Math.abs(auc(idxBg, idxMain) - 0.5) > 0.3, `AUC ${auc(idxBg, idxMain).toFixed(3)}`);
@@ -301,7 +309,7 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   resid('headline length', truth, x => x.n.head.length);
   resid('description length', truth, x => x.n.desc.length);
   // Size figures (owner): the first percentage in a story about a share follows the size of its effect, and only that.
-  const fig = truth.map(x => ({ ...x, f: +(((x.n.head + ' ' + x.n.desc).match(/(\d+)%/) || [])[1] || 0) })).filter(x => x.f > 0);
+  const fig = truth.filter(x => x.m !== 0.01).map(x => ({ ...x, f: +(((x.n.head + ' ' + x.n.desc).match(/(\d+)%/) || [])[1] || 0) })).filter(x => x.f > 0);
   // within each wording (each kind of story has its own scale): demean by headline, numbers and name taken out
   const wk = x => (x.nm ? x.n.head.split(x.nm).join('{n}') : x.n.head).replace(/£?[\d.]+(bn|m|%)?/g, '#');
   const gm = new Map(); for (const x of fig) { const k = wk(x), g = gm.get(k) || [0, 0, 0]; g[0] += Math.log(x.f); g[1] += Math.log(Math.abs(x.m)); g[2]++; gm.set(k, g); }
@@ -310,6 +318,16 @@ check('Same seed gives the same world, whatever the player does', sig(a) === sig
   const corr = lf.reduce((t, v, i) => t + (v - mf) * (lm[i] - mm), 0) / Math.sqrt(lf.reduce((t, v) => t + (v - mf) ** 2, 0) * lm.reduce((t, v) => t + (v - mm) ** 2, 0));
   check('News figures follow the size of the effect (log correlation within each wording over 0.6)', corr > 0.6, `r ${corr.toFixed(2)} on ${fig.length} stories with a % figure, ${gm.size} wordings`);
   resid('size figure', fig, x => Math.log(x.f));
+  // Football storylines: the hidden-reliability chance is calibrated (the claims are true as often as the outlets'
+  // reliability says) and the follow-ups carry information (the knowable chance beats the outlet type's prior alone).
+  { const mp = avg(fcal.map(x => x[2])), my = avg(fcal.map(x => x[1]));
+    check('Football storylines: claims are true as often as the outlets\' hidden reliability says (within 4 points)', Math.abs(mp - my) < 0.04, `predicted ${(mp * 100).toFixed(1)}%, true ${(my * 100).toFixed(1)}% of ${fcal.length}`);
+    const br = f => avg(fcal.map(x => (f(x) - x[1]) ** 2));
+    check('Football storylines: follow-ups carry information (knowable chance beats the source type alone, Brier)', br(x => x[0]) < br(x => x[3]), `Brier ${br(x => x[0]).toFixed(3)} vs ${br(x => x[3]).toFixed(3)}`);
+    check('Football storylines matter: reading one fully moves a chance by 2+ points on average (the margin is 6%)', avg(fshift) > 0.02, `${(avg(fshift) * 100).toFixed(1)} points on ${fshift.length} matches`);
+    const bm = k => avg(fmatch.map(x => x[k].reduce((t, p, i) => t + (p - (x[2] === i ? 1 : 0)) ** 2, 0)));
+    check('Football storylines: what was knowable forecasts those matches better than the bookmaker (Brier)', bm(0) < bm(1), `${bm(0).toFixed(4)} vs bookmaker ${bm(1).toFixed(4)} on ${fmatch.length} matches`);
+  }
   // Wording: within each headline (the company's name taken out), real claims match what the sources' reliability predicts.
   const grp = new Map();
   for (const x of truth) {
